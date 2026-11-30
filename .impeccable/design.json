@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-27T23:40:00+05:30",
+  "generatedAt": "2026-11-30T17:27:00+05:30",
   "title": "Design System: CampBuddy — Transit & Field Guide",
   "extensions": {
     "colorMeta": {
@@ -8,85 +8,231 @@
         "role": "primary",
         "displayName": "Signal Vermilion",
         "canonical": "#e13b1e",
-        "tonalRamp": ["#3b0c04", "#661708", "#99210c", "#c22d13", "#e13b1e", "#f26b52", "#fab0a2", "#fde8df"]
+        "tonalRamp": [
+          "#3b0c04",
+          "#661708",
+          "#99210c",
+          "#c22d13",
+          "#e13b1e",
+          "#f26b52",
+          "#fab0a2",
+          "#fde8df"
+        ]
       },
       "vermilion-text": {
         "role": "primary",
         "displayName": "Vermilion Text (AA)",
         "canonical": "#c22d13",
-        "tonalRamp": ["#3b0c04", "#661708", "#99210c", "#c22d13", "#e13b1e", "#f26b52", "#fab0a2", "#fde8df"]
+        "tonalRamp": [
+          "#3b0c04",
+          "#661708",
+          "#99210c",
+          "#c22d13",
+          "#e13b1e",
+          "#f26b52",
+          "#fab0a2",
+          "#fde8df"
+        ]
       },
       "burnt-ember": {
         "role": "primary",
         "displayName": "Burnt Ember",
         "canonical": "#d94e1f",
-        "tonalRamp": ["#3d1204", "#682008", "#96300e", "#b42810", "#d94e1f", "#ee7b52", "#f8b89f", "#fde8df"]
+        "tonalRamp": [
+          "#3d1204",
+          "#682008",
+          "#96300e",
+          "#b42810",
+          "#d94e1f",
+          "#ee7b52",
+          "#f8b89f",
+          "#fde8df"
+        ]
       },
       "transit-cobalt": {
         "role": "secondary",
         "displayName": "Transit Cobalt",
         "canonical": "#1d4ed8",
-        "tonalRamp": ["#0a1947", "#112b78", "#173aa3", "#1d4ed8", "#3b82f6", "#60a5fa", "#bfdbfe", "#eff6ff"]
+        "tonalRamp": [
+          "#0a1947",
+          "#112b78",
+          "#173aa3",
+          "#1d4ed8",
+          "#3b82f6",
+          "#60a5fa",
+          "#bfdbfe",
+          "#eff6ff"
+        ]
       },
       "signal-ochre": {
         "role": "secondary",
         "displayName": "Signal Ochre",
         "canonical": "#d97706",
-        "tonalRamp": ["#3b1d02", "#693503", "#92400e", "#b45309", "#d97706", "#f59e0b", "#fcd34d", "#fffbeb"]
+        "tonalRamp": [
+          "#3b1d02",
+          "#693503",
+          "#92400e",
+          "#b45309",
+          "#d97706",
+          "#f59e0b",
+          "#fcd34d",
+          "#fffbeb"
+        ]
       },
       "midnight-hall": {
         "role": "tertiary",
         "displayName": "Midnight Hall",
         "canonical": "#182235",
-        "tonalRamp": ["#090e18", "#0f172a", "#182235", "#26334a", "#3b4c68", "#64748b", "#cbd5e1", "#f1f5f9"]
+        "tonalRamp": [
+          "#090e18",
+          "#0f172a",
+          "#182235",
+          "#26334a",
+          "#3b4c68",
+          "#64748b",
+          "#cbd5e1",
+          "#f1f5f9"
+        ]
       },
       "stone-paper": {
         "role": "neutral",
         "displayName": "Stone Paper",
         "canonical": "#f6f5f0",
-        "tonalRamp": ["#2c2a24", "#4d4a40", "#736e61", "#9b9586", "#c4beb0", "#ddd8ca", "#edeae0", "#f6f5f0"]
+        "tonalRamp": [
+          "#2c2a24",
+          "#4d4a40",
+          "#736e61",
+          "#9b9586",
+          "#c4beb0",
+          "#ddd8ca",
+          "#edeae0",
+          "#f6f5f0"
+        ]
       },
       "carbon-ink": {
         "role": "neutral",
         "displayName": "Carbon Ink",
         "canonical": "#111827",
-        "tonalRamp": ["#070a12", "#111827", "#1f2937", "#374151", "#444a54", "#5c6370", "#9ca3af", "#e5e7eb"]
+        "tonalRamp": [
+          "#070a12",
+          "#111827",
+          "#1f2937",
+          "#374151",
+          "#444a54",
+          "#5c6370",
+          "#9ca3af",
+          "#e5e7eb"
+        ]
       },
       "emerald-ready": {
         "role": "tertiary",
         "displayName": "Emerald Ready",
         "canonical": "#059669",
-        "tonalRamp": ["#022c22", "#064e3b", "#047857", "#059669", "#10b981", "#34d399", "#a7f3d0", "#ecfdf5"]
+        "tonalRamp": [
+          "#022c22",
+          "#064e3b",
+          "#047857",
+          "#059669",
+          "#10b981",
+          "#34d399",
+          "#a7f3d0",
+          "#ecfdf5"
+        ]
       },
       "crimson-alert": {
         "role": "tertiary",
         "displayName": "Crimson Alert",
         "canonical": "#dc2626",
-        "tonalRamp": ["#450a0a", "#7f1d1d", "#991b1b", "#b91c1c", "#dc2626", "#ef4444", "#fca5a5", "#fef2f2"]
+        "tonalRamp": [
+          "#450a0a",
+          "#7f1d1d",
+          "#991b1b",
+          "#b91c1c",
+          "#dc2626",
+          "#ef4444",
+          "#fca5a5",
+          "#fef2f2"
+        ]
       }
     },
     "typographyMeta": {
-      "display": { "displayName": "Display", "purpose": "Landing hero titles and live departure clocks." },
-      "headline": { "displayName": "Headline", "purpose": "Page and section titles with 36px Vermilion index rule." },
-      "title": { "displayName": "Title", "purpose": "Card headings, talk titles, and modal headers." },
-      "body": { "displayName": "Body", "purpose": "Primary copy, descriptions, and 16px form controls." },
-      "label": { "displayName": "Label", "purpose": "Uppercase table headers, badges, and filter group labels." },
-      "mono": { "displayName": "Mono", "purpose": "Tabular timestamps, QR handles, and code snippets." }
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hub titles on the two home pages (/ and an event's home) and live departure clocks."
+      },
+      "page-title": {
+        "displayName": "Page Title",
+        "purpose": "The h1 of every other page (.page-head__title), one step above section titles."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section titles (.section-head__title, guide and legal h2) with the 36px Vermilion index rule."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card headings, talk titles, and modal headers."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Primary copy, descriptions, and 16px form controls."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase table headers, badges, and filter group labels."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Tabular timestamps, QR handles, and code snippets."
+      }
     },
     "shadows": [
-      { "name": "sm", "value": "0 1px 2px rgba(17, 24, 39, 0.05), 0 1px 3px rgba(17, 24, 39, 0.04)", "purpose": "Resting cards, inputs, and topbar hairline lift." },
-      { "name": "md", "value": "0 2px 4px -1px rgba(17, 24, 39, 0.05), 0 8px 20px -6px rgba(17, 24, 39, 0.10)", "purpose": "Interactive card hover and hero stage." },
-      { "name": "lg", "value": "0 4px 10px -2px rgba(17, 24, 39, 0.06), 0 16px 32px -12px rgba(17, 24, 39, 0.16)", "purpose": "Modals, bottom sheets, and desktop featured stage." },
-      { "name": "xl", "value": "0 8px 16px -4px rgba(17, 24, 39, 0.08), 0 24px 48px -16px rgba(17, 24, 39, 0.22)", "purpose": "Floating consent bars and top-layer dialogs." }
+      {
+        "name": "sm",
+        "value": "0 1px 2px rgba(17, 24, 39, 0.05), 0 1px 3px rgba(17, 24, 39, 0.04)",
+        "purpose": "Resting cards, inputs, and topbar hairline lift."
+      },
+      {
+        "name": "md",
+        "value": "0 2px 4px -1px rgba(17, 24, 39, 0.05), 0 8px 20px -6px rgba(17, 24, 39, 0.10)",
+        "purpose": "Interactive card hover and hero stage."
+      },
+      {
+        "name": "lg",
+        "value": "0 4px 10px -2px rgba(17, 24, 39, 0.06), 0 16px 32px -12px rgba(17, 24, 39, 0.16)",
+        "purpose": "Modals, bottom sheets, and desktop featured stage."
+      },
+      {
+        "name": "xl",
+        "value": "0 8px 16px -4px rgba(17, 24, 39, 0.08), 0 24px 48px -16px rgba(17, 24, 39, 0.22)",
+        "purpose": "Floating consent bars and top-layer dialogs."
+      }
     ],
     "motion": [
-      { "name": "ease-out", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Exponential ease-out for card lifts, sheets, and button state transitions." },
-      { "name": "duration-fast", "value": "0.14s", "purpose": "Button presses, border shifts, and hover state changes." },
-      { "name": "duration-normal", "value": "0.22s", "purpose": "Bottom sheets, modal entrances, and card elevation." }
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Exponential ease-out for card lifts, sheets, and button state transitions."
+      },
+      {
+        "name": "duration-fast",
+        "value": "0.14s",
+        "purpose": "Button presses, border shifts, and hover state changes."
+      },
+      {
+        "name": "duration-normal",
+        "value": "0.22s",
+        "purpose": "Bottom sheets, modal entrances, and card elevation."
+      }
     ],
     "breakpoints": [
-      { "name": "tablet", "value": "640px" },
-      { "name": "desktop", "value": "1024px" }
+      {
+        "name": "tablet",
+        "value": "640px"
+      },
+      {
+        "name": "desktop",
+        "value": "1024px"
+      }
     ]
   },
   "components": [
@@ -138,32 +284,68 @@
       "css": ".ds-nav { display: inline-flex; align-items: center; gap: 4px; padding: 3px; border-radius: 999px; background: #f6f5f0; border: 1px solid #ddd8ca; } .ds-nav__item { display: inline-flex; align-items: center; min-height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid transparent; color: #444a54; font-family: 'Poppins', system-ui, sans-serif; font-size: 0.8125rem; font-weight: 600; text-decoration: none; transition: background 0.14s ease, color 0.14s ease; } .ds-nav__item:hover, .ds-nav__item:focus-visible { color: #111827; background: #ffffff; outline: none; } .ds-nav__item--active { background: #ffffff; color: #c22d13; font-weight: 700; border-color: #ddd8ca; box-shadow: 0 1px 2px rgba(17,24,39,0.05); }"
     },
     {
-      "name": "Departure Board Hero",
+      "name": "Page Head",
+      "kind": "custom",
+      "refersTo": "page-head",
+      "description": "The one header every attendee page opens with: breadcrumb trail, page title, lead, actions and fact chips between an ink rule and a hairline.",
+      "html": "<header class=\"ds-page-head\"><nav class=\"ds-page-head__trail\" aria-label=\"Breadcrumb\"><a href=\"#\">#wcdelhi</a><span aria-hidden=\"true\">/</span><span aria-current=\"page\">Schedule</span></nav><h1 class=\"ds-page-head__title\">My Day</h1><p class=\"ds-page-head__lead\">Browse all tracks, star your talks, and switch to My schedule on camp day.</p><ul class=\"ds-page-head__meta\"><li>5-minute read</li><li>Works offline</li></ul></header>",
+      "css": ".ds-page-head { display: flex; flex-direction: column; gap: 16px; padding: 12px 0 24px; border-top: 2px solid #111827; border-bottom: 1px solid #ddd8ca; color: #111827; font-family: 'Poppins', system-ui, sans-serif; } .ds-page-head__trail { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: #5c6370; } .ds-page-head__trail a { color: #444a54; text-decoration: none; } .ds-page-head__trail a:hover, .ds-page-head__trail a:focus-visible { color: #c22d13; text-decoration: underline; text-underline-offset: 3px; } .ds-page-head__trail [aria-current] { color: #111827; font-weight: 700; } .ds-page-head__title { margin: 0; font-family: 'Baloo 2', 'Poppins', system-ui, sans-serif; font-size: clamp(1.875rem, 1.45rem + 1.6vw, 2.5rem); font-weight: 800; line-height: 1.08; letter-spacing: -0.025em; text-wrap: balance; } .ds-page-head__lead { margin: 0; max-width: 62ch; font-size: 1.0625rem; line-height: 1.6; color: #444a54; } .ds-page-head__meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; } .ds-page-head__meta li { padding: 4px 10px; border-radius: 4px; background: #edeae0; border: 1px solid #ddd8ca; font-size: 0.78rem; font-weight: 600; }"
+    },
+    {
+      "name": "Status Board",
       "kind": "custom",
       "refersTo": "departure-stage",
-      "description": "Midnight Hall dark live-status stage displaying tabular time, offline badge, and next session.",
+      "description": "Midnight Hall board right under a home page's page head: tabular venue clock, offline badge and next session (event home) or the featured WordCamp (/). Full hairline, no one-sided accent bar.",
       "html": "<section class=\"ds-hero\"><div class=\"ds-hero__top\"><div><div class=\"ds-hero__time\">10:30</div><div class=\"ds-hero__date\">12–13 Dec</div></div><span class=\"ds-hero__status\">● Offline Ready</span></div><div class=\"ds-hero__next\"><div><span class=\"ds-hero__meta\">NEXT UP · HALL A</span><strong class=\"ds-hero__talk\">Opening Keynote: Block Themes</strong></div><a href=\"#\" class=\"ds-hero__view\">VIEW</a></div></section>",
       "css": ".ds-hero { display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 16px; background: linear-gradient(180deg, #182235 0%, #0f172a 100%); border: 1px solid #2b384e; color: #ffffff; font-family: 'Poppins', system-ui, sans-serif; } .ds-hero__top { display: flex; justify-content: space-between; align-items: flex-start; } .ds-hero__time { font-family: 'Baloo 2', 'Poppins', sans-serif; font-size: 2rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; } .ds-hero__date { font-size: 0.8125rem; color: #94a3b8; } .ds-hero__status { padding: 4px 10px; border-radius: 999px; background: #064e3b; border: 1px solid #059669; color: #a7f3d0; font-size: 0.75rem; font-weight: 700; } .ds-hero__next { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 12px; background: rgba(30,41,59,0.9); border: 1px solid #334155; } .ds-hero__meta { display: block; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.05em; color: #fbbf24; } .ds-hero__talk { display: block; font-size: 0.9375rem; font-weight: 700; } .ds-hero__view { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 6px 14px; border-radius: 999px; background: #b45309; color: #ffffff; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.05em; text-decoration: none; }"
     }
   ],
   "narrative": {
-    "northStar": "The Transit & Field Guide (Departure Broadsheet)",
-    "overview": "CampBuddy is built for crowded WordCamp hallways, registration queues, and sunlit campus courtyards where attendees have two seconds to decide where to walk next. Drawing from physical transit departure boards and Swiss exhibition pocket guides, this system trades decorative glassmorphism and neon SaaS glows for crisp uncoated stone paper, pure chalk cards, hairline rules, and unmistakable signal colors.\n\nEvery screen operates under a clear functional hierarchy: light daylight surfaces carry schedules, directories, and forms at maximum legibility, while a high-contrast Midnight Hall departure strip anchors live event timing and featured spotlights. Color is rationed strictly so Signal Vermilion calls out primary actions and urgent schedule shifts, Transit Cobalt marks active sessions, and Signal Ochre highlights selected states without visual noise.",
+    "northStar": "The Transit & Field Guide",
+    "overview": "CampBuddy is built for crowded WordCamp hallways, registration queues, and sunlit campus courtyards where attendees have two seconds to decide where to walk next. Drawing from physical transit departure boards and Swiss exhibition pocket guides, this system trades decorative glassmorphism and neon SaaS glows for crisp uncoated stone paper, pure chalk cards, hairline rules, and unmistakable signal colors.\n\nEvery screen operates under a clear functional hierarchy: light daylight surfaces carry schedules, directories, and forms at maximum legibility, while a high-contrast Midnight Hall departure stage anchors live event timing and featured spotlights. Color is rationed strictly so Signal Vermilion calls out primary actions and urgent schedule shifts, Transit Cobalt marks active sessions, and Signal Ochre highlights selected states without visual noise.",
     "keyCharacteristics": [
-      "Full-width Departure Broadsheet typographic masthead anchored on Stone Paper (#f6f5f0) above a horizontal Midnight Hall (#182235) live dispatch strip.",
+      "Matte uncoated Stone Paper (#f6f5f0) paired with Pure Chalk (#ffffff) cards and crisp 1px Warm Hairlines (#ddd8ca).",
       "Zero blur-heavy glassmorphism, zero zero-offset neon halos, and zero one-sided accent bars on rounded containers.",
       "Tabular numerals (font-variant-numeric: tabular-nums) on live clocks, session timestamps, and counts for vertical scan alignment.",
-      "Stepped architectural corner radii that scale strictly with container hierarchy from 4px badges up to 28px stages.",
+      "Stepped architectural corner radii that scale strictly with container hierarchy from 4px badges up to 28px hero stages.",
       "Synchronized cross-platform token spine verified by npm run brand across SCSS, Tailwind 4, JS canvas, PHP defaults, and Kotlin Compose."
     ],
     "rules": [
-      { "name": "The One-Signal Rule", "body": "Signal Vermilion (#e13b1e / #c22d13) marks primary actions and live alerts only; destructive actions always use Crimson (#dc2626 / #b91c1c) so \"Delete\" never reads like \"Save\".", "section": "colors" },
-      { "name": "The Event-Agnostic Chrome Rule", "body": "Individual WordCamp colors live only inside event logos and social exports, never in CampBuddy's navigation, buttons, or card surfaces.", "section": "colors" },
-      { "name": "The AA Text Deepening Rule", "body": "Bright primary (#e13b1e) is reserved for icons, borders, and large marks; small text and white-labeled pills always step down to Vermilion Text (#c22d13) or Deep Ember (#b42810).", "section": "colors" },
-      { "name": "The Tabular Time Rule", "body": "Clocks, session times, countdowns, and metric counts always apply font-variant-numeric: tabular-nums so columns stay rock-steady as numbers tick.", "section": "typography" },
-      { "name": "The Zero-Eyebrow Rule", "body": "Section headings carry their own weight without decorative kicker pills floating above them.", "section": "typography" },
-      { "name": "The Hairline-First Rule", "body": "Every elevated card and navigation bar carries a real 1px border (#ddd8ca) so structure holds up even in bright outdoor glare where subtle shadows disappear.", "section": "elevation" },
-      { "name": "The No-One-Sided-Bar Rule", "body": "Rounded boxes never use thick border-left accent strips; active or urgent states communicate through full 1.5px colored borders, soft semantic tints, and leading icons.", "section": "elevation" }
+      {
+        "name": "The One-Signal Rule",
+        "body": "Signal Vermilion (#e13b1e / #c22d13) marks primary actions and live alerts only; destructive actions always use Crimson (#dc2626 / #b91c1c) so \"Delete\" never reads like \"Save\".",
+        "section": "colors"
+      },
+      {
+        "name": "The Event-Agnostic Chrome Rule",
+        "body": "Individual WordCamp colors live only inside event logos and social exports, never in CampBuddy's navigation, buttons, or card surfaces.",
+        "section": "colors"
+      },
+      {
+        "name": "The AA Text Deepening Rule",
+        "body": "Bright primary (#e13b1e) is reserved for icons, borders, and large marks; small text and white-labeled pills always step down to Vermilion Text (#c22d13) or Deep Ember (#b42810).",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Time Rule",
+        "body": "Clocks, session times, countdowns, and metric counts always apply font-variant-numeric: tabular-nums so columns stay rock-steady as numbers tick.",
+        "section": "typography"
+      },
+      {
+        "name": "The Zero-Eyebrow Rule",
+        "body": "Section headings carry their own weight without decorative kicker pills floating above them. The page head's trail is not an eyebrow: it is a real breadcrumb (links back to where you came from), and facts like \"Free · No sign-up\" go in the fact chips under the buttons, not above the title.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hairline-First Rule",
+        "body": "Every elevated card and navigation bar carries a real 1px border (#ddd8ca) so structure holds up even in bright outdoor glare where subtle shadows disappear.",
+        "section": "elevation"
+      },
+      {
+        "name": "The No-One-Sided-Bar Rule",
+        "body": "Rounded boxes never use thick border-left accent strips; active or urgent states communicate through full 1.5px colored borders, soft semantic tints, and leading icons.",
+        "section": "elevation"
+      }
     ],
     "dos": [
       "Do define all new tokens in resources/scss/abstracts/_variables.scss first and verify cross-platform parity with npm run brand.",
