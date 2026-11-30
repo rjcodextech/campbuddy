@@ -29,7 +29,7 @@ body.app-shell {
     width: 100%;
     min-height: 100vh;
     min-height: 100dvh;
-    background: var(--paper-soft);
+    background: var(--paper);
     position: relative;
     // Keeps the app clear of the notch / rounded corners when an iPhone is
     // turned sideways (viewport-fit=cover lets the page draw under them).
@@ -59,11 +59,15 @@ body.app-shell {
     flex: 1;
     padding: v.$space-4 v.$space-4 v.$space-8;
 
+    @media (min-width: v.$bp-tablet) {
+        padding: v.$space-6 v.$space-6 v.$space-10;
+    }
+
     .app-frame--with-nav & {
         padding-bottom: calc(var(--bottom-nav-space) + 84px);
 
         @media (min-width: v.$bp-desktop) {
-            padding-bottom: v.$space-8;
+            padding-bottom: v.$space-12;
         }
     }
 }

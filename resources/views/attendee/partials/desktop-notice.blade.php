@@ -13,7 +13,6 @@
     </div>
 
     <div class="desktop-notice__body">
-        <p class="u-eyebrow">Best on your phone</p>
         <h2 id="desktop-notice-title" class="desktop-notice__title">CampBuddy is made to walk around WordCamp with you</h2>
         <p class="desktop-notice__text">
             Reminders, your Camp Card and finding people in the hallway all work best on a phone. Open it there.

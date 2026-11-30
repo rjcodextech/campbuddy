@@ -37,19 +37,19 @@ data class MinApp(val android: String = "0.0.1", val ios: String = "0.0.1")
 
 @Serializable
 data class ThemeConfig(
-    val primary: String = "#FF4D2D",
+    val primary: String = "#E13B1E",
     /** The main colour as small text (links, the active tab): WCAG AA. The website's --brand-text. */
-    @SerialName("primary_text") val primaryText: String = "#D33417",
-    val accent: String = "#d97706",
-    val background: String = "#FFF7ED",
-    val surface: String = "#FAFAFD",
-    val peach: String = "#FFEDD5",
-    val line: String = "#E2E8F0",
-    val ink: String = "#0F172A",
-    val muted: String = "#475569",
-    val danger: String = "#EF4444",
-    val success: String = "#10B981",
-    val radius: Int = 20,
+    @SerialName("primary_text") val primaryText: String = "#C22D13",
+    val accent: String = "#D97706",
+    val background: String = "#EDEAE0",
+    val surface: String = "#F6F5F0",
+    val peach: String = "#FDE8DF",
+    val line: String = "#DDD8CA",
+    val ink: String = "#111827",
+    val muted: String = "#444A54",
+    val danger: String = "#DC2626",
+    val success: String = "#059669",
+    val radius: Int = 16,
     val logo: String? = null,
     @SerialName("splash_text") val splashText: String = "",
 )

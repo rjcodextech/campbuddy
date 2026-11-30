@@ -33,9 +33,11 @@
 <x-attendee-layout :event="$event" title="Explore">
     @include('attendee.partials.topbar')
 
-    <main id="main-content" tabindex="-1">
-        <div class="section-head">
+    <main id="main-content" class="event-inner-main" tabindex="-1">
+        <div class="section-head section-head--page">
+            <span class="section-head__context">{{ $event->short_name ?: $event->display_name }} &middot; Directory &amp; Perks</span>
             <h1 class="section-head__title">Explore</h1>
+            <span class="section-head__desc">Meet attendees, visit sponsors, claim deals, and inspect venue information.</span>
         </div>
 
         {{-- Five equal cells, an icon over a short label, so all five fit a phone (.tab-strip--icons). --}}
@@ -49,7 +51,7 @@
             {{-- people.js fills #people-discovery and #people-roster --}}
             <div id="people-root">
                 <div id="people-discovery"><div class="card discovery-skeleton" aria-hidden="true"></div></div>
-                <div class="section-head" style="margin-top:24px">
+                <div class="section-head explore-section-head">
                     <h2 class="section-head__title">Who's attending</h2>
                     <span class="section-head__desc">Event attendee directory</span>
                 </div>
@@ -57,8 +59,8 @@
                 <div id="people-roster" class="card" aria-live="polite" aria-busy="true">
                     <div class="discovery-skeleton" aria-hidden="true" style="height:72px;margin:0"></div>
                 </div>
-                <div id="people-team" hidden>
-                    <div class="section-head" style="margin-top:20px">
+                <div id="people-team" class="event-section" hidden>
+                    <div class="section-head">
                         <h2 class="section-head__title">Organizers, speakers &amp; volunteers</h2>
                         <span class="section-head__desc">On the event lineup · not listed on public attendees</span>
                     </div>
@@ -80,7 +82,7 @@
             @endphp
             @forelse ($displayGroups as $tier => $tierSponsors)
                 <div class="sponsor-group">
-                    <p class="u-eyebrow">{{ $tier }}</p>
+                    <h2 class="sponsor-group__title">{{ $tier }}</h2>
                     <div @class(['sponsor-group__row', 'sponsor-group__row--single' => $tierSponsors->count() === 1])>
                         @foreach ($tierSponsors as $sponsor)
                             @php
@@ -179,10 +181,10 @@
         <div data-explore-panel="info" hidden>
             @include('attendee.partials.event-info')
 
-            <div id="data-controls" style="margin-top:20px">
+            <div id="data-controls" class="event-section">
                 @include('attendee.partials.data-controls')
             </div>
-            <div id="your-choices" style="margin-top:20px">
+            <div id="your-choices" class="event-section">
                 @include('attendee.partials.notification-choices')
             </div>
         </div>

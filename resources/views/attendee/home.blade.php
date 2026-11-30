@@ -5,48 +5,78 @@
         @include('attendee.partials.announcement-banner')
         @include('attendee.partials.delay-banner')
 
-        {{-- Screen 1 Hero Card: Tactile Card with Navy background (#1E293B to #0F172A), live clock, next talk countdown --}}
+        {{-- Band 1: Standardized Departure Broadsheet Masthead (mirrors /) --}}
+        <section class="broadsheet-masthead broadsheet-masthead--event" aria-labelledby="event-masthead-title">
+            <div class="broadsheet-masthead__index">
+                <span class="broadsheet-masthead__specs">
+                    {{ strtoupper($event->short_name ?: 'WORDCAMP') }} &middot;
+                    @if ($event->starts_on)
+                        {{ \App\Support\SocialKit::dates($event) }}
+                    @else
+                        OFFLINE COMPANION
+                    @endif
+                </span>
+
+                <div class="tactile-hero__status-pill" id="tactile-hero-status-pill">
+                    <span class="tactile-hero__status-dot" aria-hidden="true"></span>
+                    <span id="tactile-hero-status-text">
+                        @if ($event->starts_on)
+                            {{ \App\Support\SocialKit::dates($event) }}
+                        @else
+                            Active Event
+                        @endif
+                    </span>
+                </div>
+                <p class="u-visually-hidden" id="event-status" aria-hidden="true"></p>
+            </div>
+
+            <div class="broadsheet-masthead__grid">
+                <div class="event-masthead__title-row">
+                    <div class="tactile-hero__logo-badge" title="{{ $event->display_name }}">
+                        <img class="home-hero__logo" src="{{ $event->logoUrl() ?? $event->faviconUrl() ?? '/media/icons/icon-192.png' }}"
+                             alt="{{ $event->display_name }}" width="44" height="44"
+                             loading="eager" fetchpriority="high" decoding="async"
+                             data-fallback="/media/icons/icon-192.png"
+                             onerror="this.onerror=null; this.src='/media/icons/icon-192.png';">
+                    </div>
+                    <h1 id="event-masthead-title" class="landing-hero__title event-masthead__title">{{ $event->display_name }}</h1>
+                </div>
+
+                <div class="broadsheet-masthead__aside">
+                    <p class="landing-hero__lead">
+                        {{ $event->info['venue'] ?? 'Browse sessions across tracks, plan your My Day schedule, and exchange offline QR Camp Cards.' }}
+                    </p>
+                    <div class="landing-hero__actions">
+                        <a class="btn btn--primary btn--hero-cta" href="{{ route('event.my-day', $event) }}" data-track="home_link_click" data-track-target="masthead_schedule">
+                            <span>Full schedule</span>
+                            <span aria-hidden="true">&rarr;</span>
+                        </a>
+                        <a class="btn btn--outline btn--hero-guide" href="{{ route('event.camp-card', $event) }}" data-track="home_link_click" data-track-target="masthead_camp_card">
+                            <span>Camp Card QR</span>
+                        </a>
+                        <a class="btn btn--outline btn--hero-guide" href="{{ route('event.guide', $event) }}" data-track="guide_open" data-track-surface="event_masthead">
+                            <span>Guide</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        {{-- Band 2: Full-Width Midnight Hall Dispatch Strip (same 3-col pattern as /) --}}
         @php($heroArt = \App\Support\SiteTheme::hero($event))
-        <section @class(['tactile-hero', 'home-hero', 'home-hero--art' => $heroArt, 'home-hero--'.($heroArt['kind'] ?? '') => $heroArt, 'home-hero--mask' => ! empty($heroArt['alpha'])])
+        <section @class(['tactile-hero', 'tactile-hero--broadsheet', 'home-hero', 'home-hero--art' => $heroArt, 'home-hero--'.($heroArt['kind'] ?? '') => $heroArt, 'home-hero--mask' => ! empty($heroArt['alpha'])])
                  @if ($heroArt) style="--hero-art: url('{{ $heroArt['url'] }}')" @endif aria-label="Live Event Dashboard">
             <div class="tactile-hero__top">
                 <div class="tactile-hero__clock-group">
-                    <span class="tactile-hero__eyebrow">{{ $event->short_name ?: 'WORDCAMP COMPANION' }}</span>
+                    <span class="tactile-hero__eyebrow">LIVE VENUE CLOCK</span>
                     <span class="tactile-hero__time" id="tactile-hero-time">{{ now()->format('H:i') }}</span>
                     @if ($event->starts_on)
                         <span class="tactile-hero__dates" id="tactile-hero-dates">{{ \App\Support\SocialKit::dates($event) }}</span>
                     @endif
                 </div>
-
-                <div class="tactile-hero__logo-badge" title="{{ $event->display_name }}">
-                    <img class="home-hero__logo" src="{{ $event->logoUrl() ?? $event->faviconUrl() ?? '/media/icons/icon-192.png' }}"
-                         alt="{{ $event->display_name }}" width="40" height="40"
-                         loading="eager" fetchpriority="high" decoding="async"
-                         data-fallback="/media/icons/icon-192.png"
-                         onerror="this.onerror=null; this.src='/media/icons/icon-192.png';">
-                </div>
             </div>
 
-            <div class="tactile-hero__body">
-                <h1 class="tactile-hero__title">{{ $event->display_name }}</h1>
-
-                <div class="tactile-hero__pill-row">
-                    <div class="tactile-hero__status-pill" id="tactile-hero-status-pill">
-                        <span class="tactile-hero__status-dot" aria-hidden="true"></span>
-                        <span id="tactile-hero-status-text">
-                            @if ($event->starts_on)
-                                {{ \App\Support\SocialKit::dates($event) }}
-                            @else
-                                Active Event
-                            @endif
-                        </span>
-                    </div>
-                    {{-- Legacy status element updated silently by home.js without duplicating text on screen --}}
-                    <p class="u-visually-hidden" id="event-status" aria-hidden="true"></p>
-                </div>
-            </div>
-
-            {{-- Next session / Active talk countdown sub-card --}}
+            {{-- Column 2: Next session / Active talk countdown dispatch ticket --}}
             <div class="tactile-hero__next" id="tactile-hero-next">
                 <div class="tactile-hero__next-info">
                     <span class="tactile-hero__next-meta" id="tactile-next-meta">SCHEDULE OVERVIEW</span>
@@ -58,6 +88,18 @@
                     VIEW
                 </a>
             </div>
+
+            {{-- Column 3: Offline Pass & Quick Hub Stub --}}
+            <div class="tactile-hero__stub">
+                <div class="tactile-hero__stub-row">
+                    <strong><span id="hub-saved-count">0</span> saved sessions</strong>
+                    <span>{{ count($sessions ?? []) }} total talks &middot; Offline Cached</span>
+                </div>
+                <div class="tactile-hero__stub-links">
+                    <a href="{{ route('event.my-day', $event) }}#mine" class="tactile-hero__stub-link" data-track="home_link_click" data-track-target="stub_my_day">My schedule &rarr;</a>
+                    <a href="{{ route('event.explore', $event) }}#people" class="tactile-hero__stub-link" data-track="home_link_click" data-track-target="stub_people">People &rarr;</a>
+                </div>
+            </div>
         </section>
 
         {{-- Starting soon banner --}}
@@ -66,30 +108,33 @@
         {{-- "Bring it from your last WordCamp" (bring-data.js) --}}
         <div id="bring-data" class="home-section" hidden></div>
 
-        {{-- Screen 1 People & Matches Horizontal Strip (primary peer discovery trigger matching APK) --}}
-        <section class="people-strip" aria-labelledby="people-strip-heading">
-            <div class="people-strip__head">
-                <h2 id="people-strip-heading" class="people-strip__title">My People &amp; Matches</h2>
-                <a href="{{ route('event.explore', $event) }}#people" class="people-strip__link" data-track="home_link_click" data-track-target="all_peers">All peers &rarr;</a>
+        {{-- Section 1: People & Matches Horizontal Strip --}}
+        <section class="people-strip event-section" aria-labelledby="people-strip-heading">
+            <div class="section-head">
+                <h2 id="people-strip-heading" class="section-head__title">My People &amp; Matches</h2>
+                <a href="{{ route('event.explore', $event) }}#people" class="section-head__link" data-track="home_link_click" data-track-target="all_peers">All peers &rarr;</a>
             </div>
 
-            <div class="people-strip__row" id="people-strip-row">
-                <a href="{{ route('event.explore', $event) }}#people" class="people-strip__item" data-track="home_link_click" data-track-target="wave_explore">
-                    <div class="people-strip__wave-btn" aria-label="Wave / Find Matches">
-                        <x-attendee.line-icon name="plus" />
-                    </div>
-                    <span class="people-strip__name">Wave</span>
-                </a>
+            <div class="people-strip__box">
+                <div class="people-strip__row" id="people-strip-row">
+                    <a href="{{ route('event.explore', $event) }}#people" class="people-strip__item" data-track="home_link_click" data-track-target="wave_explore">
+                        <div class="people-strip__wave-btn" aria-label="Wave / Find Matches">
+                            <x-attendee.line-icon name="plus" />
+                        </div>
+                        <span class="people-strip__name">Wave</span>
+                    </a>
 
-                {{-- Dynamic peer avatars loaded by home.js --}}
-                <div id="people-strip-dynamic" style="display:contents"></div>
+                    {{-- Dynamic peer avatars loaded by home.js --}}
+                    <div id="people-strip-dynamic" style="display:contents"></div>
+                </div>
             </div>
         </section>
 
-        {{-- Screen 1 2x3 Quick Actions (sleek horizontal APK tiles with distinct destinations) --}}
-        <section class="action-grid" aria-labelledby="action-grid-heading">
-            <div class="action-grid__head">
-                <h2 id="action-grid-heading" class="action-grid__title">Quick Actions</h2>
+        {{-- Section 2: Quick Actions Grid --}}
+        <section class="action-grid event-section" aria-labelledby="action-grid-heading">
+            <div class="section-head">
+                <h2 id="action-grid-heading" class="section-head__title">Quick Actions</h2>
+                <span class="section-head__desc">Fast access across every hall and tool at {{ $event->short_name ?: $event->display_name }}.</span>
             </div>
 
             <div class="action-grid__cells">
@@ -109,7 +154,7 @@
                     </div>
                     <div class="action-tile__body">
                         <span class="action-tile__title">My Day</span>
-                        <span class="action-tile__subtitle"><span id="hub-saved-count">0</span> saved sessions</span>
+                        <span class="action-tile__subtitle">Personal starred timeline</span>
                     </div>
                 </a>
 
@@ -168,7 +213,7 @@
             </section>
         </div>
 
-        {{-- First-timers guide card (shown smoothly inside tactile home just like APK) --}}
+        {{-- First-timers guide card (shown smoothly inside tactile home) --}}
         <div class="start-here" id="start-here">
             <span class="start-here__art" aria-hidden="true"><img src="/media/icons/icon-192.png" alt="" width="64" height="64"></span>
             <div>
@@ -202,24 +247,6 @@
 
         {{-- Post-event photo album and recordings --}}
         @include('attendee.partials.memories-card', ['event' => $event])
-
-        {{-- Screen 1 Scrollable Legal & Compliance Footer --}}
-        <footer class="legal-footer" aria-label="Legal and Compliance">
-            <div class="legal-footer__links">
-                <a href="{{ route('privacy') }}" class="legal-footer__link" data-legal="privacy">Privacy Policy</a>
-                <span class="legal-footer__sep">&bull;</span>
-                <a href="{{ route('terms') }}" class="legal-footer__link" data-legal="terms">Terms of Use</a>
-                <span class="legal-footer__sep">&bull;</span>
-                <a href="{{ route('privacy') }}#dpdp" class="legal-footer__link" data-legal="privacy">DPDP Act 2023</a>
-            </div>
-            <div class="legal-footer__staff">
-                <span>Event staff:</span>
-                <a href="{{ route('manager.login') }}" class="legal-footer__link">Organizer sign in</a>
-                <span class="legal-footer__sep">&bull;</span>
-                <a href="{{ route('login') }}" class="legal-footer__link">Admin sign in</a>
-            </div>
-            <p class="legal-footer__tagline">CampBuddy &middot; Local-first Community Companion</p>
-        </footer>
     </main>
 
     @include('attendee.templates.home')

@@ -23,16 +23,14 @@
         }
 
         > .schedule-item-row {
-            border-bottom: 0;
-            border: 1px solid var(--surface-border);
-            border-left: 3px solid var(--line);
+            border: 1px solid var(--line);
             border-radius: v.$radius-row;
-            padding: v.$space-1 v.$space-3 v.$space-1 v.$space-4;
-            background: var(--paper-soft);
+            padding: v.$space-2 v.$space-4;
+            background: var(--paper);
             transition: border-color v.$duration-fast var(--ease-smooth), box-shadow v.$duration-fast var(--ease-smooth);
 
             &:focus-within {
-                border-left-color: var(--brand-primary);
+                border-color: var(--brand-primary);
                 box-shadow: v.$shadow-sm;
             }
         }
@@ -302,15 +300,15 @@
     text-transform: capitalize;
 }
 
-// Happening right now: a tinted row and a "Live now" marker.
+// Happening right now: a Transit Cobalt tinted row and a "Live now" marker.
 .schedule-item--live {
     margin: 0 (-(v.$space-2));
-    padding-right: v.$space-2;
-    padding-left: v.$space-2;
+    padding-right: v.$space-3;
+    padding-left: v.$space-3;
     border-radius: v.$radius-row;
-    background: linear-gradient(135deg, var(--paper) 0%, var(--paper-soft) 100%);
-    border-left: 3px solid var(--brand-primary);
-    box-shadow: 0 4px 16px -4px rgba(255, 77, 45, 0.2);
+    background: #eff6ff;
+    border: 1.5px solid var(--teal);
+    box-shadow: v.$shadow-sm;
 }
 
 .schedule-item__live {

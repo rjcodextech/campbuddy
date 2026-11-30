@@ -65,25 +65,25 @@ this table, the admin theme, the canvas tokens, the app or the server defaults s
 
 | Token | Hex | Use (contrast measured on paper unless noted) |
 | --- | --- | --- |
-| `--paper` / `paper` | `#FAFAFD` | Page ground, chips |
-| `--paper-soft` / `paper-soft` | `#FFF7ED` | Soft bands, selected rows, app background |
-| `--color-surface-card` | `#FFFFFF` | Cards, sheets, inputs |
-| `--line` / `line` | `#E2E8F0` | Borders, dividers |
-| `--ink` / `ink` | `#0F172A` | Text, deep bands (17.1:1) |
-| `--muted` / `muted` | `#475569` | Secondary copy (7.3:1) |
-| `--subtle` / `subtle` | `#64748B` | Meta, captions (4.6:1) |
-| `--brand-primary` / `maroon` | `#FF4D2D` | Electric Fire Coral: brand, primary buttons, icons. **White label 3.3:1 and coral text 3.2:1 — below 4.5:1 for small text** (see the note below) |
-| `maroon-dark` | `#E03616` | Hover / pressed primary (white label 4.5:1 at 18px+ bold only) |
-| `--wine` / `wine` | `#EA580C` | Radiant Amber, the gradient partner: `--gradient-brand` = coral → amber, 135° |
-| `--gold` / `gold` | `#D97706` | Selected chips (ink on gold 5.6:1), stars, highlights. Never text on paper (3.1:1). Glows use Sunny Gold `#F59E0B` |
-| `--teal` / `teal` | `#2563EB` | Tech Indigo — role: sessions / schedule / "now" (5.0:1) |
-| `--navy` / `navy` | `#1E293B` | Role: events / travel; alternative deep band |
-| `--success` / `success` | `#10B981` | Done, saved, checked in — as a fill or icon only (2.4:1 as text) |
-| `--danger` / `danger` | `#EF4444` | Errors, destructive actions, LIVE badges (3.6:1 as text) |
-| `--brand-text` | `#D33417` | Coral for **small text** and small white-on-coral chips: links, the active tab, badges (4.7:1 on paper, white on it 4.9:1). One token: `$color-brand-text` → panel `--color-maroon-text` (`text-maroon-text`) → app `theme.primary_text`; `npm run brand` keeps them equal. To go back to bright coral text, change all three to `#FF4D2D` (fails AA) |
-| `--brand-text-dark` | `#B0280F` | Hover / pressed state of coral text, and coral text on the peach card (5.6:1) |
-| `--wine-deep` / `--gradient-button` | `#C2410C` | Primary buttons and any chip with a **white label**: deep coral `#D33417` → deep amber `#C2410C` (white 4.9–5.2:1). Panel: `--color-wine-deep`, app: `BRAND_WINE_DEEP` |
-| `--danger-text` | `#DC2626` | Danger as text (required-field stars, Delete labels) |
+| `--paper` / `paper` | `#F6F5F0` | Uncoated warm stone page ground |
+| `--paper-soft` / `paper-soft` | `#EDEAE0` | Stone wash bands, selected rows, recessed wells |
+| `--color-surface-card` | `#FFFFFF` | Pure chalk cards, sheets, inputs |
+| `--line` / `line` | `#DDD8CA` | Warm hairline borders, dividers |
+| `--ink` / `ink` | `#111827` | Carbon ink text (16.5:1) |
+| `--muted` / `muted` | `#444A54` | Graphite secondary copy (8.3:1) |
+| `--subtle` / `subtle` | `#5C6370` | Slate meta, captions (5.69:1) |
+| `--brand-primary` / `maroon` | `#E13B1E` | Signal Vermilion: primary fills, icons, live beacon |
+| `maroon-dark` | `#C22D13` | Hover / pressed vermilion |
+| `--wine` / `wine` | `#D94E1F` | Burnt Ember gradient partner: `--gradient-brand` = vermilion → ember, 135° |
+| `--gold` / `gold` | `#D97706` | Signal Ochre — selected chips (ink on gold 5.3:1), highlights on ink |
+| `--teal` / `teal` | `#1D4ED8` | Transit Cobalt — role: sessions / schedule / "now" (6.2:1) |
+| `--navy` / `navy` | `#182235` | Midnight Hall — live departure-board stage |
+| `--success` / `success` | `#059669` | Emerald — done, saved, checked in |
+| `--danger` / `danger` | `#DC2626` | Crimson — errors, destructive actions, urgent alerts |
+| `--brand-text` | `#C22D13` | Vermilion for **small text** and chips (5.27:1 on stone, white on it 5.71:1) |
+| `--brand-text-dark` | `#99210C` | Hover / pressed state of vermilion text (8.0:1 on peach) |
+| `--wine-deep` / `--gradient-button` | `#B42810` | Primary buttons with white label: `#C22D13` → `#B42810` (white 5.7–6.5:1) |
+| `--danger-text` | `#B91C1C` | Danger as text (required-field stars, Delete labels) |
 | `--success-text` | `#047857` | Success as text ("DPDP Act 2023 Compliant", Free tags) |
 
 **Contrast rule (30 Oct 2026 audit, 6 widths):** Daylight 2.0's coral, success and danger are bright. They stay

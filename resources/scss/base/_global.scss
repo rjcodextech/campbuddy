@@ -6,11 +6,18 @@
 // underneath them.
 html {
     scroll-padding: v.$topbar-height 0 var(--bottom-nav-space);
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+}
+
+::selection {
+    background: var(--peach);
+    color: var(--ink);
 }
 
 body {
     font-family: v.$font-sans;
-    background: var(--paper-soft);
+    background: var(--paper);
     color: var(--ink);
     line-height: v.$line-height-body;
     -webkit-font-smoothing: antialiased;
@@ -19,6 +26,23 @@ body {
     // when left at browser defaults.
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior-y: none;
+}
+
+input,
+textarea {
+    caret-color: var(--brand-primary);
+}
+
+a {
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1.5px;
+}
+
+.u-tabular,
+.tactile-hero__time,
+.schedule-item__time,
+.ob__count {
+    font-variant-numeric: tabular-nums;
 }
 
 #main-content:focus {
@@ -69,11 +93,11 @@ dialog {
     border: 1px solid var(--line);
     border-radius: v.$radius-sheet;
     padding: v.$space-6;
-    background: var(--paper);
+    background: var(--surface-card);
     color: var(--ink);
     box-shadow: v.$shadow-raised;
 
     &::backdrop {
-        background: rgba(15, 23, 42, 0.5);
+        background: rgba(17, 24, 39, 0.52);
     }
 }

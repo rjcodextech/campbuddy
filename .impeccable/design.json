@@ -1,0 +1,183 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-27T23:40:00+05:30",
+  "title": "Design System: CampBuddy — Transit & Field Guide",
+  "extensions": {
+    "colorMeta": {
+      "signal-vermilion": {
+        "role": "primary",
+        "displayName": "Signal Vermilion",
+        "canonical": "#e13b1e",
+        "tonalRamp": ["#3b0c04", "#661708", "#99210c", "#c22d13", "#e13b1e", "#f26b52", "#fab0a2", "#fde8df"]
+      },
+      "vermilion-text": {
+        "role": "primary",
+        "displayName": "Vermilion Text (AA)",
+        "canonical": "#c22d13",
+        "tonalRamp": ["#3b0c04", "#661708", "#99210c", "#c22d13", "#e13b1e", "#f26b52", "#fab0a2", "#fde8df"]
+      },
+      "burnt-ember": {
+        "role": "primary",
+        "displayName": "Burnt Ember",
+        "canonical": "#d94e1f",
+        "tonalRamp": ["#3d1204", "#682008", "#96300e", "#b42810", "#d94e1f", "#ee7b52", "#f8b89f", "#fde8df"]
+      },
+      "transit-cobalt": {
+        "role": "secondary",
+        "displayName": "Transit Cobalt",
+        "canonical": "#1d4ed8",
+        "tonalRamp": ["#0a1947", "#112b78", "#173aa3", "#1d4ed8", "#3b82f6", "#60a5fa", "#bfdbfe", "#eff6ff"]
+      },
+      "signal-ochre": {
+        "role": "secondary",
+        "displayName": "Signal Ochre",
+        "canonical": "#d97706",
+        "tonalRamp": ["#3b1d02", "#693503", "#92400e", "#b45309", "#d97706", "#f59e0b", "#fcd34d", "#fffbeb"]
+      },
+      "midnight-hall": {
+        "role": "tertiary",
+        "displayName": "Midnight Hall",
+        "canonical": "#182235",
+        "tonalRamp": ["#090e18", "#0f172a", "#182235", "#26334a", "#3b4c68", "#64748b", "#cbd5e1", "#f1f5f9"]
+      },
+      "stone-paper": {
+        "role": "neutral",
+        "displayName": "Stone Paper",
+        "canonical": "#f6f5f0",
+        "tonalRamp": ["#2c2a24", "#4d4a40", "#736e61", "#9b9586", "#c4beb0", "#ddd8ca", "#edeae0", "#f6f5f0"]
+      },
+      "carbon-ink": {
+        "role": "neutral",
+        "displayName": "Carbon Ink",
+        "canonical": "#111827",
+        "tonalRamp": ["#070a12", "#111827", "#1f2937", "#374151", "#444a54", "#5c6370", "#9ca3af", "#e5e7eb"]
+      },
+      "emerald-ready": {
+        "role": "tertiary",
+        "displayName": "Emerald Ready",
+        "canonical": "#059669",
+        "tonalRamp": ["#022c22", "#064e3b", "#047857", "#059669", "#10b981", "#34d399", "#a7f3d0", "#ecfdf5"]
+      },
+      "crimson-alert": {
+        "role": "tertiary",
+        "displayName": "Crimson Alert",
+        "canonical": "#dc2626",
+        "tonalRamp": ["#450a0a", "#7f1d1d", "#991b1b", "#b91c1c", "#dc2626", "#ef4444", "#fca5a5", "#fef2f2"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Landing hero titles and live departure clocks." },
+      "headline": { "displayName": "Headline", "purpose": "Page and section titles with 36px Vermilion index rule." },
+      "title": { "displayName": "Title", "purpose": "Card headings, talk titles, and modal headers." },
+      "body": { "displayName": "Body", "purpose": "Primary copy, descriptions, and 16px form controls." },
+      "label": { "displayName": "Label", "purpose": "Uppercase table headers, badges, and filter group labels." },
+      "mono": { "displayName": "Mono", "purpose": "Tabular timestamps, QR handles, and code snippets." }
+    },
+    "shadows": [
+      { "name": "sm", "value": "0 1px 2px rgba(17, 24, 39, 0.05), 0 1px 3px rgba(17, 24, 39, 0.04)", "purpose": "Resting cards, inputs, and topbar hairline lift." },
+      { "name": "md", "value": "0 2px 4px -1px rgba(17, 24, 39, 0.05), 0 8px 20px -6px rgba(17, 24, 39, 0.10)", "purpose": "Interactive card hover and hero stage." },
+      { "name": "lg", "value": "0 4px 10px -2px rgba(17, 24, 39, 0.06), 0 16px 32px -12px rgba(17, 24, 39, 0.16)", "purpose": "Modals, bottom sheets, and desktop featured stage." },
+      { "name": "xl", "value": "0 8px 16px -4px rgba(17, 24, 39, 0.08), 0 24px 48px -16px rgba(17, 24, 39, 0.22)", "purpose": "Floating consent bars and top-layer dialogs." }
+    ],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Exponential ease-out for card lifts, sheets, and button state transitions." },
+      { "name": "duration-fast", "value": "0.14s", "purpose": "Button presses, border shifts, and hover state changes." },
+      { "name": "duration-normal", "value": "0.22s", "purpose": "Bottom sheets, modal entrances, and card elevation." }
+    ],
+    "breakpoints": [
+      { "name": "tablet", "value": "640px" },
+      { "name": "desktop", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary CTA pill for opening an event, saving My Day, or sharing Camp Card.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\">Open WordCamp <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg></button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 9px 18px; border-radius: 999px; border: 1px solid transparent; background: linear-gradient(135deg, #c22d13 0%, #b42810 100%); color: #ffffff; font-family: 'Poppins', system-ui, sans-serif; font-size: 0.9rem; font-weight: 600; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 2px 6px -1px rgba(194,45,19,0.28); transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.14s ease, background 0.14s ease; } .ds-btn-primary:hover, .ds-btn-primary:focus-visible { background: linear-gradient(135deg, #99210c 0%, #8a1d0a 100%); transform: translateY(-1.5px); box-shadow: 0 6px 16px -3px rgba(194,45,19,0.36); outline: 2px solid #e13b1e; outline-offset: 2px; } .ds-btn-primary:active { transform: scale(0.98); }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary daylight action button on Pure Chalk with Warm Hairline border.",
+      "html": "<button type=\"button\" class=\"ds-btn-outline\">First-Timer Guide</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 9px 18px; border-radius: 999px; border: 1.5px solid #ddd8ca; background: #ffffff; color: #111827; font-family: 'Poppins', system-ui, sans-serif; font-size: 0.9rem; font-weight: 600; cursor: pointer; box-shadow: 0 1px 2px rgba(17,24,39,0.05); transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.14s ease, color 0.14s ease, background 0.14s ease; } .ds-btn-outline:hover, .ds-btn-outline:focus-visible { background: #f6f5f0; border-color: #e13b1e; color: #c22d13; transform: translateY(-1px); outline: 2px solid #e13b1e; outline-offset: 2px; }"
+    },
+    {
+      "name": "Choice Chip (Selected)",
+      "kind": "chip",
+      "refersTo": "chip-selected",
+      "description": "Multi-select interest and schedule filter chip with Signal Ochre fill and checkmark.",
+      "html": "<button type=\"button\" class=\"ds-chip ds-chip--selected\" aria-pressed=\"true\">Developer</button>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1px solid #ddd8ca; background: #ffffff; color: #111827; font-family: 'Poppins', system-ui, sans-serif; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: transform 0.1s ease, background 0.14s ease, border-color 0.14s ease; } .ds-chip--selected { background: #d97706; border-color: #d97706; color: #111827; } .ds-chip--selected::before { content: '✓'; margin-right: 6px; font-weight: 700; } .ds-chip:focus-visible { outline: 2px solid #e13b1e; outline-offset: 2px; box-shadow: 0 0 0 3px rgba(225,59,30,0.28); }"
+    },
+    {
+      "name": "Field Guide Input",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "16px search and profile input built to prevent iOS focus zoom with 44px target height.",
+      "html": "<input type=\"text\" class=\"ds-input\" placeholder=\"Search sessions or speakers…\" />",
+      "css": ".ds-input { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 8px; border: 1px solid #ddd8ca; background: #ffffff; color: #111827; caret-color: #e13b1e; font-family: 'Poppins', system-ui, sans-serif; font-size: 1rem; transition: border-color 0.14s ease, box-shadow 0.14s ease; } .ds-input::placeholder { color: #444a54; opacity: 0.65; } .ds-input:focus { outline: none; border-color: #e13b1e; box-shadow: 0 0 0 3px rgba(225,59,30,0.16); }"
+    },
+    {
+      "name": "Quick Action Tile",
+      "kind": "card",
+      "refersTo": "card-surface",
+      "description": "2x3 corridor hub tile pairing a rounded-square transit icon plate with clamped title and meta.",
+      "html": "<a href=\"#\" class=\"ds-action-tile\"><span class=\"ds-action-tile__icon\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M16 2v4M8 2v4M3 10h18\"/></svg></span><span><strong class=\"ds-action-tile__title\">Schedule</strong><span class=\"ds-action-tile__sub\">32 talks &amp; tracks</span></span></a>",
+      "css": ".ds-action-tile { display: flex; align-items: center; gap: 10px; min-height: 70px; padding: 10px 12px; border-radius: 16px; background: #ffffff; border: 1px solid #ddd8ca; color: #111827; text-decoration: none; box-shadow: 0 1px 2px rgba(17,24,39,0.05); transition: transform 0.14s cubic-bezier(0.16,1,0.3,1), border-color 0.14s ease, box-shadow 0.14s ease; } .ds-action-tile:hover, .ds-action-tile:focus-visible { transform: translateY(-1px); border-color: #e13b1e; box-shadow: 0 2px 4px -1px rgba(17,24,39,0.05), 0 8px 20px -6px rgba(17,24,39,0.10); outline: none; } .ds-action-tile__icon { width: 38px; height: 38px; border-radius: 8px; background: #fde8df; border: 1px solid rgba(225,59,30,0.14); color: #c22d13; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; } .ds-action-tile__title { display: block; font-family: 'Poppins', system-ui, sans-serif; font-size: 0.875rem; font-weight: 700; line-height: 1.2; } .ds-action-tile__sub { display: block; font-size: 0.75rem; color: #444a54; margin-top: 2px; }"
+    },
+    {
+      "name": "Segmented Topbar Nav",
+      "kind": "nav",
+      "description": "Public header navigation track on Stone Paper with active Chalk pill.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\" class=\"ds-nav__item ds-nav__item--active\">WordCamps</a><a href=\"#\" class=\"ds-nav__item\">About</a><a href=\"#\" class=\"ds-nav__item\">Guide</a></nav>",
+      "css": ".ds-nav { display: inline-flex; align-items: center; gap: 4px; padding: 3px; border-radius: 999px; background: #f6f5f0; border: 1px solid #ddd8ca; } .ds-nav__item { display: inline-flex; align-items: center; min-height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid transparent; color: #444a54; font-family: 'Poppins', system-ui, sans-serif; font-size: 0.8125rem; font-weight: 600; text-decoration: none; transition: background 0.14s ease, color 0.14s ease; } .ds-nav__item:hover, .ds-nav__item:focus-visible { color: #111827; background: #ffffff; outline: none; } .ds-nav__item--active { background: #ffffff; color: #c22d13; font-weight: 700; border-color: #ddd8ca; box-shadow: 0 1px 2px rgba(17,24,39,0.05); }"
+    },
+    {
+      "name": "Departure Board Hero",
+      "kind": "custom",
+      "refersTo": "departure-stage",
+      "description": "Midnight Hall dark live-status stage displaying tabular time, offline badge, and next session.",
+      "html": "<section class=\"ds-hero\"><div class=\"ds-hero__top\"><div><div class=\"ds-hero__time\">10:30</div><div class=\"ds-hero__date\">12–13 Dec</div></div><span class=\"ds-hero__status\">● Offline Ready</span></div><div class=\"ds-hero__next\"><div><span class=\"ds-hero__meta\">NEXT UP · HALL A</span><strong class=\"ds-hero__talk\">Opening Keynote: Block Themes</strong></div><a href=\"#\" class=\"ds-hero__view\">VIEW</a></div></section>",
+      "css": ".ds-hero { display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 16px; background: linear-gradient(180deg, #182235 0%, #0f172a 100%); border: 1px solid #2b384e; color: #ffffff; font-family: 'Poppins', system-ui, sans-serif; } .ds-hero__top { display: flex; justify-content: space-between; align-items: flex-start; } .ds-hero__time { font-family: 'Baloo 2', 'Poppins', sans-serif; font-size: 2rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; } .ds-hero__date { font-size: 0.8125rem; color: #94a3b8; } .ds-hero__status { padding: 4px 10px; border-radius: 999px; background: #064e3b; border: 1px solid #059669; color: #a7f3d0; font-size: 0.75rem; font-weight: 700; } .ds-hero__next { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 12px; background: rgba(30,41,59,0.9); border: 1px solid #334155; } .ds-hero__meta { display: block; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.05em; color: #fbbf24; } .ds-hero__talk { display: block; font-size: 0.9375rem; font-weight: 700; } .ds-hero__view { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 6px 14px; border-radius: 999px; background: #b45309; color: #ffffff; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.05em; text-decoration: none; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Transit & Field Guide (Departure Broadsheet)",
+    "overview": "CampBuddy is built for crowded WordCamp hallways, registration queues, and sunlit campus courtyards where attendees have two seconds to decide where to walk next. Drawing from physical transit departure boards and Swiss exhibition pocket guides, this system trades decorative glassmorphism and neon SaaS glows for crisp uncoated stone paper, pure chalk cards, hairline rules, and unmistakable signal colors.\n\nEvery screen operates under a clear functional hierarchy: light daylight surfaces carry schedules, directories, and forms at maximum legibility, while a high-contrast Midnight Hall departure strip anchors live event timing and featured spotlights. Color is rationed strictly so Signal Vermilion calls out primary actions and urgent schedule shifts, Transit Cobalt marks active sessions, and Signal Ochre highlights selected states without visual noise.",
+    "keyCharacteristics": [
+      "Full-width Departure Broadsheet typographic masthead anchored on Stone Paper (#f6f5f0) above a horizontal Midnight Hall (#182235) live dispatch strip.",
+      "Zero blur-heavy glassmorphism, zero zero-offset neon halos, and zero one-sided accent bars on rounded containers.",
+      "Tabular numerals (font-variant-numeric: tabular-nums) on live clocks, session timestamps, and counts for vertical scan alignment.",
+      "Stepped architectural corner radii that scale strictly with container hierarchy from 4px badges up to 28px stages.",
+      "Synchronized cross-platform token spine verified by npm run brand across SCSS, Tailwind 4, JS canvas, PHP defaults, and Kotlin Compose."
+    ],
+    "rules": [
+      { "name": "The One-Signal Rule", "body": "Signal Vermilion (#e13b1e / #c22d13) marks primary actions and live alerts only; destructive actions always use Crimson (#dc2626 / #b91c1c) so \"Delete\" never reads like \"Save\".", "section": "colors" },
+      { "name": "The Event-Agnostic Chrome Rule", "body": "Individual WordCamp colors live only inside event logos and social exports, never in CampBuddy's navigation, buttons, or card surfaces.", "section": "colors" },
+      { "name": "The AA Text Deepening Rule", "body": "Bright primary (#e13b1e) is reserved for icons, borders, and large marks; small text and white-labeled pills always step down to Vermilion Text (#c22d13) or Deep Ember (#b42810).", "section": "colors" },
+      { "name": "The Tabular Time Rule", "body": "Clocks, session times, countdowns, and metric counts always apply font-variant-numeric: tabular-nums so columns stay rock-steady as numbers tick.", "section": "typography" },
+      { "name": "The Zero-Eyebrow Rule", "body": "Section headings carry their own weight without decorative kicker pills floating above them.", "section": "typography" },
+      { "name": "The Hairline-First Rule", "body": "Every elevated card and navigation bar carries a real 1px border (#ddd8ca) so structure holds up even in bright outdoor glare where subtle shadows disappear.", "section": "elevation" },
+      { "name": "The No-One-Sided-Bar Rule", "body": "Rounded boxes never use thick border-left accent strips; active or urgent states communicate through full 1.5px colored borders, soft semantic tints, and leading icons.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do define all new tokens in resources/scss/abstracts/_variables.scss first and verify cross-platform parity with npm run brand.",
+      "Do use Vermilion Text (#c22d13) or Vermilion Text Dark (#99210c) for small colored links and badges on light paper grounds.",
+      "Do apply font-variant-numeric: tabular-nums on every live clock, session time, countdown, and metric counter.",
+      "Do pair every :hover interaction with @include m.hover (:focus-visible twin) and gate infinite animations with @media (prefers-reduced-motion: no-preference).",
+      "Do preserve 44 × 44px minimum touch targets (48dp native) and 16px minimum input font size."
+    ],
+    "donts": [
+      "Don't add backdrop-filter: blur(...) glassmorphism or zero-offset colored neon halos to cards, headers, or nav bars.",
+      "Don't place thick border-left accent bars on rounded containers—use full borders, semantic tints, and leading icons instead.",
+      "Don't place decorative .hero-kicker or .u-eyebrow pills above headings, or use gradient text (background-clip: text).",
+      "Don't use Signal Vermilion (#e13b1e) for destructive Delete buttons—always use Crimson (#dc2626 / #b91c1c).",
+      "Don't add Google Fonts links for self-hosted brand fonts (Poppins, Baloo 2, JetBrains Mono) or reintroduce V1 retired hex literals."
+    ]
+  }
+}

@@ -9,10 +9,15 @@
 // ==========================================================================
 
 $shell-max: 1280px;
-$sidebar-width: 220px;
+$sidebar-width: 224px;
 $content-max: 1004px;
 $reading-max: 820px;
 $shell-gutter: max(#{v.$space-6}, calc((100vw - #{$shell-max}) / 2));
+
+// Hidden below desktop; revealed as the top header of the desktop event sidebar.
+.bottom-nav__context {
+    display: none;
+}
 
 // Standalone pages (Home, About, Guide, Brand Guidelines, Legal):
 // EXACT identical container on all viewports!
@@ -40,14 +45,6 @@ $shell-gutter: max(#{v.$space-6}, calc((100vw - #{$shell-max}) / 2));
             padding-left: 24px;
             padding-right: 24px;
         }
-
-        @media (min-width: 1200px) {
-            &.about-page,
-            &.guide,
-            &.guide-page {
-                max-width: 1240px;
-            }
-        }
     }
 
     .landing-footer,
@@ -70,7 +67,16 @@ $shell-gutter: max(#{v.$space-6}, calc((100vw - #{$shell-max}) / 2));
             max-width: none;
             margin-left: 84px;
             margin-right: 0;
-            padding: v.$space-5 v.$space-6 112px;
+            padding: v.$space-5 v.$space-6 32px;
+            box-sizing: border-box;
+        }
+
+        .legal-footer {
+            width: calc(100% - 84px);
+            margin-left: 84px;
+            margin-right: 0;
+            padding-left: v.$space-6;
+            padding-right: v.$space-6;
             box-sizing: border-box;
         }
     }
@@ -147,10 +153,8 @@ $shell-gutter: max(#{v.$space-6}, calc((100vw - #{$shell-max}) / 2));
         gap: 6px;
         padding: v.$space-4 v.$space-2;
         border-top: 0;
-        border-right: 1px solid rgba(15, 23, 42, 0.08);
-        background: rgba(255, 255, 255, 0.94);
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
+        border-right: 1px solid var(--line);
+        background: var(--surface-card);
         // A phone on its side (about 390px tall) can't fit all six items:
         // the rail scrolls rather than leaving Camp Card off the screen.
         overflow-y: auto;
@@ -185,40 +189,97 @@ $shell-gutter: max(#{v.$space-6}, calc((100vw - #{$shell-max}) / 2));
 
 @media (min-width: v.$bp-desktop) {
     .brand__logo--wordmark {
-        height: 38px;
+        height: 36px;
     }
 
     .app-frame--with-nav {
         padding-bottom: 0;
 
-        #main-content {
+        #main-content,
+        .legal-footer {
             width: min(calc(#{$shell-max} - #{$sidebar-width} - 28px), calc(100% - #{$shell-gutter} - #{$sidebar-width} - 28px - #{v.$space-6}));
             max-width: none;
             margin-right: auto;
             margin-left: calc(#{$shell-gutter} + #{$sidebar-width} + 28px);
-            padding-top: v.$space-6;
             padding-left: 0;
             padding-right: 0;
             box-sizing: border-box;
         }
 
+        #main-content {
+            padding-top: v.$space-6;
+        }
+
+        // Architectural Chalk Sidebar Panel aligned directly under Topbar gutter
         .bottom-nav {
             position: fixed;
-            top: 0;
-            bottom: 0;
+            top: calc(64px + 20px);
+            bottom: 84px;
             left: $shell-gutter;
+            right: auto;
             z-index: 20;
             display: flex;
             flex-direction: column;
             justify-content: flex-start;
-            gap: 6px;
+            gap: 4px;
             width: $sidebar-width;
-            height: 100vh;
-            padding: calc(64px + 24px) 14px 24px 0;
-            background: transparent;
-            border-top: 0;
-            border-right: 1px solid rgba(15, 23, 42, 0.08);
+            height: auto;
+            padding: 12px;
+            background: var(--surface-card);
+            border: 1px solid var(--line);
+            border-radius: v.$radius-card;
+            box-shadow: v.$shadow-sm;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            scrollbar-width: none;
             box-sizing: border-box;
+
+            &::-webkit-scrollbar {
+                display: none;
+            }
+        }
+
+        .bottom-nav__context {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding: 4px 8px 12px;
+            margin-bottom: 6px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .bottom-nav__context-label {
+            font-family: v.$font-mono;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--subtle);
+        }
+
+        .bottom-nav__context-name {
+            font-family: v.$font-display;
+            font-size: 1rem;
+            font-weight: 800;
+            line-height: 1.2;
+            color: var(--ink);
+            overflow-wrap: anywhere;
+        }
+
+        .bottom-nav__switch {
+            display: inline-flex;
+            align-items: center;
+            min-height: 28px;
+            margin-top: 2px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: var(--brand-text);
+            text-decoration: none;
+
+            @include m.hover {
+                text-decoration: underline;
+                color: var(--brand-text-dark);
+            }
         }
 
         .bottom-nav__item {
@@ -226,18 +287,18 @@ $shell-gutter: max(#{v.$space-6}, calc((100vw - #{$shell-max}) / 2));
             flex-direction: row;
             justify-content: flex-start;
             align-items: center;
-            gap: 12px;
+            gap: 10px;
             width: 100%;
-            min-height: 42px;
-            padding: 8px 14px;
-            border-radius: 12px;
-            font-size: 0.88rem;
-            font-weight: 500;
+            min-height: 44px;
+            padding: 8px 12px;
+            border-radius: v.$radius-row;
+            font-size: 0.875rem;
+            font-weight: 600;
             color: var(--muted);
             background: transparent;
             border: 1px solid transparent;
             box-sizing: border-box;
-            transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+            transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 
             &::before {
                 display: none;
@@ -247,45 +308,40 @@ $shell-gutter: max(#{v.$space-6}, calc((100vw - #{$shell-max}) / 2));
             svg {
                 width: 18px;
                 height: 18px;
-                opacity: 0.75;
-                transition: transform 0.18s ease, opacity 0.18s ease;
+                opacity: 0.78;
+                flex-shrink: 0;
             }
 
             .bottom-nav__label {
-                font-size: 0.88rem;
+                font-size: 0.875rem;
                 line-height: 1.3;
                 text-align: left;
             }
 
-            &:hover {
-                background: rgba(15, 23, 42, 0.04);
+            @include m.hover {
+                background: var(--paper-soft);
                 color: var(--ink);
-                transform: translateX(2px);
 
                 .bottom-nav__icon,
                 svg {
                     opacity: 1;
-                    transform: scale(1.1);
                 }
             }
 
             &--active {
-                background: #ffffff;
-                color: var(--brand-text);
+                background: var(--peach);
+                color: var(--brand-text-dark);
                 font-weight: 700;
-                border-color: rgba(15, 23, 42, 0.08);
-                box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 12px -2px rgba(15, 23, 42, 0.06);
+                border-color: rgba(194, 45, 19, 0.24);
 
                 .bottom-nav__icon,
                 svg {
                     opacity: 1;
-                    transform: scale(1.05);
                 }
 
-                &:hover {
-                    background: #ffffff;
-                    color: var(--brand-text);
-                    transform: none;
+                @include m.hover {
+                    background: var(--peach);
+                    color: var(--brand-text-dark);
                 }
             }
         }

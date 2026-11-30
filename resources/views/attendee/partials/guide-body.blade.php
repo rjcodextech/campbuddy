@@ -89,17 +89,12 @@
 
     {{-- Right Side: Complete Page Content --}}
     <div class="guide-doc-content">
-        <section class="hero-creative" aria-labelledby="guide-title">
+        <section class="hero-creative hero-creative--broadsheet" aria-labelledby="guide-title">
             <nav class="hero-breadcrumb" aria-label="Breadcrumb">
                 <a href="{{ route('home') }}">Home</a>
                 <span class="hero-breadcrumb__sep" aria-hidden="true">/</span>
                 <span class="hero-breadcrumb__current" aria-current="page">WordCamp Guide</span>
             </nav>
-
-            <div class="hero-kicker">
-                <x-attendee.line-icon name="sprout" />
-                <span>5-Minute First-Timer Handbook</span>
-            </div>
 
             <h1 id="guide-title" class="hero-creative__title">
                 @if ($event)
@@ -134,19 +129,12 @@
                     <span aria-hidden="true">&rarr;</span>
                 </a>
             </div>
-
-            <div class="hero-creative__waves" aria-hidden="true">
-                <svg viewBox="0 0 1200 120" preserveAspectRatio="none">
-                    <path d="M0,0 C150,90 350,-40 500,40 C650,120 900,10 1200,40 L1200,120 L0,120 Z"></path>
-                </svg>
-            </div>
         </section>
 
 
 @if ($event && ($practical || $cocUrl))
     <section id="guide-here" class="guide-section" data-track-section-view="here" aria-labelledby="guide-here-heading">
         <div class="section-head">
-            <span class="u-eyebrow"><x-attendee.line-icon name="map-pin" /> Venue Practicals</span>
             <h2 id="guide-here-heading" class="guide-section__title">At {{ $event->display_name }}</h2>
             <span class="section-head__desc">Essential venue address, help desk, Wi-Fi, and safety details for this WordCamp</span>
         </div>

@@ -21,38 +21,38 @@
 */
 @theme {
     --font-sans: Poppins, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-display: 'Plus Jakarta Sans', 'Baloo 2', Poppins, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-display: 'Baloo 2', Poppins, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
-    --radius-xs: 6px;
-    --radius-sm: 6px;
-    --radius: 6px;
-    --radius-md: 10px;
-    --radius-lg: 14px;
-    --radius-xl: 20px;
-    --radius-2xl: 28px;
-    --radius-3xl: 40px;
+    --radius-xs: 4px;
+    --radius-sm: 4px;
+    --radius: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --radius-2xl: 24px;
+    --radius-3xl: 28px;
 
-    --shadow-focus: 0 0 0 3px rgba(255, 77, 45, 0.32);
+    --shadow-focus: 0 0 0 3px rgba(225, 59, 30, 0.28);
 
-    --color-ink: #0f172a;
-    --color-paper: #fafafd;
-    --color-paper-soft: #fff7ed;
-    --color-muted: #475569;
-    --color-subtle: #64748b;
-    --color-line: #e2e8f0;
-    --color-maroon: #ff4d2d;
-    --color-maroon-dark: #e03616;
-    /* Coral as small TEXT (links, active tabs, badges): WCAG AA. Mirrors $color-brand-text (npm run brand). */
-    --color-maroon-text: #d33417;
-    --color-maroon-text-dark: #b0280f;
+    --color-ink: #111827;
+    --color-paper: #f6f5f0;
+    --color-paper-soft: #edeae0;
+    --color-muted: #444a54;
+    --color-subtle: #5c6370;
+    --color-line: #ddd8ca;
+    --color-maroon: #e13b1e;
+    --color-maroon-dark: #c22d13;
+    /* Vermilion as small TEXT (links, active tabs, badges): WCAG AA. Mirrors $color-brand-text (npm run brand). */
+    --color-maroon-text: #c22d13;
+    --color-maroon-text-dark: #99210c;
     /* The primary button's partner when white text sits on it. Mirrors $color-wine-deep. */
-    --color-wine-deep: #c2410c;
-    --color-navy: #1e293b;
-    /* Light only: highlights on ink, glows. Never text on paper (2.2:1). */
+    --color-wine-deep: #b42810;
+    --color-navy: #182235;
+    /* Light only: highlights on ink, glows. Never text on paper. */
     --color-gold: #d97706;
-    --color-wine: #ea580c;
-    --color-teal: #2563eb;
-    /* Destructive actions get their own red so "Delete" never reads as the maroon primary "Save". */
+    --color-wine: #d94e1f;
+    --color-teal: #1d4ed8;
+    /* Destructive actions get their own red so "Delete" never reads as the primary "Save". */
     --color-danger: #b42318;
     --color-danger-dark: #912018;
     --color-danger-soft: #fef3f2;

@@ -75,15 +75,15 @@ const OFFLINE_HTML = `<!doctype html>
 <title>Offline | CampBuddy</title>
 <style>
   body{margin:0;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;box-sizing:border-box;
-       font-family:'Poppins',system-ui,-apple-system,'Segoe UI',sans-serif;background:#fff7ed;color:#0f172a;text-align:center;padding:16px}
-  .card{background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:32px 24px;max-width:380px;width:100%;box-sizing:border-box;
-        box-shadow:0 1px 3px rgba(15,23,42,.03),0 8px 24px -4px rgba(15,23,42,.05)}
-  h1{font-family:'Baloo 2','Poppins',system-ui,sans-serif;font-size:1.75rem;font-weight:800;line-height:1.15;letter-spacing:-.02em;margin:0 0 10px}
-  p{margin:0 0 20px;color:#475569;font-size:.95rem;line-height:1.5}
+       font-family:'Poppins',system-ui,-apple-system,'Segoe UI',sans-serif;background:#f6f5f0;color:#111827;text-align:center;padding:16px}
+  .card{background:#fff;border:1px solid #ddd8ca;border-radius:16px;padding:32px 24px;max-width:380px;width:100%;box-sizing:border-box;
+        box-shadow:0 1px 2px rgba(17,24,39,.05),0 1px 3px rgba(17,24,39,.04)}
+  h1{font-family:'Baloo 2','Poppins',system-ui,sans-serif;font-size:1.75rem;font-weight:800;line-height:1.15;letter-spacing:-.025em;margin:0 0 10px}
+  p{margin:0 0 20px;color:#444a54;font-size:.95rem;line-height:1.5}
   button{font:inherit;font-weight:600;font-size:.9rem;padding:12px 28px;border:0;border-radius:999px;color:#fff;cursor:pointer;
-         background:linear-gradient(135deg,#ff4d2d,#ea580c);box-shadow:0 12px 28px -12px rgba(255,77,45,.35)}
-  button:focus-visible{outline:3px solid rgba(255,77,45,.32);outline-offset:2px}
-  a{color:#0f172a;font-size:.85rem}
+         background:linear-gradient(135deg,#c22d13,#b42810);box-shadow:0 2px 6px -1px rgba(194,45,19,.28)}
+  button:focus-visible{outline:3px solid rgba(225,59,30,.28);outline-offset:2px}
+  a{color:#111827;font-size:.85rem}
 </style></head>
 <body><main class="card">
   <h1>You're offline</h1>

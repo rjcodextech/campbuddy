@@ -30,7 +30,6 @@
         data-from-day="{{ \App\Support\EventTime::THANK_YOU_AFTER_DAYS }}">
     <div class="thank-you__art">
         <x-attendee.line-icon name="party" class="thank-you__art-icon" />
-        <p class="u-eyebrow thank-you__eyebrow">That's a wrap</p>
         <h2 id="{{ $dialogId }}-title" class="thank-you__title">Thank you for being at {{ $event->display_name }}</h2>
         <p class="thank-you__lede">The talks, the hallway chats, the people you met: you made it what it was.</p>
     </div>

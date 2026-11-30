@@ -13,47 +13,47 @@ class BrandTokens
 {
     /** Approximate share of a screen (§3). */
     public const SHARE = [
-        ['Paper', 56, '#FAFAFD', '#0F172A'],
-        ['Ink', 20, '#0F172A', '#FFFFFF'],
-        ['Primary Coral', 12, '#FF4D2D', '#FFFFFF'],
-        ['Amber Glow', 5, '#EA580C', '#FFFFFF'],
-        ['Sunny Gold', 4, '#d97706', '#0F172A'],
-        ['Roles Indigo', 3, '#2563EB', '#FFFFFF'],
+        ['Stone Paper', 56, '#F6F5F0', '#111827'],
+        ['Carbon Ink', 20, '#111827', '#FFFFFF'],
+        ['Signal Vermilion', 12, '#E13B1E', '#FFFFFF'],
+        ['Burnt Ember', 5, '#D94E1F', '#FFFFFF'],
+        ['Signal Ochre', 4, '#D97706', '#111827'],
+        ['Transit Cobalt', 3, '#1D4ED8', '#FFFFFF'],
     ];
 
     /** group => [token, hex, use] */
     public const COLOURS = [
         'Grounds and text' => [
-            ['--paper', '#FAFAFD', 'Page ground, cards in the app'],
-            ['--paper-soft', '#FFF7ED', 'App background, soft bands, selected rows'],
-            ['--line', '#E2E8F0', 'Borders and dividers'],
-            ['--ink', '#0F172A', 'Text, deep bands'],
-            ['--muted', '#475569', 'Secondary copy'],
-            ['--subtle', '#64748B', 'Meta and captions'],
+            ['--paper', '#F6F5F0', 'Uncoated warm stone page ground'],
+            ['--paper-soft', '#EDEAE0', 'Stone wash bands, recessed wells, selected rows'],
+            ['--line', '#DDD8CA', 'Warm hairline borders and dividers'],
+            ['--ink', '#111827', 'Carbon ink text'],
+            ['--muted', '#444A54', 'Graphite secondary copy'],
+            ['--subtle', '#5C6370', 'Slate meta and timestamps'],
         ],
         'Brand' => [
-            ['--brand-primary', '#FF4D2D', 'Maroon — the one brand voice: links, primary buttons'],
-            ['--brand-accent', '#E03616', 'Hover and pressed maroon'],
-            ['--wine', '#EA580C', 'The logo’s wine — gradient partner'],
-            ['--gold', '#d97706', 'Ochre — light only: glows, waves, highlights on ink. Never text on paper.'],
-            ['--peach', '#FFEDD5', 'Secondary buttons, soft chips'],
+            ['--brand-primary', '#E13B1E', 'Signal Vermilion — primary fills, icons, live beacon'],
+            ['--brand-accent', '#C22D13', 'Pressed vermilion and WCAG AA small brand text'],
+            ['--wine', '#D94E1F', 'Burnt Ember — gradient partner'],
+            ['--gold', '#D97706', 'Signal Ochre — selected chips (ink on gold), highlights on dark stage'],
+            ['--peach', '#FDE8DF', 'Vermilion tint — secondary buttons, active nav pills'],
         ],
         'Roles and status' => [
-            ['--teal', '#2563EB', 'Sessions, “now”, together'],
-            ['--navy', '#1E293B', 'Events, travel; the organizer console band'],
-            ['--success', '#10B981', 'Done, saved, checked in'],
-            ['--danger', '#EF4444', 'Errors, deletes, LIVE'],
+            ['--teal', '#1D4ED8', 'Transit Cobalt — sessions, tracks, "now"'],
+            ['--navy', '#182235', 'Midnight Hall — live departure-board stage'],
+            ['--success', '#059669', 'Emerald — offline ready, saved, checked in'],
+            ['--danger', '#DC2626', 'Crimson — errors, deletes, urgent alerts'],
         ],
     ];
 
     /** [label, foreground, background] pairs every screen relies on (§3). */
     public const CONTRAST = [
-        ['Ink on paper', '#0F172A', '#FAFAFD'],
-        ['Primary Coral on paper', '#FF4D2D', '#FAFAFD'],
-        ['White on Primary Coral', '#FFFFFF', '#FF4D2D'],
-        ['Muted on paper', '#475569', '#FAFAFD'],
-        ['Sunny Gold on ink', '#d97706', '#0F172A'],
-        ['Sunny Gold text on paper', '#d97706', '#FAFAFD'],
+        ['Carbon Ink on Warm Stone', '#111827', '#F6F5F0'],
+        ['Vermilion Text on Warm Stone', '#C22D13', '#F6F5F0'],
+        ['White on Deep Ember', '#FFFFFF', '#B42810'],
+        ['Graphite on Warm Stone', '#444A54', '#F6F5F0'],
+        ['Signal Ochre on Midnight Hall', '#D97706', '#182235'],
+        ['Transit Cobalt on Warm Stone', '#1D4ED8', '#F6F5F0'],
     ];
 
     /** [role, family, weight, size px, sample] (§4). */
@@ -74,15 +74,15 @@ class BrandTokens
     public const SPACE = [['1', 4], ['2', 8], ['3', 12], ['4', 16], ['6', 24], ['8', 32], ['10', 40], ['12', 48], ['16', 64], ['20', 80], ['24', 96]];
 
     /** [surface, px] (§5). */
-    public const RADII = [['Chip', 6], ['Input', 10], ['Row', 14], ['Card', 20], ['Sheet', 28], ['Stage', 40], ['Pill', 999]];
+    public const RADII = [['Chip', 4], ['Input', 8], ['Row', 12], ['Card', 16], ['Sheet', 24], ['Stage', 28], ['Pill', 999]];
 
     /** [name, CSS box-shadow] (§5). */
     public const SHADOWS = [
-        ['sm', '0 1px 2px rgba(35, 31, 32, 0.05), 0 1px 4px rgba(35, 31, 32, 0.06)'],
-        ['md', '0 2px 6px -2px rgba(35, 31, 32, 0.06), 0 12px 28px -12px rgba(35, 31, 32, 0.14)'],
-        ['lg', '0 4px 12px -4px rgba(35, 31, 32, 0.07), 0 24px 48px -20px rgba(35, 31, 32, 0.2)'],
-        ['xl', '0 8px 16px -8px rgba(35, 31, 32, 0.08), 0 36px 72px -32px rgba(35, 31, 32, 0.26)'],
-        ['glow-lift', '0 12px 28px -12px rgba(161, 47, 20, 0.45)'],
+        ['sm', '0 1px 2px rgba(17, 24, 39, 0.05), 0 1px 3px rgba(17, 24, 39, 0.04)'],
+        ['md', '0 2px 4px -1px rgba(17, 24, 39, 0.05), 0 8px 20px -6px rgba(17, 24, 39, 0.10)'],
+        ['lg', '0 4px 10px -2px rgba(17, 24, 39, 0.06), 0 16px 32px -12px rgba(17, 24, 39, 0.16)'],
+        ['xl', '0 8px 16px -4px rgba(17, 24, 39, 0.08), 0 24px 48px -16px rgba(17, 24, 39, 0.22)'],
+        ['glow-lift', '0 6px 18px -4px rgba(225, 59, 30, 0.28)'],
     ];
 
     /** [say, avoid] (§6). */

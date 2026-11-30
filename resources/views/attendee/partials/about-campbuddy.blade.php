@@ -6,7 +6,6 @@
 @if ($part === 'steps')
     <section class="landing-usp hide-in-pwa" aria-labelledby="usp-heading">
         <div class="section-head">
-            <span class="u-eyebrow"><x-attendee.line-icon name="sparkles" /> Essential WordCamp Companion</span>
             <h2 id="usp-heading" class="section-head__title">How CampBuddy helps you at WordCamp</h2>
             <span class="section-head__desc">Nine focused tools built for WordCamp day &mdash; free, zero login, offline-ready.</span>
         </div>
@@ -284,28 +283,28 @@
                 </div>
             </div>
 
-            {{-- Slider Navigation Controls --}}
+            {{-- Numbered Field Manual Index Controls --}}
             <div class="usp-slider__controls">
-                <button type="button" class="usp-slider__arrow usp-slider__arrow--prev" id="usp-slider-prev" aria-label="Previous superpower">
-                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <button type="button" class="usp-slider__arrow usp-slider__arrow--prev" id="usp-slider-prev" aria-label="Previous tool">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M15 18l-6-6 6-6"/>
                     </svg>
                 </button>
 
-                <div class="usp-slider__dots" id="usp-slider-dots" role="tablist" aria-label="Superpower slides">
-                    <button type="button" class="usp-slider__dot is-active" data-index="0" aria-label="Slide 1: First-Timer Guide" role="tab" aria-selected="true"></button>
-                    <button type="button" class="usp-slider__dot" data-index="1" aria-label="Slide 2: Multi-Track Schedule" role="tab" aria-selected="false"></button>
-                    <button type="button" class="usp-slider__dot" data-index="2" aria-label="Slide 3: Attendee Discovery" role="tab" aria-selected="false"></button>
-                    <button type="button" class="usp-slider__dot" data-index="3" aria-label="Slide 4: Digital Camp Card" role="tab" aria-selected="false"></button>
-                    <button type="button" class="usp-slider__dot" data-index="4" aria-label="Slide 5: Contributor Day Matchmaker" role="tab" aria-selected="false"></button>
-                    <button type="button" class="usp-slider__dot" data-index="5" aria-label="Slide 6: 100% Offline & PWA" role="tab" aria-selected="false"></button>
-                    <button type="button" class="usp-slider__dot" data-index="6" aria-label="Slide 7: PDF Memories" role="tab" aria-selected="false"></button>
-                    <button type="button" class="usp-slider__dot" data-index="7" aria-label="Slide 8: For Organizers" role="tab" aria-selected="false"></button>
-                    <button type="button" class="usp-slider__dot" data-index="8" aria-label="Slide 9: Running Late Alerts" role="tab" aria-selected="false"></button>
+                <div class="usp-slider__dots" id="usp-slider-dots" role="tablist" aria-label="CampBuddy field tools index">
+                    <button type="button" class="usp-slider__dot is-active" data-index="0" aria-label="Tool 1: First-Timer Guide" role="tab" aria-selected="true">01</button>
+                    <button type="button" class="usp-slider__dot" data-index="1" aria-label="Tool 2: Multi-Track Schedule" role="tab" aria-selected="false">02</button>
+                    <button type="button" class="usp-slider__dot" data-index="2" aria-label="Tool 3: Attendee Discovery" role="tab" aria-selected="false">03</button>
+                    <button type="button" class="usp-slider__dot" data-index="3" aria-label="Tool 4: Digital Camp Card" role="tab" aria-selected="false">04</button>
+                    <button type="button" class="usp-slider__dot" data-index="4" aria-label="Tool 5: Contributor Day Matchmaker" role="tab" aria-selected="false">05</button>
+                    <button type="button" class="usp-slider__dot" data-index="5" aria-label="Tool 6: 100% Offline & PWA" role="tab" aria-selected="false">06</button>
+                    <button type="button" class="usp-slider__dot" data-index="6" aria-label="Tool 7: PDF Memories" role="tab" aria-selected="false">07</button>
+                    <button type="button" class="usp-slider__dot" data-index="7" aria-label="Tool 8: For Organizers" role="tab" aria-selected="false">08</button>
+                    <button type="button" class="usp-slider__dot" data-index="8" aria-label="Tool 9: Running Late Alerts" role="tab" aria-selected="false">09</button>
                 </div>
 
-                <button type="button" class="usp-slider__arrow usp-slider__arrow--next" id="usp-slider-next" aria-label="Next superpower">
-                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <button type="button" class="usp-slider__arrow usp-slider__arrow--next" id="usp-slider-next" aria-label="Next tool">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M9 18l6-6-6-6"/>
                     </svg>
                 </button>
@@ -313,24 +312,34 @@
         </div>
     </section>
 @else
-    {{-- Section: Co-Branded WPSimplified Banner (Keep this as it is) --}}
+    {{-- Section: Asymmetrical CampBuddy x WPSimplified Broadsheet Colophon --}}
     <section class="about-wps-banner" aria-labelledby="wps-partnership-title">
         <div class="about-wps-banner__inner">
-            <div class="about-wps-banner__badge">
-                <span class="live-dot live-dot--green"></span>
-                <span>Open Source Community Initiative</span>
+            <div class="about-wps-banner__lead">
+                <div class="about-wps-banner__badge">
+                    <span class="live-dot live-dot--green"></span>
+                    <span>Open Source Community Initiative</span>
+                </div>
+                <h3 id="wps-partnership-title" class="about-wps-banner__title">
+                    CampBuddy &times; <a href="https://wpsimplified.in" target="_blank" rel="noopener">WPSimplified</a>
+                </h3>
+                <p class="about-wps-banner__desc">
+                    Built for WordPress communities across India and beyond &mdash; free forever, zero login wall, and tuned for crowded conference halls.
+                </p>
             </div>
-            <h3 id="wps-partnership-title" class="about-wps-banner__title">
-                CampBuddy &times; <a href="https://wpsimplified.in" target="_blank" rel="noopener">WPSimplified</a>
-            </h3>
-            <p class="about-wps-banner__desc">
-                Free, open-source WordCamp companion by WPSimplified &mdash; zero login, offline-ready.
-            </p>
-            <div class="about-wps-banner__actions">
-                <a href="{{ route('about') }}" class="btn btn--primary">
-                    <span>About CampBuddy</span>
-                    <span aria-hidden="true">&rarr;</span>
-                </a>
+
+            <div class="about-wps-banner__spec">
+                <dl class="about-wps-banner__dl">
+                    <dt>Cost</dt><dd>100% Free Forever</dd>
+                    <dt>Account</dt><dd>None &mdash; stays on your phone</dd>
+                    <dt>Offline</dt><dd>Full schedule &amp; QR badge cached</dd>
+                </dl>
+                <div class="about-wps-banner__actions">
+                    <a href="{{ route('about') }}" class="btn btn--primary">
+                        <span>How CampBuddy works</span>
+                        <span aria-hidden="true">&rarr;</span>
+                    </a>
+                </div>
             </div>
         </div>
     </section>
@@ -338,7 +347,6 @@
     {{-- Section: Quick Questions FAQ --}}
     <section class="about-faq" aria-labelledby="about-faq-heading">
         <div class="section-head">
-            <span class="u-eyebrow"><x-attendee.line-icon name="help-circle" /> FAQ</span>
             <h2 id="about-faq-heading" class="section-head__title">Quick questions</h2>
             <span class="section-head__desc">Privacy, offline mode, and schedule syncing basics.</span>
         </div>

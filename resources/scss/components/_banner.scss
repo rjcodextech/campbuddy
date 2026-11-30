@@ -2,49 +2,39 @@
 .announcement-banner {
     position: relative;
     border-radius: 12px;
-    border: 1px solid var(--banner-border, #f7d5c1);
-    background-color: var(--banner-bg, #fff5ee);
+    border: 1.5px solid var(--banner-border, var(--line));
+    background-color: var(--banner-bg, var(--peach));
     padding: 14px 16px;
     margin: 12px 16px 18px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 1px 2px rgba(17, 24, 39, 0.05);
     display: flex;
     flex-direction: column;
     gap: 10px;
     overflow: hidden;
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-
-    &::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        bottom: 0;
-        width: 4px;
-        background-color: var(--banner-accent, var(--color-primary, #ff4d2d));
-    }
+    transition: border-color 0.2s ease, background-color 0.2s ease;
 
     &--info {
-        --banner-bg: #fff5ee;
-        --banner-border: #f7d5c1;
-        --banner-accent: #ff4d2d;
-        --banner-icon-tint: #ff4d2d;
-        --banner-badge-bg: rgba(255, 77, 45, 0.12);
+        --banner-bg: var(--peach);
+        --banner-border: rgba(225, 59, 30, 0.35);
+        --banner-accent: var(--brand-primary);
+        --banner-icon-tint: var(--brand-text);
+        --banner-badge-bg: rgba(194, 45, 19, 0.12);
     }
 
     &--warning {
         --banner-bg: #fffbeb;
-        --banner-border: #fde68a;
+        --banner-border: #f59e0b;
         --banner-accent: #d97706;
         --banner-icon-tint: #b45309;
         --banner-badge-bg: #fef3c7;
     }
 
     &--success {
-        --banner-bg: #f0fdf4;
-        --banner-border: #bbf7d0;
-        --banner-accent: #16a34a;
-        --banner-icon-tint: #15803d;
-        --banner-badge-bg: #dcfce7;
+        --banner-bg: #ecfdf5;
+        --banner-border: #10b981;
+        --banner-accent: #059669;
+        --banner-icon-tint: #047857;
+        --banner-badge-bg: #d1fae5;
     }
 
     &__header {

@@ -213,31 +213,128 @@ fun PickerScreen(
                 }
             }
 
-            item { HeroOrbit(words("picker.pill_talks"), words("picker.pill_people"), words("picker.pill_reminders"), words("picker.pill_camp_card")) }
+            val directoryItemIndex = (if (banner != null && !env.user.isBannerDismissed(banner.dismissKey)) 1 else 0) + (if (isStaff) 1 else 0) + 2
 
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(words("picker.kicker").uppercase(), style = MaterialTheme.typography.labelLarge.copy(color = brand.primaryText, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold))
-                    Text(words("picker.title"), style = MaterialTheme.typography.headlineSmall.copy(fontSize = 28.sp, lineHeight = 32.2.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.28).sp))
-                    Text(words("picker.lead"), style = MaterialTheme.typography.bodyLarge.copy(color = brand.muted))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("picker.free", "picker.no_signup", "picker.works_offline").forEach { key ->
+                val leadEvent = (state as? LoadState.Ready)?.value?.firstOrNull()
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    // Departure Broadsheet Masthead (syncs 1:1 with web /)
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .background(brand.surface)
+                            .border(1.dp, brand.line, RoundedCornerShape(4.dp))
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            "FREE · ZERO SIGN-UP · WORKS OFFLINE",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = brand.muted,
+                                letterSpacing = 1.2.sp,
+                                fontWeight = FontWeight.Bold,
+                            ),
+                        )
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(brand.line))
+                        Text(
+                            words("picker.title"),
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                fontSize = 27.sp,
+                                lineHeight = 31.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = (-0.4).sp,
+                                color = brand.ink,
+                            ),
+                        )
+                        Text(
+                            words("picker.lead"),
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                color = brand.muted,
+                                lineHeight = 20.sp,
+                            ),
+                        )
+                    }
+
+                    // Midnight Hall Live Dispatch Card (syncs 1:1 with web dispatch-board)
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(brand.navy)
+                            .border(1.dp, Color(0xFF2B384E), RoundedCornerShape(16.dp))
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             Row(
-                                Modifier.background(brand.peach, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                Text("✓", style = MaterialTheme.typography.labelLarge.copy(color = brand.primaryText))
-                                Text(words(key), style = MaterialTheme.typography.labelLarge.copy(color = brand.ink))
+                                Box(Modifier.size(8.dp).background(brand.success, CircleShape))
+                                Text(
+                                    (leadEvent?.name ?: words("picker.choose")).uppercase(),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = Color(0xFFFBBF24),
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.8.sp,
+                                    ),
+                                    maxLines = 1,
+                                )
+                            }
+                            Text(
+                                "OFFLINE READY",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    color = Color(0xFF6EE7B7),
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                            )
+                        }
+
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            listOf("picker.pill_talks", "picker.pill_people", "picker.pill_reminders", "picker.pill_camp_card").forEach { pillKey ->
+                                Box(
+                                    Modifier
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(Color(0xFF0F172A))
+                                        .border(1.dp, Color(0xFF334155), RoundedCornerShape(4.dp))
+                                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                                ) {
+                                    Text(
+                                        words(pillKey),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            color = Color(0xFFE2E8F0),
+                                            fontWeight = FontWeight.SemiBold,
+                                        ),
+                                    )
+                                }
                             }
                         }
-                    }
-                }
-            }
 
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PrimaryButton(words("picker.choose"), { scope.launch { listState.animateScrollToItem(if (banner != null) 5 else 4) } }, Modifier.fillMaxWidth().heightIn(min = 56.dp))
-                    if (events.isNotEmpty()) QuietButton(words("picker.first_timer"), { onFirstTimer(events.first()) }, Modifier.fillMaxWidth().heightIn(min = 56.dp))
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            PrimaryButton(
+                                words("picker.choose"),
+                                { scope.launch { listState.animateScrollToItem(directoryItemIndex) } },
+                                Modifier.weight(1f).heightIn(min = 48.dp),
+                            )
+                        }
+                        if (events.isNotEmpty()) {
+                            QuietButton(
+                                words("picker.first_timer"),
+                                { onFirstTimer(events.first()) },
+                                Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            )
+                        }
+                    }
                 }
             }
 
@@ -303,89 +400,6 @@ fun PickerScreen(
             }
             item { PrivacyLinks(Modifier.padding(top = 4.dp), centered = true) }
         }
-    }
-}
-
-/**
- * The website's hero, with its motion: a dashed ring turns slowly round the app mark, the mark breathes and sends out two
- * signal ripples, a coffee cup and a map pin travel round the inner ring, and the four pills pop in one after another and
- * then float. (The website's hero-orbit animation, same timings.) Phones set to no animations show it still.
- */
-@Composable
-private fun HeroOrbit(talks: String, people: String, reminders: String, campCard: String) {
-    val brand = LocalBrand.current
-    val motion = rememberInfiniteTransition(label = "orbit")
-    val turn by motion.animateFloat(0f, 360f, infiniteRepeatable(tween(60_000, easing = LinearEasing)), label = "turn")
-    val travel by motion.animateFloat(0f, 360f, infiniteRepeatable(tween(16_000, easing = LinearEasing)), label = "travel")
-    val breathe by motion.animateFloat(1f, 1.045f, infiniteRepeatable(tween(2_000, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breathe")
-    val rippleA by motion.animateFloat(0f, 1f, infiniteRepeatable(tween(3_200, easing = LinearOutSlowInEasing)), label = "rippleA")
-    val rippleB by motion.animateFloat(0f, 1f, infiniteRepeatable(tween(3_200, easing = LinearOutSlowInEasing), initialStartOffset = StartOffset(1_600, StartOffsetType.FastForward)), label = "rippleB")
-    val outer = Color(0xFFFF4D2D).copy(alpha = 0.28f)
-    val inner = Color(0xFFF4A629).copy(alpha = 0.35f)
-    val ringRadius = 72.dp
-
-    Box(Modifier.fillMaxWidth().height(250.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(230.dp)) {
-            val stroke = 1.5.dp.toPx()
-            rotate(turn) {
-                drawCircle(outer, radius = size.minDimension / 2 - stroke, style = Stroke(stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(7.dp.toPx(), 6.dp.toPx()))))
-            }
-        }
-        Canvas(Modifier.size(145.dp)) { drawCircle(inner, radius = size.minDimension / 2 - 1.5.dp.toPx(), style = Stroke(1.5.dp.toPx())) }
-        listOf(rippleA, rippleB).forEach { p ->
-            Box(
-                Modifier.size(100.dp)
-                    .graphicsLayer { scaleX = 1f + 0.7f * p; scaleY = 1f + 0.7f * p; alpha = 0.9f * (1f - p) }
-                    .border(2.dp, Color(0xFFFF4D2D).copy(alpha = 0.35f), RoundedCornerShape(24.dp)),
-            )
-        }
-        Box(
-            Modifier.size(100.dp).graphicsLayer { scaleX = breathe; scaleY = breathe }
-                .shadow(8.dp, RoundedCornerShape(24.dp), clip = false).background(Color.White, RoundedCornerShape(24.dp)).border(2.dp, brand.peach, RoundedCornerShape(24.dp)),
-            contentAlignment = Alignment.Center,
-        ) { Image(painterResource(Res.drawable.app_icon), contentDescription = null, modifier = Modifier.size(76.dp)) }
-        listOf(Triple("coffee", brand.accent, 0f), Triple("map-pin", brand.primary, 180f)).forEach { (icon, tint, offset) ->
-            val angle = (travel + offset) * (PI.toFloat() / 180f)
-            Box(
-                Modifier.offset(ringRadius * cos(angle), ringRadius * sin(angle)).size(30.dp).shadow(3.dp, CircleShape, clip = false).background(Color.White, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) { LineIcon(icon, tint, size = 18.dp) }
-        }
-        FeaturePill(talks, "calendar", Modifier.align(Alignment.TopStart).padding(top = 8.dp), popAfter = 100, phase = 650)
-        FeaturePill(people, "users", Modifier.align(Alignment.TopEnd).padding(top = 40.dp), popAfter = 250, phase = 2_100)
-        FeaturePill(reminders, "bell", Modifier.align(Alignment.BottomStart).padding(bottom = 40.dp), popAfter = 400, phase = 900)
-        FeaturePill(campCard, "id-card", Modifier.align(Alignment.BottomEnd).padding(bottom = 4.dp), popAfter = 550, phase = 1_700)
-    }
-}
-
-/** One pill: pops in (springy) after [popAfter] ms, then floats up and down on its own beat ([phase] ms into the cycle). */
-@Composable
-private fun FeaturePill(label: String, icon: String, modifier: Modifier, popAfter: Int = 0, phase: Int = 0) {
-    val brand = LocalBrand.current
-    val shape = RoundedCornerShape(50)
-    val pop = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        delay(popAfter.toLong())
-        pop.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow))
-    }
-    val float by rememberInfiniteTransition(label = "float").animateFloat(
-        0f, 1f, infiniteRepeatable(tween(2_500, easing = FastOutSlowInEasing), RepeatMode.Reverse, StartOffset(phase, StartOffsetType.FastForward)), label = "float",
-    )
-    Row(
-        modifier
-            .graphicsLayer {
-                val grow = 0.6f + 0.4f * pop.value
-                scaleX = grow; scaleY = grow
-                alpha = pop.value.coerceIn(0f, 1f)
-                translationX = 2.dp.toPx() * float
-                translationY = -6.dp.toPx() * float + (1f - pop.value) * 8.dp.toPx()
-                rotationZ = -1.5f * float
-            }
-            .shadow(3.dp, shape, clip = false).background(Color.White, shape).padding(start = 6.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(34.dp).background(brand.peach, CircleShape), contentAlignment = Alignment.Center) { LineIcon(icon, brand.primary, size = 18.dp) }
-        Text(label, style = MaterialTheme.typography.labelLarge.copy(color = brand.ink, fontWeight = FontWeight.Bold))
     }
 }
 

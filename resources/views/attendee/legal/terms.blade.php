@@ -39,17 +39,12 @@
 @endsection
 
 @section('content')
-    <section id="legal-doc-top" class="hero-creative" aria-labelledby="terms-hero-title">
+    <section id="legal-doc-top" class="hero-creative hero-creative--broadsheet" aria-labelledby="terms-hero-title">
         <nav class="hero-breadcrumb" aria-label="Breadcrumb">
             <a href="{{ route('home') }}">Home</a>
             <span class="hero-breadcrumb__sep" aria-hidden="true">/</span>
             <span class="hero-breadcrumb__current" aria-current="page">Terms of use</span>
         </nav>
-
-        <div class="hero-kicker">
-            <x-attendee.line-icon name="clipboard" />
-            <span>Platform Terms &amp; Code of Conduct</span>
-        </div>
 
         <h1 id="terms-hero-title" class="hero-creative__title">
             @if ($hasCustomContent)
@@ -67,12 +62,6 @@
             <span class="hero-pill"><x-attendee.line-icon name="calendar" /> Updated {{ $updated }}</span>
             <span class="hero-pill"><x-attendee.line-icon name="globe" /> Laws of India</span>
             <span class="hero-pill"><x-attendee.line-icon name="clock" /> ~2 min read</span>
-        </div>
-
-        <div class="hero-creative__waves" aria-hidden="true">
-            <svg viewBox="0 0 1200 120" preserveAspectRatio="none">
-                <path d="M0,0 C150,90 350,-40 500,40 C650,120 900,10 1200,40 L1200,120 L0,120 Z"></path>
-            </svg>
         </div>
     </section>
 

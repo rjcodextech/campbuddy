@@ -1,15 +1,16 @@
 @use '../abstracts/variables' as v;
 
-// Neutral/utility palette as CSS custom properties, so hand-written
-// markup in resources/js/attendee/*.js can read them via var(--x) at
-// runtime. One fixed brand palette for every event — CampBuddy no longer
-// varies its color branding per WordCamp (only the logo/display name do).
+// Transit & Field Guide CSS custom properties, derived from abstracts/_variables.scss
+// so JS-driven markup and SCSS components share one single source of truth.
 :root {
     --ink: #{v.$color-ink};
     --paper: #{v.$color-paper};
     --paper-soft: #{v.$color-paper-soft};
+    --surface: #{v.$color-surface-card};
+    --surface-card: #{v.$color-surface-card};
     --muted: #{v.$color-muted};
     --line: #{v.$color-line};
+    --hairline: #{v.$color-line};
     --peach: #{v.$color-peach};
     --gold: #{v.$color-gold};
     --navy: #{v.$color-navy};
@@ -22,26 +23,27 @@
     --brand-primary: #{v.$color-maroon};
     --brand-accent: #{v.$color-maroon-dark};
     --gradient-brand: linear-gradient(135deg, #{v.$color-maroon}, #{v.$color-wine});
+    --font-sans: #{v.$font-sans};
     --font-display: #{v.$font-display};
+    --font-mono: #{v.$font-mono};
     --shadow-focus: #{v.$shadow-focus};
     --brand-text: #{v.$color-brand-text};
     --brand-text-dark: #{v.$color-brand-text-dark};
     --danger-text: #{v.$color-danger-text};
     --success-text: #{v.$color-success-text};
     --wine-deep: #{v.$color-wine-deep};
-    // The primary button: deep coral → deep amber, white label 4.9–5.2:1.
     --gradient-button: linear-gradient(135deg, #{v.$color-brand-text} 0%, #{v.$color-wine-deep} 100%);
 
-    // Modern Design System Tokens (Awwwards-grade tactile depth & micro-physics)
-    --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
-    --ease-smooth: cubic-bezier(0.16, 1, 0.3, 1);
-    --shadow-card-elevated: 0 1px 3px rgba(15, 23, 42, 0.03), 0 8px 24px -4px rgba(15, 23, 42, 0.05), 0 20px 48px -12px rgba(15, 23, 42, 0.04);
-    --shadow-card-hover: 0 4px 12px rgba(15, 23, 42, 0.04), 0 16px 36px -6px rgba(255, 77, 45, 0.14), 0 28px 64px -12px rgba(15, 23, 42, 0.06);
-    --shadow-btn-primary: 0 4px 14px -2px rgba(255, 77, 45, 0.38);
-    --shadow-btn-hover: 0 8px 24px -3px rgba(255, 77, 45, 0.48);
-    --surface-glass: rgba(255, 255, 255, 0.92);
-    --surface-border: rgba(15, 23, 42, 0.08);
-    --surface-specular: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    // Tactile architectural elevation & motion tokens
+    --ease-spring: #{v.$ease-out};
+    --ease-smooth: #{v.$ease-out};
+    --shadow-card-elevated: #{v.$shadow-sm};
+    --shadow-card-hover: #{v.$shadow-md};
+    --shadow-btn-primary: 0 2px 6px -1px rgba(194, 45, 19, 0.28);
+    --shadow-btn-hover: 0 6px 16px -3px rgba(194, 45, 19, 0.36);
+    --surface-glass: #{v.$color-surface-card};
+    --surface-border: #{v.$color-line};
+    --surface-specular: inset 0 1px 0 rgba(255, 255, 255, 0.9);
 
     --color-glow: #{v.$color-glow};
     --color-glow-primary: #{v.$color-glow-primary};
@@ -52,12 +54,9 @@
     --radius-sheet: #{v.$radius-sheet};
     --radius-stage: #{v.$radius-stage};
     --radius-full: #{v.$radius-full};
-    --brand-highlight: linear-gradient(135deg, #{v.$color-maroon} 0%, #{v.$color-wine} 45%, #{v.$color-gold} 100%);
-    --brand-border-glow: rgba(255, 77, 45, 0.35);
+    --brand-highlight: #{v.$color-brand-text};
+    --brand-border-glow: #{v.$color-maroon};
 
-    // The fixed tab bar's full height — the bar itself plus the iPhone
-    // home-indicator inset beneath it. One number shared by the bar, the
-    // page's bottom padding (layout/_app-frame.scss) and the toast, so the
-    // three can't drift apart.
+    // Fixed bottom tab bar reservation including safe-area inset.
     --bottom-nav-space: calc(#{v.$bottom-nav-height} + env(safe-area-inset-bottom, 0px));
 }

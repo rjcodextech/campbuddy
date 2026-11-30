@@ -40,17 +40,12 @@
 @endsection
 
 @section('content')
-    <section id="legal-doc-top" class="hero-creative" aria-labelledby="privacy-hero-title">
+    <section id="legal-doc-top" class="hero-creative hero-creative--broadsheet" aria-labelledby="privacy-hero-title">
         <nav class="hero-breadcrumb" aria-label="Breadcrumb">
             <a href="{{ route('home') }}">Home</a>
             <span class="hero-breadcrumb__sep" aria-hidden="true">/</span>
             <span class="hero-breadcrumb__current" aria-current="page">Privacy notice</span>
         </nav>
-
-        <div class="hero-kicker">
-            <x-attendee.line-icon name="shield" />
-            <span>DPDP Act 2023 Compliant</span>
-        </div>
 
         <h1 id="privacy-hero-title" class="hero-creative__title">
             @if ($hasCustomContent)
@@ -68,12 +63,6 @@
             <span class="hero-pill"><x-attendee.line-icon name="calendar" /> Updated {{ $updated }}</span>
             <span class="hero-pill"><x-attendee.line-icon name="shield" /> DPDP Act 2023 (India)</span>
             <span class="hero-pill"><x-attendee.line-icon name="clock" /> ~3 min read</span>
-        </div>
-
-        <div class="hero-creative__waves" aria-hidden="true">
-            <svg viewBox="0 0 1200 120" preserveAspectRatio="none">
-                <path d="M0,0 C150,90 350,-40 500,40 C650,120 900,10 1200,40 L1200,120 L0,120 Z"></path>
-            </svg>
         </div>
     </section>
 

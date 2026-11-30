@@ -1,73 +1,63 @@
-// CampBuddy's own brand tokens — the single source of truth named in
-// CAMPBUDDY-BRAND-GUIDELINES.md §0. Mirrored (must stay equal) in
-// tailwind.config.js (admin/manager), resources/js/brand.js (social posts,
-// reels) and the native app's Theme.kt; `npm run brand` checks the mirrors.
+// CampBuddy's design tokens — Transit & Field Guide system.
+// Single source of truth checked by `npm run brand` (`tools/brand-check.mjs`)
+// against resources/css/app.css, resources/js/brand.js, BrandTokens.php,
+// MobileAppDefaults.php, native-app Theme.kt/ConfigModels.kt/Components.kt,
+// and CAMPBUDDY-BRAND-GUIDELINES.md.
 
-// --- Colors (compile-time — mirrored as CSS custom properties in
-// base/_root.scss so JS-driven markup can read them via var(...)) ---
-$color-ink: #0f172a;
-$color-paper: #fafafd;
-$color-paper-soft: #fff7ed;
-$color-muted: #475569;
-$color-line: #e2e8f0;
-$color-peach: #ffedd5;
+// --- Colors (mirrored as CSS custom properties in base/_root.scss) ---
+$color-ink: #111827;
+$color-paper: #f6f5f0;
+$color-paper-soft: #edeae0;
+$color-surface-card: #ffffff;
+$color-muted: #444a54;
+$color-line: #ddd8ca;
+$color-peach: #fde8df;
 
-$color-maroon: #ff4d2d;
-$color-maroon-dark: #e03616;
+$color-maroon: #e13b1e;
+$color-maroon-dark: #c22d13;
 $color-gold: #d97706;
-$color-navy: #1e293b;
-// The logo's wine — the brand gradient's partner (maroon → wine, 135°).
-$color-wine: #ea580c;
-// Darkened from V1's #049395 (3.6:1) so teal can be text on paper (4.96:1).
-$color-teal: #2563eb;
-// Meta and captions (4.6:1 on paper); body copy stays $color-muted.
-$color-subtle: #64748b;
+$color-navy: #182235;
+// Gradient partner for Signal Vermilion fills (vermilion -> ember, 135deg).
+$color-wine: #d94e1f;
+// Transit Cobalt — sessions, tracks, schedule, "now" (6.2:1 on paper).
+$color-teal: #1d4ed8;
+// Meta and captions (5.69:1 on paper); body copy stays $color-muted.
+$color-subtle: #5c6370;
 
-$color-danger: #ef4444;
-// Small text in the brand or danger colour (WCAG AA 4.5:1 on paper and paper-soft; white on it 4.9:1).
-// The bright coral and red stay for fills, buttons, icons and large type.
-$color-brand-text: #d33417;
-$color-brand-text-dark: #b0280f;
-$color-danger-text: #dc2626;
+$color-danger: #dc2626;
+// Small text in the brand or semantic colors (WCAG AA >= 4.5:1 on paper and white; white on brand-text 5.7:1).
+$color-brand-text: #c22d13;
+$color-brand-text-dark: #99210c;
+$color-danger-text: #b91c1c;
 $color-success-text: #047857;
-// The gradient's partner when white text sits on it (primary buttons): amber, deep enough for 4.5:1.
-$color-wine-deep: #c2410c;
-$color-success: #10b981;
+// Deep Ember gradient partner when white text sits on primary buttons (white >= 6.0:1).
+$color-wine-deep: #b42810;
+$color-success: #059669;
 
-// Camp Card's own accent palette — deliberately scoped to the 5 Camp
+// Camp Card's own accent palette — deliberately scoped to the 7 Camp
 // Card layouts only (components/_camp-card.scss), not the app's global
-// brand-primary/brand-accent used everywhere else. Camp Card is meant to
-// read as its own "badge" object, distinct from the rest of the app's
-// paper/cream surface language.
+// brand tokens. Camp Card reads as its own printed-badge object.
 $cc-charcoal: #1e1e1e;
 $cc-dark-wine: #721313;
 $cc-antique-white: #fbecd8;
 $cc-ochre: #d77b06;
-// Camp Card keeps its own sharp badge corners (guideline §4 exception) —
-// it does not follow the app's rounder radius scale.
+// Camp Card keeps its own sharp badge corners — distinct from the app's stepped radii.
 $cc-radius-sm: 4px;
 $cc-radius-lg: 5px;
 
 // --- Type ---
-// Poppins for body/UI, Baloo 2 for headings and numbers (brand guideline
-// §4), both self-hosted from resources/fonts (base/_fonts.scss).
+// Poppins for body/UI, Baloo 2 for display/numbers (self-hosted in resources/css/fonts.css).
 $font-sans: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
-$font-display: 'Plus Jakarta Sans', 'Baloo 2', 'Poppins', system-ui, sans-serif;
+$font-display: 'Baloo 2', 'Poppins', system-ui, sans-serif;
 
-// Also Camp Card-scoped — a serif for its display name/heading accents
-// and a monospace for handles/codes, so the badge reads as a distinct
-// designed object rather than more app UI. Not used anywhere outside
-// components/_camp-card.scss.
+// Monospace for tabular session codes, timestamps, and Camp Card handles.
 $font-serif: 'Playfair Display', Georgia, serif;
-$font-mono: 'JetBrains Mono', Menlo, Consolas, monospace;
+$font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-// Type scale — one consistent set of sizes/weights for the whole app,
-// replacing what used to be ad hoc inline font-size/weight declarations
-// scattered across Blade views and JS-rendered markup. Values follow a
-// standard, round rem scale (12/14/16/18/20/24px) rather than the
-// slightly odd steps this started with.
+// Type scale (12/14/16/18/20/24px).
 $font-size-xs: 0.75rem; // 12px
 $font-size-sm: 0.875rem; // 14px
+$font-base: 1rem;
 $font-size-base: 1rem; // 16px
 $font-size-md: 1.125rem; // 18px
 $font-size-lg: 1.25rem; // 20px
@@ -78,24 +68,20 @@ $font-weight-medium: 600;
 $font-weight-bold: 700;
 $font-weight-black: 800;
 
-// Line heights — tight for headings/labels, relaxed for body copy, so
-// paragraph text and stacked headings both read comfortably instead of
-// each element declaring its own ad hoc value.
-$line-height-tight: 1.15;
+// Line heights — crisp for display/wayfinding, relaxed for body copy.
+$line-height-tight: 1.12;
 $line-height-snug: 1.35;
-$line-height-heading: 1.3;
-$line-height-body: 1.5;
-$line-height-relaxed: 1.8;
+$line-height-heading: 1.25;
+$line-height-body: 1.55;
+$line-height-relaxed: 1.75;
 
-// Letter spacing — one shared value for uppercase eyebrow/label/badge
-// text, replacing five slightly different ad hoc values that used to be
-// scattered one-per-component (0.02em/0.03em/0.04em/0.06em/0.08em).
-$letter-spacing-tight: -0.02em;
+// Letter spacing.
+$letter-spacing-tight: -0.03em;
 $letter-spacing-normal: 0em;
-$letter-spacing-wide: 0.05em;
+$letter-spacing-wide: 0.04em;
 $letter-spacing-caps: 0.06em;
 
-// --- Spacing scale ---
+// --- Spacing scale (4px architectural grid) ---
 $space-1: 4px;
 $space-2: 8px;
 $space-3: 12px;
@@ -107,68 +93,54 @@ $space-10: 40px;
 $space-12: 48px;
 $space-16: 64px;
 
-// --- Radii & shadows ---
-// Radius grows with the surface (brand guideline §5): chips 6 · inputs 10 ·
-// rows 14 · cards 20 · sheets 28 · stages 40 · buttons and pills round.
-$radius-chip: 6px;
-$radius-input: 10px;
-$radius-row: 14px;
-$radius-card: 20px;
-$radius-sheet: 28px;
-$radius-stage: 40px;
+// --- Stepped Tactile Radii (Transit & Field Guide geometry) ---
+// Chips 4 · Inputs 8 · Rows 12 · Cards 16 · Sheets 24 · Stages 28 · Pills 999
+$radius-chip: 4px;
+$radius-input: 8px;
+$radius-row: 12px;
+$radius-card: 16px;
+$radius-sheet: 24px;
+$radius-stage: 28px;
 $radius-full: 999px;
 
-// The older three steps, kept as aliases so every existing caller lands on
-// the matching surface size: sm = small boxes and fields, md = rows and
-// tiles, lg = cards and panels.
+// Semantic aliases.
 $radius-sm: $radius-input;
 $radius-md: $radius-row;
 $radius-lg: $radius-card;
 
-$shadow-card: 0 1px 2px rgba(35, 31, 32, 0.05), 0 10px 28px -16px rgba(35, 31, 32, 0.18);
-$shadow-raised: 0 20px 45px -20px rgba(35, 31, 32, 0.35);
-$shadow-focus: 0 0 0 3px rgba(255, 77, 45, 0.32);
+// --- Elevation (ink-tinted offset + soft blur; zero neon halos) ---
+$shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.05), 0 1px 3px rgba(17, 24, 39, 0.04);
+$shadow-md: 0 2px 4px -1px rgba(17, 24, 39, 0.05), 0 8px 20px -6px rgba(17, 24, 39, 0.10);
+$shadow-lg: 0 4px 10px -2px rgba(17, 24, 39, 0.06), 0 16px 32px -12px rgba(17, 24, 39, 0.16);
+$shadow-xl: 0 8px 16px -4px rgba(17, 24, 39, 0.08), 0 24px 48px -16px rgba(17, 24, 39, 0.22);
 
-// Elevation scale (brand guideline §5): ink-tinted, two layers (contact +
-// ambient), from WPSimplified's Daylight. lg is a hovered card.
-$shadow-sm: 0 1px 2px rgba(35, 31, 32, 0.05), 0 1px 4px rgba(35, 31, 32, 0.06);
-$shadow-md: 0 2px 6px -2px rgba(35, 31, 32, 0.06), 0 12px 28px -12px rgba(35, 31, 32, 0.14);
-$shadow-lg: 0 4px 12px -4px rgba(35, 31, 32, 0.07), 0 24px 48px -20px rgba(35, 31, 32, 0.2);
-$shadow-xl: 0 8px 16px -8px rgba(35, 31, 32, 0.08), 0 36px 72px -32px rgba(35, 31, 32, 0.26);
-// The primary button's warm lift and the ochre glow it gains on hover — the
-// only coloured shadows (§5).
-$shadow-glow-lift: 0 12px 28px -12px rgba(255, 77, 45, 0.35);
-$shadow-glow-sm: 0 0 16px rgba(245, 158, 11, 0.3);
+$shadow-card: $shadow-sm;
+$shadow-raised: $shadow-lg;
+$shadow-focus: 0 0 0 3px rgba(225, 59, 30, 0.28);
+$shadow-glow-lift: 0 6px 18px -4px rgba(225, 59, 30, 0.28);
+$shadow-glow-sm: 0 2px 10px -2px rgba(217, 119, 6, 0.22);
 
-// Light for backgrounds: a soft ochre and maroon wash (hero aurora, section
-// spotlight). Never under text as its only ground.
-$color-glow: rgba(245, 158, 11, 0.16);
-$color-glow-primary: rgba(255, 77, 45, 0.12);
+// Subtle ambient spotlight washes (never sole contrast ground).
+$color-glow: rgba(217, 119, 6, 0.10);
+$color-glow-primary: rgba(225, 59, 30, 0.08);
 
-// --- Motion (§5) ---
-$duration-fast: 0.15s;
-$duration-normal: 0.25s;
-$duration-slow: 0.5s;
-$duration-slower: 0.8s;
+// --- Motion (exponential ease-out, crisp tactile feedback) ---
+$duration-fast: 0.14s;
+$duration-normal: 0.22s;
+$duration-slow: 0.42s;
+$duration-slower: 0.7s;
 $duration-drift: 9s;
 $duration-drift-slow: 18s;
-$ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+$ease-standard: cubic-bezier(0.2, 0, 0, 1);
 $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-$ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+$ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
 
-// --- Art (§5): the brand motif as colourless SVG masks; the colour comes from
-// the element (`background: var(--brand-primary); mask: $art-wave-line`).
-//   wave-line : one tileable sine stroke, 120 × 24 — kickers, section rails
-//   wave-soft : a long, low swell with a body, 480 × 60 — hero foot
-//   dots      : a 24 × 24 dot grid tile — hero texture
+// --- Art masks (colourless SVG masks painted via element background) ---
 $art-wave-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 24' preserveAspectRatio='none'%3E%3Cpath d='M0 12 C20 2 40 2 60 12 S100 22 120 12' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");
 $art-wave-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 60' preserveAspectRatio='none'%3E%3Cpath d='M0 30 C80 6 160 6 240 30 S400 54 480 30 V60 H0 Z' fill='%23000'/%3E%3C/svg%3E");
 $art-dots: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='2' cy='2' r='1.1' fill='%23000'/%3E%3C/svg%3E");
 
 // --- Layout ---
-// The attendee app is full width at every viewport size (see
-// layout/_app-frame.scss) with the tab bar pinned to the bottom
-// (layout/_bottom-nav.scss).
 $topbar-height: 56px;
 $bottom-nav-height: 64px;
 

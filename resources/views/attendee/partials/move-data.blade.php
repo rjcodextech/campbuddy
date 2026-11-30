@@ -10,7 +10,6 @@
 <dialog id="{{ $moveId }}" class="thank-you move-data" aria-labelledby="{{ $moveId }}-title" data-move-data data-event-id="{{ $event->id }}">
     <div class="thank-you__art">
         <x-attendee.line-icon name="share" class="thank-you__art-icon" />
-        <p class="u-eyebrow thank-you__eyebrow">Take it with you</p>
         <h2 id="{{ $moveId }}-title" class="thank-you__title">Bring it to your next WordCamp</h2>
         <p class="thank-you__lede">Your profile and the people you met at {{ $event->display_name }} live only on this phone. Bring them along to the next WordCamp you open in CampBuddy.</p>
     </div>

@@ -1,9 +1,11 @@
 <x-attendee-layout :event="$event" title="My Day">
     @include('attendee.partials.topbar')
 
-    <main id="main-content" tabindex="-1">
-        <div class="section-head">
+    <main id="main-content" class="event-inner-main" tabindex="-1">
+        <div class="section-head section-head--page">
+            <span class="section-head__context">{{ $event->short_name ?: $event->display_name }} &middot; Schedule</span>
             <h1 class="section-head__title">My Day</h1>
+            <span class="section-head__desc">Browse all tracks, star your talks, and switch to My schedule on camp day.</span>
         </div>
 
         @include('attendee.partials.delay-banner')
@@ -23,7 +25,7 @@
                     </span>
                     <span>&middot;</span>
                     <span class="schedule-health__metric-item" id="sh-conflict-metric">
-                        <span id="sh-conflicts" style="color:var(--color-brand-text, #d33417)">0 conflicts</span>
+                        <span id="sh-conflicts" style="color:var(--brand-text, #c22d13)">0 conflicts</span>
                     </span>
                 </div>
 

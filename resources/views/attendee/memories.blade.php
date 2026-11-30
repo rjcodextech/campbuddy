@@ -29,17 +29,20 @@
         <main id="main-content" tabindex="-1">
             {{-- The WordCamp site's own artwork, faint behind the name (SiteTheme::hero, components/_hero.scss). --}}
             @php($heroArt = \App\Support\SiteTheme::hero($event))
-            <section @class(['home-hero', 'home-hero--art' => $heroArt, 'home-hero--'.($heroArt['kind'] ?? '') => $heroArt, 'home-hero--mask' => ! empty($heroArt['alpha'])])
+            <section @class(['tactile-hero', 'home-hero', 'home-hero--art' => $heroArt, 'home-hero--'.($heroArt['kind'] ?? '') => $heroArt, 'home-hero--mask' => ! empty($heroArt['alpha'])])
                      @if ($heroArt) style="--hero-art: url('{{ $heroArt['url'] }}')" @endif aria-label="Event">
-                <img @class(['home-hero__logo', 'home-hero__logo--on-dark' => \App\Support\LogoTone::heroIsLight($event)]) src="{{ $event->logoUrl() ?? $event->faviconUrl() ?? '/media/icons/icon-192.png' }}" alt="" width="104" height="104" data-fallback="/media/icons/icon-192.png" onerror="this.onerror=null; this.src='/media/icons/icon-192.png';">
-                <div class="home-hero__body">
-                    <p class="home-hero__eyebrow">Memories</p>
-                    <h1 class="home-hero__title">{{ $event->display_name }}</h1>
-                    @if ($event->starts_on)
-                        <p class="home-hero__meta">
-                            {{ \App\Support\SocialKit::dates($event) }}
-                        </p>
-                    @endif
+                <div class="tactile-hero__top">
+                    <div class="tactile-hero__clock-group">
+                        <span class="tactile-hero__eyebrow">MEMORIES ARCHIVE</span>
+                        <h1 class="tactile-hero__title">{{ $event->display_name }}</h1>
+                        @if ($event->starts_on)
+                            <span class="tactile-hero__dates">{{ \App\Support\SocialKit::dates($event) }}</span>
+                        @endif
+                    </div>
+
+                    <div class="tactile-hero__logo-badge" title="{{ $event->display_name }}">
+                        <img @class(['home-hero__logo', 'home-hero__logo--on-dark' => \App\Support\LogoTone::heroIsLight($event)]) src="{{ $event->logoUrl() ?? $event->faviconUrl() ?? '/media/icons/icon-192.png' }}" alt="" width="40" height="40" data-fallback="/media/icons/icon-192.png" onerror="this.onerror=null; this.src='/media/icons/icon-192.png';">
+                    </div>
                 </div>
             </section>
 

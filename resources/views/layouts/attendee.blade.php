@@ -90,6 +90,7 @@
              data-event-timezone="{{ \App\Support\EventTime::known($event) ? \App\Support\EventTime::normalize($event->timezone) : '' }}"
              data-my-day-url="{{ route('event.my-day', $event) }}">
             {{ $slot }}
+            @include('attendee.partials.event-footer')
         </div>
 
         @include('attendee.partials.help-desk')

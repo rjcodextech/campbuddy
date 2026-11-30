@@ -38,25 +38,25 @@ val LocalBrand = compositionLocalOf { Brand(ThemeConfig()) }
 
 /** Colours from the server-driven theme (a bad value falls back to the brand colour, never a crash). */
 class Brand(theme: ThemeConfig) {
-    val primary = color(theme.primary, 0xFFFF4D2D)
+    val primary = color(theme.primary, 0xFFE13B1E)
     val accent = color(theme.accent, 0xFFD97706)
-    val background = color(theme.background, 0xFFFFF7ED)
-    val surface = color(theme.surface, 0xFFFAFAFD)
-    val peach = color(theme.peach, 0xFFFFEDD5)
-    val line = color(theme.line, 0xFFE2E8F0)
-    val ink = color(theme.ink, 0xFF0F172A)
-    val muted = color(theme.muted, 0xFF475569)
-    val danger = color(theme.danger, 0xFFEF4444)
-    val success = color(theme.success, 0xFF10B981)
-    val navy = Color(0xFF1E293B)
+    val background = color(theme.background, 0xFFEDEAE0)
+    val surface = color(theme.surface, 0xFFF6F5F0)
+    val peach = color(theme.peach, 0xFFFDE8DF)
+    val line = color(theme.line, 0xFFDDD8CA)
+    val ink = color(theme.ink, 0xFF111827)
+    val muted = color(theme.muted, 0xFF444A54)
+    val danger = color(theme.danger, 0xFFDC2626)
+    val success = color(theme.success, 0xFF059669)
+    val navy = Color(0xFF182235)
     val radius = theme.radius.coerceIn(0, 28)
 
     /**
      * The primary colour for small text (labels, links, the active tab): the same hue, deepened just enough
-     * for WCAG AA 4.5:1 on the page (the website's --brand-text, #D33417 for the default coral). Fills,
+     * for WCAG AA 4.5:1 on the page (the website's --brand-text, #C22D13 for Signal Vermilion). Fills,
      * buttons and icons keep [primary].
      */
-    val primaryText: Color = readable(color(theme.primaryText, 0xFFD33417), surface)
+    val primaryText: Color = readable(color(theme.primaryText, 0xFFC22D13), surface)
 
     private fun readable(c: Color, ground: Color): Color {
         var x = c
@@ -85,10 +85,10 @@ class Brand(theme: ThemeConfig) {
  * cards 20 (the server theme's `radius`) · sheets 28 · buttons and pills round.
  */
 object Radii {
-    val chip = RoundedCornerShape(6.dp)
-    val input = RoundedCornerShape(10.dp)
-    val row = RoundedCornerShape(14.dp)
-    val sheet = RoundedCornerShape(28.dp)
+    val chip = RoundedCornerShape(4.dp)
+    val input = RoundedCornerShape(8.dp)
+    val row = RoundedCornerShape(12.dp)
+    val sheet = RoundedCornerShape(24.dp)
     val pill = RoundedCornerShape(percent = 50)
 }
 

@@ -3,13 +3,13 @@
 
 @use '../abstracts/variables' as *;
 
-// 1. Tactile Hero Card (overrides legacy .home-hero white fade & surface completely)
+// 1. Tactile Hero Card (Transit Departure Board — Midnight Hall #182235)
 .tactile-hero,
 .tactile-hero.home-hero {
-    background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
-    border: 1px solid #334155;
+    background: linear-gradient(180deg, var(--navy) 0%, #0f172a 100%);
+    border: 1px solid #2b384e;
     border-radius: $radius-card;
-    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.35);
+    box-shadow: $shadow-md;
     padding: 18px;
     color: #ffffff;
     display: flex;
@@ -406,14 +406,14 @@
     min-width: 0;
     min-height: 70px;
     padding: 10px 12px;
-    border-radius: 16px;
-    background: #ffffff;
-    border: 1px solid $color-line;
-    box-shadow: $shadow-card;
+    border-radius: $radius-card;
+    background: var(--surface-card);
+    border: 1px solid var(--line);
+    box-shadow: $shadow-sm;
     text-decoration: none;
     color: inherit;
     overflow: hidden;
-    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    transition: transform $duration-fast $ease-out, box-shadow $duration-fast $ease-out, border-color $duration-fast ease;
     cursor: pointer;
 
     @media (max-width: 375px) {
@@ -429,23 +429,26 @@
     &:hover, &:focus-visible {
         transform: translateY(-1px);
         box-shadow: $shadow-md;
-        border-color: rgba(255, 77, 45, 0.35);
+        border-color: var(--brand-primary);
         color: inherit;
     }
 
     &__icon-box {
         width: 38px;
         height: 38px;
-        border-radius: 50%;
-        background: $color-peach;
+        border-radius: $radius-input;
+        background: var(--peach);
+        border: 1px solid rgba(225, 59, 30, 0.14);
         display: flex;
         align-items: center;
         justify-content: center;
-        color: $color-maroon;
+        color: var(--brand-text);
         flex-shrink: 0;
 
         &--gold {
-            color: $color-gold;
+            background: var(--paper-soft);
+            border-color: var(--line);
+            color: var(--gold);
         }
 
         svg {
@@ -574,8 +577,8 @@
     @media (min-width: 1024px) {
         left: max(24px, calc((100vw - 1280px) / 2));
         right: auto;
-        bottom: 20px;
-        width: 220px;
+        bottom: 16px;
+        width: 224px;
         padding: 0;
         background: transparent;
         border-top: none;
@@ -590,10 +593,10 @@
     &__btn {
         width: 100%;
         min-height: 46px;
-        border-radius: 14px;
+        border-radius: $radius-card;
         background: #fff5f5;
         color: $color-ink;
-        border: 1px solid #fecaca;
+        border: 1px solid rgba(220, 38, 38, 0.28);
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -671,8 +674,7 @@
     position: fixed;
     inset: 0;
     z-index: 100;
-    background: rgba(15, 23, 42, 0.65);
-    backdrop-filter: blur(4px);
+    background: rgba(17, 24, 39, 0.65);
     display: flex;
     align-items: flex-end;
     justify-content: center;
@@ -1223,8 +1225,38 @@
     }
 }
 
-// Desktop Tactile Hero refinements: crisp white circular crest + 2-col balance
-.tactile-hero {
+// Desktop Tactile Hero & Broadsheet 3-Column Dispatch Board Sync
+.event-masthead__title-row {
+    display: flex;
+    align-items: center;
+    gap: $space-4;
+    min-width: 0;
+
+    .tactile-hero__logo-badge {
+        width: 54px;
+        height: 54px;
+        border: 1px solid var(--line);
+        box-shadow: $shadow-sm;
+        background: var(--surface-card);
+    }
+
+    .event-masthead__title {
+        min-width: 0;
+        margin: 0;
+    }
+}
+
+.tactile-hero.tactile-hero--broadsheet {
+    background: var(--navy);
+    border: 1px solid #2b384e;
+    border-top: 3px solid var(--brand-primary);
+    border-radius: $radius-card;
+    padding: $space-4;
+    gap: $space-4;
+    display: grid;
+    grid-template-columns: 1fr;
+    margin-bottom: 0;
+
     .home-hero__logo {
         width: 100%;
         height: 100%;
@@ -1235,48 +1267,181 @@
         object-fit: contain;
     }
 
-    @media (min-width: 900px) {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-areas:
-            'body top'
-            'next next';
-        align-items: start;
-        gap: 18px 24px;
-        padding: 26px 28px;
+    .tactile-hero__top {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 4px;
+        padding-bottom: $space-3;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
 
-        &__body {
-            grid-area: body;
-            margin: 0;
+    .tactile-hero__clock-group {
+        align-items: flex-start;
+        gap: 2px;
+    }
+
+    .tactile-hero__time {
+        font-family: $font-display;
+        font-size: clamp(1.65rem, 2.5vw, 2.15rem);
+        font-variant-numeric: tabular-nums;
+        line-height: 1.05;
+    }
+
+    .tactile-hero__next {
+        background: #0f172a;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: $radius-row;
+        padding: $space-4;
+        margin: 0;
+    }
+
+    .tactile-hero__stub {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: $space-3;
+        padding-top: $space-3;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .tactile-hero__stub-row {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+
+        strong {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #ffffff;
         }
 
-        &__top {
-            grid-area: top;
-            justify-content: flex-end;
-            align-items: flex-start;
-            gap: 14px;
-            text-align: right;
-            margin: 0;
-        }
-
-        &__clock-group {
-            align-items: flex-end;
-        }
-
-        &__time {
-            font-size: 1.55rem;
-            line-height: 1.1;
-        }
-
-        &__title {
-            font-size: clamp(1.55rem, 2.2vw, 1.95rem);
-            line-height: 1.18;
-            margin-bottom: 12px;
-        }
-
-        &__next {
-            grid-area: next;
-            margin-top: 2px;
+        span {
+            font-family: $font-mono;
+            font-size: 0.72rem;
+            color: #cbd5e1;
         }
     }
+
+    .tactile-hero__stub-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: $space-3;
+    }
+
+    .tactile-hero__stub-link {
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: #fbbf24;
+        text-decoration: none;
+
+        &:hover,
+        &:focus-visible {
+            color: #ffffff;
+            text-decoration: underline;
+        }
+    }
+
+    @media (min-width: $bp-desktop) {
+        grid-template-columns: minmax(190px, 0.68fr) minmax(0, 1.42fr) minmax(210px, 0.9fr);
+        align-items: stretch;
+        gap: 0;
+        padding: 0;
+
+        .tactile-hero__top {
+            padding: $space-5;
+            border-bottom: 0;
+            border-right: 1px solid rgba(255, 255, 255, 0.12);
+            justify-content: space-between;
+            text-align: left;
+            margin: 0;
+        }
+
+        .tactile-hero__next {
+            background: transparent;
+            border: 0;
+            border-radius: 0;
+            border-right: 1px solid rgba(255, 255, 255, 0.12);
+            padding: $space-5;
+        }
+
+        .tactile-hero__stub {
+            padding: $space-5;
+            border-top: 0;
+        }
+    }
+}
+
+.people-strip__box {
+    background: var(--surface-card);
+    border: 1px solid var(--line);
+    border-radius: $radius-card;
+    padding: $space-4;
+    box-shadow: $shadow-sm;
+
+    .people-strip__row {
+        padding: 0;
+    }
+}
+
+// Unified Inner Event Page & Section Spacing Rhythm
+.tactile-home-main,
+.event-inner-main {
+    display: flex;
+    flex-direction: column;
+}
+
+.event-section {
+    margin: $space-6 0 0;
+
+    @media (min-width: $bp-tablet) {
+        margin: $space-8 0 0;
+    }
+}
+
+.explore-section-head {
+    margin-top: $space-6;
+}
+
+.sponsor-group {
+    margin-top: $space-5;
+}
+
+.sponsor-group__title {
+    margin: 0 0 $space-3;
+    padding-bottom: $space-2;
+    border-bottom: 1px solid var(--line);
+    font-family: $font-mono;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--subtle);
+}
+
+.quest-progress-bar {
+    margin-bottom: $space-5;
+}
+
+.contrib-block {
+    margin-bottom: $space-4;
+}
+
+.contrib-team-list {
+    margin-top: $space-4;
+}
+
+.contrib-retry-btn {
+    margin-top: $space-4;
+}
+
+.contrib-all-title {
+    margin-bottom: $space-3;
+}
+
+.legal-footer {
+    border-top: 1px solid var(--line);
+    padding-top: $space-6;
+    margin-top: $space-8;
 }

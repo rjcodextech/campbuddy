@@ -351,7 +351,7 @@ private fun TactileHeroCard(
     onViewSchedule: () -> Unit,
 ) {
     val brand = LocalBrand.current
-    val cardShape = RoundedCornerShape(20.dp)
+    val cardShape = RoundedCornerShape(brand.radius.dp.coerceAtLeast(16.dp))
     val timeText = runCatching {
         val dt = now.toLocalDateTime(zone)
         val h12 = ((dt.hour % 12).let { if (it == 0) 12 else it }).toString().padStart(2, '0')
@@ -379,8 +379,8 @@ private fun TactileHeroCard(
             .fillMaxWidth()
             .shadow(6.dp, cardShape, clip = false)
             .clip(cardShape)
-            .background(Brush.verticalGradient(listOf(Color(0xFF1E293B), Color(0xFF0F172A))))
-            .border(1.dp, Color(0xFF334155), cardShape)
+            .background(Brush.verticalGradient(listOf(brand.navy, Color(0xFF0F172A))))
+            .border(1.dp, Color(0xFF2B384E), cardShape)
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -525,7 +525,7 @@ private fun TactileHeroCard(
                     Box(
                         Modifier
                             .clip(RoundedCornerShape(50))
-                            .background(Color(0xFFD97706)) // Ochre CTA
+                            .background(Color(0xFFB45309)) // Deep Amber 5.0:1 AA
                             .clickable(role = Role.Button, onClick = onViewSchedule)
                             .padding(horizontal = 14.dp, vertical = 8.dp),
                         contentAlignment = Alignment.Center,

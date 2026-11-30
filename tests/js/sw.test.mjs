@@ -475,8 +475,8 @@ test('the offline page uses the brand and links to what works offline', async ()
   const html = await result.response.text();
 
   assert.equal(result.response.status, 503);
-  assert.match(html, /#fff7ed/);
-  assert.match(html, /#ff4d2d/);
+  assert.match(html, /#f6f5f0/);
+  assert.match(html, /#c22d13/);
   assert.match(html, /href="\/guide#offline"/);
   assert.doesNotMatch(html, /#f8fafc|#64748b/, 'no colours outside the brand palette');
 });

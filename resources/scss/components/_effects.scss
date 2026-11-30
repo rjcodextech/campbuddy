@@ -95,104 +95,40 @@
     }
 }
 
-// Creative modern underline accent on every section title.
+// Transit & Field Guide architectural index rule on section titles.
 .section-head__title {
     position: relative;
-    padding-bottom: 12px;
+    padding-bottom: 10px;
 
     &::after {
         content: '';
         position: absolute;
         left: 0;
         bottom: 0;
-        width: 48px;
-        height: 4px;
-        border-radius: 999px;
-        background: linear-gradient(90deg, var(--brand-primary) 0%, v.$color-gold 100%);
-        box-shadow: 0 2px 8px rgba(255, 77, 45, 0.35);
+        width: 36px;
+        height: 3px;
+        border-radius: v.$radius-chip;
+        background: var(--brand-primary);
     }
 
     &::before {
-        content: '';
-        position: absolute;
-        left: 54px;
-        bottom: 0px;
-        width: 4px;
-        height: 4px;
-        border-radius: 50%;
-        background: v.$color-gold;
-        box-shadow: 0 0 6px rgba(217, 119, 6, 0.6);
+        content: none;
     }
 }
 
-// ---- Section rail: a wave with a glowing node between Home's sections --
-@keyframes cb-wave-drift {
-    from {
-        mask-position: 0 50%;
-        -webkit-mask-position: 0 50%;
-    }
-
-    to {
-        mask-position: 64px 50%;
-        -webkit-mask-position: 64px 50%;
-    }
-}
-
-@keyframes cb-node-pulse {
-    0%,
-    100% {
-        box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.25), 0 0 10px rgba(217, 119, 6, 0.45);
-    }
-
-    50% {
-        box-shadow: 0 0 0 6px rgba(217, 119, 6, 0.12), 0 0 18px rgba(217, 119, 6, 0.55);
-    }
-}
-
+// ---- Section divider rail between Home's sections -----------------------
 .home-section + .home-section {
     position: relative;
     padding-top: v.$space-6;
+    border-top: 1px solid var(--line);
 
-    // The wave, fading out both ways.
-    &::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 50%;
-        width: min(320px, 80%);
-        height: 12px;
-        transform: translate(-50%, -50%);
-        pointer-events: none;
-        background: linear-gradient(90deg, transparent, rgba(255, 77, 45, 0.35) 22%, v.$color-gold 50%, rgba(255, 77, 45, 0.35) 78%, transparent);
-        mask: v.$art-wave-line 0 50% / 64px 100% repeat-x;
-        -webkit-mask: v.$art-wave-line 0 50% / 64px 100% repeat-x;
-
-        @include motion-safe {
-            animation: cb-wave-drift v.$duration-drift linear infinite;
-        }
-    }
-
-    // …and its node.
+    &::before,
     &::after {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 50%;
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        transform: translate(-50%, -50%);
-        pointer-events: none;
-        background: var(--brand-primary);
-        box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.25), 0 0 10px rgba(217, 119, 6, 0.45);
-
-        @include motion-safe {
-            animation: cb-node-pulse 2.4s ease-in-out infinite;
-        }
+        content: none;
     }
 }
 
-// ---- Buttons: gradient pill, warm lift, a sheen that sweeps once -------
+// ---- Buttons: crisp press & subtle sweep on hover -----------------------
 .btn {
     position: relative;
     overflow: hidden;
@@ -204,13 +140,13 @@
         inset: 0;
         z-index: -1;
         pointer-events: none;
-        background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+        background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.28) 50%, transparent 65%);
         transform: translateX(-110%);
     }
 
     @include motion-safe {
         @include m.hover {
-            transform: translateY(-2px);
+            transform: translateY(-1.5px);
             box-shadow: v.$shadow-md;
 
             &::after {
@@ -224,24 +160,24 @@
 .btn--primary {
     background: var(--gradient-button);
     border-color: transparent;
-    box-shadow: v.$shadow-glow-lift;
+    box-shadow: var(--shadow-btn-primary);
 
     @include m.hover {
-        background: var(--gradient-button);
+        background: linear-gradient(135deg, var(--brand-text-dark) 0%, #8a1d0a 100%);
         border-color: transparent;
-        box-shadow: v.$shadow-glow-lift, v.$shadow-glow-sm;
+        box-shadow: var(--shadow-btn-hover);
     }
 
     &:focus-visible {
-        box-shadow: v.$shadow-glow-lift, v.$shadow-focus;
+        box-shadow: var(--shadow-btn-primary), v.$shadow-focus;
     }
 }
 
 .btn--outline {
-    background: #fff;
+    background: var(--surface-card);
 
     @include m.hover {
-        background: #fff;
+        background: var(--paper);
         border-color: var(--brand-primary);
         color: var(--brand-text);
     }
@@ -249,35 +185,31 @@
 
 // Pressing settles the lifted button back down.
 .btn:active {
-    transform: translateY(0) scale(0.97);
+    transform: translateY(0) scale(0.98);
     box-shadow: v.$shadow-sm;
 }
 
-// ---- Cards that open something lift on hover -----------------------------
+// ---- Cards that open something lift cleanly on hover --------------------
 .action-card,
 .quest-card,
 .useful-link,
 .deal-card,
 .event-card {
-    transition: transform v.$duration-normal v.$ease-standard, box-shadow v.$duration-normal v.$ease-standard, border-color v.$duration-normal v.$ease-standard;
+    transition: transform v.$duration-fast v.$ease-out, box-shadow v.$duration-fast v.$ease-out, border-color v.$duration-fast v.$ease-out;
 
     @include m.hover {
-        border-color: rgba(255, 77, 45, 0.28);
-        box-shadow: v.$shadow-lg;
+        border-color: var(--brand-primary);
+        box-shadow: v.$shadow-md;
 
         @include motion-safe {
-            transform: translateY(-4px);
+            transform: translateY(-2px);
         }
     }
 }
 
-// ---- Frosted top bar -------------------------------------------------------
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .topbar {
-        background: rgba(255, 247, 237, 0.88);
-        backdrop-filter: saturate(1.4) blur(12px);
-        -webkit-backdrop-filter: saturate(1.4) blur(12px);
-    }
+// ---- Crisp matte top bar -----------------------------------------------
+.topbar {
+    background: var(--surface-card);
 }
 
 // ---- Scroll reveal: keep sections always visible on paint so fast scrolls,

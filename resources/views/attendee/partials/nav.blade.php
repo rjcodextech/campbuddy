@@ -9,6 +9,12 @@
     ];
 @endphp
 <nav class="bottom-nav" aria-label="Primary">
+    <div class="bottom-nav__context">
+        <span class="bottom-nav__context-label">Current event</span>
+        <span class="bottom-nav__context-name">{{ $event->short_name ?: $event->display_name }}</span>
+        <a href="{{ route('home') }}" class="bottom-nav__switch" data-track="switch_event_click" data-track-target="sidebar_switch">&larr; All WordCamps</a>
+    </div>
+
     @foreach ($tabs as $tab)
         @php($active = request()->routeIs($tab['route']))
         @if (\Illuminate\Support\Facades\Route::has($tab['route']))

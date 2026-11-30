@@ -6,7 +6,6 @@
 --}}
 <section id="offline" class="guide-section offline-explainer" data-track-section-view="offline" aria-labelledby="offline-heading">
     <div class="section-head">
-        <span class="u-eyebrow"><x-attendee.line-icon name="wifi" /> Offline</span>
         <h2 id="offline-heading" class="guide-section__title">What works offline, and what needs internet</h2>
         <span class="section-head__desc">Open a WordCamp once online and your schedule, guide, and Camp Card keep working without Wi-Fi.</span>
     </div>

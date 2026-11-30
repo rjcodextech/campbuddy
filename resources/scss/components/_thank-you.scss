@@ -333,7 +333,8 @@ a.move-data__option:hover,
 
 // ---- "Bring it from your last WordCamp" (Home, bring-data.js) ---------------
 .bring-data {
-    border-left: 4px solid var(--brand-primary);
+    border: 1.5px solid var(--brand-primary);
+    background: var(--peach);
 }
 
 .bring-data__eyebrow {

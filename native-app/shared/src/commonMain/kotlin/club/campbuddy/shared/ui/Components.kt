@@ -190,11 +190,11 @@ fun SectionTitle(text: String) {
     }
 }
 
-/** The brand gradient's partner: Radiant Amber, $color-wine in _variables.scss (Daylight 2.0, guideline §3). */
-val BRAND_WINE = Color(0xFFEA580C)
+/** The brand gradient's partner: Burnt Ember, $color-wine in _variables.scss (Transit & Field Guide). */
+val BRAND_WINE = Color(0xFFD94E1F)
 
-/** The gradient's partner behind white text (primary buttons): $color-wine-deep, white on it 5.2:1. */
-val BRAND_WINE_DEEP = Color(0xFFC2410C)
+/** The gradient's partner behind white text (primary buttons): $color-wine-deep, white on it >= 6.0:1. */
+val BRAND_WINE_DEEP = Color(0xFFB42810)
 
 /** The brand's smooth sine stroke (guideline §5), maroon fading to ochre; [waves] crests across its width. */
 @Composable
@@ -299,30 +299,21 @@ fun BannerCard(
         )
     }
 
-    val shape = RoundedCornerShape(brand.radius.dp.coerceAtLeast(10.dp))
+    val shape = RoundedCornerShape(brand.radius.dp.coerceAtLeast(16.dp))
 
     Box(
         Modifier
             .fillMaxWidth()
             .clip(shape)
             .background(tokens.bg)
-            .border(1.dp, tokens.border, shape)
+            .border(1.5.dp, tokens.border, shape)
             .let { if (banner.action != null) it.clickable(role = Role.Button, onClick = onAction) else it }
             .semantics { contentDescription = text }
     ) {
-        // Left accent bar
-        Box(
-            Modifier
-                .align(Alignment.CenterStart)
-                .width(4.dp)
-                .matchParentSize()
-                .background(tokens.accent)
-        )
-
         Column(
             Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             // Top row: Icon badge + Kicker tag + (Spacer) + Close Button

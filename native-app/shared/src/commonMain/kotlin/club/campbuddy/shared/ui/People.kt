@@ -667,7 +667,7 @@ private fun ChatDialog(
             }
         } else if (thread.reason == "limit") {
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(androidx.compose.ui.graphics.Color(0xFFFFF7ED)).border(1.dp, brand.primary, RoundedCornerShape(14.dp)).padding(12.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(brand.peach).border(1.dp, brand.primary, RoundedCornerShape(12.dp)).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text("All $max of today's messages sent", style = MaterialTheme.typography.labelLarge.copy(color = brand.primaryText, fontWeight = FontWeight.Bold))

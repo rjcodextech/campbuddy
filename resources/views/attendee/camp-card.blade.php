@@ -1,9 +1,11 @@
 <x-attendee-layout :event="$event" title="Camp Card">
     @include('attendee.partials.topbar')
 
-    <main id="main-content" tabindex="-1">
-        <div class="section-head">
+    <main id="main-content" class="event-inner-main" tabindex="-1">
+        <div class="section-head section-head--page">
+            <span class="section-head__context">{{ $event->short_name ?: $event->display_name }} &middot; Digital Badge</span>
             <h1 class="section-head__title">Camp Card</h1>
+            <span class="section-head__desc">Pick a card layout, edit your details locally, and swap via QR or download for print.</span>
         </div>
 
         {{-- Verified Attendee Claim Profile Banner --}}

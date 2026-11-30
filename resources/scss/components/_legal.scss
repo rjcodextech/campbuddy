@@ -223,15 +223,12 @@
 
 // The Short Version / Callout Highlight Box
 .legal-box {
-    background:
-        radial-gradient(circle at 95% 10%, rgba(217, 119, 6, 0.1) 0%, transparent 50%),
-        linear-gradient(135deg, #ffffff 0%, #fff7ed 60%, #ffedd5 100%);
-    border: 1.5px solid rgba(255, 77, 45, 0.22);
-    border-left: 5px solid var(--brand-primary);
-    border-radius: 20px;
+    background: var(--peach);
+    border: 1.5px solid var(--brand-primary);
+    border-radius: v.$radius-card;
     padding: v.$space-6;
     margin-bottom: v.$space-6;
-    box-shadow: 0 8px 24px -4px rgba(255, 77, 45, 0.08);
+    box-shadow: v.$shadow-sm;
 
     @media (min-width: v.$bp-tablet) {
         padding: v.$space-6 v.$space-8;
@@ -459,7 +456,8 @@
     blockquote {
         margin: v.$space-4 0;
         padding: v.$space-3 v.$space-4;
-        border-left: 4px solid var(--line);
+        border-left: 3px solid var(--line);
+        border-radius: 0;
         color: var(--muted);
     }
 
@@ -473,10 +471,9 @@
     .legal__box {
         margin: 0 0 v.$space-6;
         padding: v.$space-5;
-        border: 1px solid rgba(255, 77, 45, 0.2);
-        border-left: 5px solid var(--brand-primary);
-        border-radius: 14px;
-        background: linear-gradient(135deg, rgba(255, 240, 223, 0.7), rgba(255, 228, 196, 0.5));
+        border: 1.5px solid var(--brand-primary);
+        border-radius: v.$radius-row;
+        background: var(--peach);
 
         ul {
             margin-bottom: 0;
@@ -767,13 +764,12 @@
 
 // Hindi Summary Box (सारांश)
 .legal-hindi-box {
-    background: linear-gradient(135deg, #fffdfa 0%, #fffbf0 100%);
-    border: 1.5px solid rgba(217, 119, 6, 0.25);
-    border-left: 5px solid #d97706;
-    border-radius: 18px;
+    background: #fffbeb;
+    border: 1.5px solid var(--gold);
+    border-radius: v.$radius-card;
     padding: v.$space-6;
     margin-top: v.$space-5;
-    box-shadow: 0 8px 24px -6px rgba(217, 119, 6, 0.1);
+    box-shadow: v.$shadow-sm;
 
     .legal-hindi-title {
         display: flex;

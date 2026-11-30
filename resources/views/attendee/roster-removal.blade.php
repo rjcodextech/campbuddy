@@ -1,16 +1,15 @@
 <x-attendee-layout :event="$event" title="Remove me from the attendee list">
     @include('attendee.partials.topbar')
 
-    <main id="main-content" tabindex="-1">
-        <div class="section-head">
+    <main id="main-content" class="event-inner-main" tabindex="-1">
+        <div class="section-head section-head--page">
+            <span class="section-head__context">{{ $event->short_name ?: $event->display_name }} &middot; Privacy Controls</span>
             <h1 class="section-head__title">Remove me from the attendee list</h1>
+            <span class="section-head__desc">
+                You're on {{ $event->display_name }}'s public Attendees page because you chose to be listed when you
+                got your ticket. Find your name below to remove your listing without logging in.
+            </span>
         </div>
-
-        <p class="footer-note" style="text-align:left">
-            You're on {{ $event->display_name }}'s public Attendees page because you chose to be listed when you
-            got your ticket, and CampBuddy shows the same list. If you'd rather not appear here, find your name
-            below and remove yourself. No login needed.
-        </p>
 
         @if (session('status'))
             <div class="notice" style="margin-top:14px">{{ session('status') }}</div>

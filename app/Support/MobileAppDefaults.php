@@ -38,20 +38,20 @@ class MobileAppDefaults
             'flags' => ['native_push' => true, 'local_reminders' => true, 'discovery' => true, 'organizer_login' => true, 'report_block' => true],
             // The same palette as the website and the PWA (resources/scss/abstracts/_variables.scss).
             'theme' => [
-                'primary' => '#FF4D2D',
+                'primary' => '#E13B1E',
                 // The main colour as small text (links, the active tab): AA 4.5:1. Mirrors $color-brand-text.
-                'primary_text' => '#D33417',
-                'accent' => '#d97706',
-                'background' => '#FFF7ED',
-                'surface' => '#FAFAFD',
-                'peach' => '#FFEDD5',
-                'line' => '#E2E8F0',
-                'ink' => '#0F172A',
-                'muted' => '#475569',
-                'danger' => '#EF4444',
-                'success' => '#10B981',
-                // Card corners (CAMPBUDDY-BRAND-GUIDELINES.md §5: cards 20).
-                'radius' => 20,
+                'primary_text' => '#C22D13',
+                'accent' => '#D97706',
+                'background' => '#EDEAE0',
+                'surface' => '#F6F5F0',
+                'peach' => '#FDE8DF',
+                'line' => '#DDD8CA',
+                'ink' => '#111827',
+                'muted' => '#444A54',
+                'danger' => '#DC2626',
+                'success' => '#059669',
+                // Card corners (Transit & Field Guide: cards 16).
+                'radius' => 16,
                 'logo' => null,
                 'splash_text' => 'WordCamp companion',
             ],
