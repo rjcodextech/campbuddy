@@ -1,0 +1,24 @@
+#!/bin/sh
+# CampBuddy guardrail (AGENTS.md): before a commit that touches the website's views, styles, scripts, tests or
+# the design system, run the fast checks that hold the page standard in place (~20 s). Enable once per clone:
+#   git config core.hooksPath .githooks
+# The full suites (npm run test:js, php artisan test, npm run test:browser) still run before a package is done.
+set -e
+
+if ! git diff --cached --name-only | grep -Eq '^(resources/(views|scss|js|css)/|tests/|DESIGN\.md|\.impeccable/|app/Support/(BrandTokens|MobileAppDefaults)\.php|tools/brand-check\.mjs)'; then
+    exit 0
+fi
+
+echo "CampBuddy guardrails: brand tokens, page standard (source + rendered)…"
+npm run --silent brand
+node --test tests/js/page-standard.test.mjs > /dev/null 2>&1 || {
+    node --test tests/js/page-standard.test.mjs
+    echo "Page standard guardrail failed (tests/js/page-standard.test.mjs). See AGENTS.md."
+    exit 1
+}
+php artisan test tests/Feature/PageStandardTest.php --stop-on-failure > /dev/null 2>&1 || {
+    php artisan test tests/Feature/PageStandardTest.php
+    echo "Page standard guardrail failed (tests/Feature/PageStandardTest.php). See AGENTS.md."
+    exit 1
+}
+echo "CampBuddy guardrails passed."

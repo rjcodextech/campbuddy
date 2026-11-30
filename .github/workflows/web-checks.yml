@@ -1,0 +1,54 @@
+name: Website checks
+
+# The website, PWA and panels (Laravel + Blade + SCSS): the build, the brand-token parity check, the JS tests
+# (with the page-standard guardrail) and the full PHP suite (with PageStandardTest). See AGENTS.md.
+
+on:
+  pull_request:
+    paths: ['app/**', 'bootstrap/**', 'config/**', 'database/**', 'resources/**', 'routes/**', 'tests/**', 'tools/**', 'public/sw.js', 'schema/**', 'DESIGN.md', '.impeccable/**', 'composer.json', 'composer.lock', 'package.json', 'package-lock.json', 'vite.config.js', 'phpunit.xml', '.github/workflows/web-checks.yml']
+  push:
+    paths: ['app/**', 'bootstrap/**', 'config/**', 'database/**', 'resources/**', 'routes/**', 'tests/**', 'tools/**', 'public/sw.js', 'schema/**', 'DESIGN.md', '.impeccable/**', 'composer.json', 'composer.lock', 'package.json', 'package-lock.json', 'vite.config.js', 'phpunit.xml', '.github/workflows/web-checks.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, intl, gd, zip, pdo_sqlite, sqlite3, bcmath, exif
+          coverage: none
+
+      - name: Install
+        run: |
+          npm ci
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Build the assets
+        run: npm run build
+
+      - name: Brand tokens match across web, PHP and the native app
+        run: npm run brand
+
+      - name: JS tests (includes the page-standard guardrail)
+        run: npm run test:js
+
+      - name: PHP tests (includes PageStandardTest)
+        run: php artisan test
