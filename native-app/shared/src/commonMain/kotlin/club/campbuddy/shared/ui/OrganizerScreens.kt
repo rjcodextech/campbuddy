@@ -115,7 +115,7 @@ fun OrganizerLoginScreen(api: ApiClient, repository: Repository, deviceName: Str
                         }
                         error?.let {
                             Row(
-                                Modifier.fillMaxWidth().background(brand.danger.copy(alpha = 0.14f), RoundedCornerShape(10.dp)).border(1.dp, brand.danger.copy(alpha = 0.45f), RoundedCornerShape(10.dp)).padding(10.dp),
+                                Modifier.fillMaxWidth().background(brand.danger.copy(alpha = 0.14f), RoundedCornerShape(12.dp)).border(1.dp, brand.danger.copy(alpha = 0.45f), RoundedCornerShape(12.dp)).padding(10.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 LineIcon("siren", brand.danger, size = 16.dp)

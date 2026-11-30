@@ -167,7 +167,7 @@ fun QuestTab(slug: String, onTab: (String) -> Unit = {}) {
                         if (total > 0) {
                             val level = (count / 2) + 1
                             Column(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF0F172A)).border(1.dp, Color(0xFF334155), RoundedCornerShape(18.dp)).padding(16.dp),
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF0F172A)).border(1.dp, Color(0xFF334155), RoundedCornerShape(16.dp)).padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -682,7 +682,7 @@ fun ExploreTab(slug: String, start: String? = null, onOpenCampCard: () -> Unit =
 @Composable
 private fun ExploreTile(label: String, icon: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val brand = LocalBrand.current
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(16.dp)
     val tint = if (selected) brand.primaryText else brand.ink
     Column(
         modifier.heightIn(min = 65.dp)
@@ -833,7 +833,7 @@ private fun SponsorList(slug: String) {
                                         }
                                         val host = sponsor.website?.removePrefix("https://")?.removePrefix("http://")?.trimEnd('/')?.substringBefore('/')
                                         Box(
-                                            Modifier.weight(1f).heightIn(min = if (pair.size == 1) 76.dp else 72.dp).clip(RoundedCornerShape(14.dp)).background(bg, RoundedCornerShape(14.dp)).border(1.dp, border, RoundedCornerShape(14.dp))
+                                            Modifier.weight(1f).heightIn(min = if (pair.size == 1) 76.dp else 72.dp).clip(RoundedCornerShape(16.dp)).background(bg, RoundedCornerShape(16.dp)).border(1.dp, border, RoundedCornerShape(16.dp))
                                                 .semantics(mergeDescendants = true) { contentDescription = sponsor.name }
                                                 .let { m -> (sponsor.link ?: sponsor.website)?.let { u -> m.clickable(role = Role.Button) { (env.deps.openInApp ?: env.deps.openUrl)(u) } } ?: m }.padding(horizontal = 12.dp, vertical = 12.dp),
                                             contentAlignment = Alignment.Center,

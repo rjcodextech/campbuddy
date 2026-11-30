@@ -86,6 +86,7 @@
             {{-- Section 1: Attendee Superpowers (Bento Grid) --}}
             <section id="attendee-features" class="guide-section" aria-labelledby="features-heading">
                 <div class="section-head">
+                    <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="sparkles" /></span>
                     <h2 id="features-heading" class="section-head__title">Everything you need on WordCamp day</h2>
                     <span class="section-head__desc">Four core tools for schedules, hallway connections, and Contributor Day.</span>
                 </div>
@@ -164,6 +165,7 @@
             {{-- Section 2: For Organizers & Media --}}
             <section id="organizer-features" class="guide-section" aria-labelledby="organizer-heading">
                 <div class="section-head">
+                    <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="megaphone" /></span>
                     <h2 id="organizer-heading" class="section-head__title">Operational calm for volunteer teams</h2>
                     <span class="section-head__desc">Real-time delay tools, push alerts, and automated social graphics.</span>
                 </div>
@@ -213,6 +215,7 @@
             {{-- Section 3: The 3 Core Promises --}}
             <section id="core-promises" class="guide-section" aria-labelledby="promises-heading">
                 <div class="section-head">
+                    <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="shield-check" /></span>
                     <h2 id="promises-heading" class="section-head__title">Built differently for conferences</h2>
                     <span class="section-head__desc">Privacy-first architecture built to hold up on crowded venue Wi-Fi.</span>
                 </div>
@@ -263,6 +266,7 @@
             {{-- Section 4: Clear Answers FAQ --}}
             <section id="faq" class="guide-section" aria-labelledby="about-faq-heading">
                 <div class="section-head">
+                    <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="help-circle" /></span>
                     <h2 id="about-faq-heading" class="section-head__title">Frequently asked questions</h2>
                     <span class="section-head__desc">Quick answers on privacy, offline reliability, and listings.</span>
                 </div>

@@ -155,6 +155,12 @@ Write like a friend who has been to WordCamp before.
 - Focus ring: a 2px solid maroon outline (offset 2px, 3:1 on paper) with a 3px maroon halo at 32% (`--shadow-focus`). Never removed. Hover always has a `:focus-visible` twin.
 - **Attendee app:** top bar (logo left, pill shortcuts right), bottom tab bar with a soft pill behind the active tab, cards on paper.
 - **Page standard (30 Nov 2026, owner-approved, `DESIGN.md` → Layout → Page anatomy):** every attendee web page = page head (`<x-attendee.page-head>`: breadcrumb trail, `h1`, lead, buttons, fact chips) → status board (the two home pages only) → sections (`.section-head` + content) → the one footer. Type steps: hub title (Display, `/` and an event's home only) › page title (40px desktop) › section title (28px) › card title. Rhythm: `--page-head-gap` 24/32px, `--section-gap` 40/48px (`layout/_page.scss`). Never hand-build a page header or a second footer.
+- **Platform Signs (30 Nov 2026, owner-picked direction; web + native app 0.0.30):**
+  - Every section head is a platform sign: a station-marker icon tile, the title and its description, closed by a hairline with a short vermilion segment. Web `.section-head__marker`; native `SignHead`.
+  - The two home pages put their page head and dark board on one padded stage panel.
+  - Cards that lead somewhere tear off at a dashed ticket perforation.
+  - Corners use only four tiers: panel 24 · card 16 · row 12 · chip 4.
+  - `AGENTS.md` lists the guardrail tests that enforce all this.
 - **Admin / manager panel:** same tokens; paper ground, white cards (radius 20), pill buttons, maroon primary, danger red for deletes, Baloo 2 page titles and stat numbers, Poppins tables.
 
 ## 8. Social posts & people cards

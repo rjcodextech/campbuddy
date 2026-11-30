@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -542,4 +543,63 @@ fun SoftUnderlineText(text: String, style: androidx.compose.ui.text.TextStyle, m
             }
         },
     )
+}
+
+/**
+ * A section's platform sign — the website's Platform Signs section head (DESIGN.md → Section Head,
+ * layout/_section-head.scss): a station marker tile with the section's line icon, the title and an optional
+ * description beside it, an optional "see all →" link on the right, closed by the platform edge — a hairline
+ * with a short Signal Vermilion segment under the marker.
+ */
+@Composable
+fun SignHead(
+    title: String,
+    icon: String,
+    modifier: Modifier = Modifier,
+    desc: String? = null,
+    link: String? = null,
+    onLink: () -> Unit = {},
+) {
+    val brand = LocalBrand.current
+    Column(modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(44.dp).clip(Radii.row).background(brand.peach).border(1.dp, brand.primaryText.copy(alpha = 0.18f), Radii.row),
+                contentAlignment = Alignment.Center,
+            ) { LineIcon(icon, brand.primaryText, size = 22.dp) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                // The website's section title on a phone (22–28px): 24sp, a step under the page title.
+                Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, lineHeight = 28.sp))
+                desc?.let { Text(it, style = MaterialTheme.typography.bodySmall.copy(color = brand.muted)) }
+            }
+            if (link != null) {
+                Text(
+                    link,
+                    style = MaterialTheme.typography.bodySmall.copy(color = brand.primaryText, fontWeight = FontWeight.Bold),
+                    modifier = Modifier.clickable(role = Role.Button, onClick = onLink).padding(vertical = 12.dp, horizontal = 4.dp),
+                )
+            }
+        }
+        Box(Modifier.padding(top = 12.dp).fillMaxWidth().height(2.dp)) {
+            Box(Modifier.align(Alignment.Center).fillMaxWidth().height(1.dp).background(brand.line))
+            Box(Modifier.align(Alignment.CenterStart).width(44.dp).height(2.dp).background(brand.primary, RoundedCornerShape(2.dp)))
+        }
+    }
+}
+
+/**
+ * A ticket perforation drawn over a card at [atY] from its top (the website's ticket cards,
+ * layout/_surfaces.scss): a dashed hairline across, and a half-circle notch bitten out of each side in the
+ * page colour [ground]. The card's own clip hides the notches' outer halves.
+ */
+fun Modifier.ticketPerforation(atY: Dp, line: Color, ground: Color): Modifier = this.drawWithContent {
+    drawContent()
+    val y = atY.toPx()
+    val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()), 0f)
+    drawLine(line, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.5.dp.toPx(), pathEffect = dash)
+    val r = 7.dp.toPx()
+    for (x in listOf(0f, size.width)) {
+        drawCircle(ground, radius = r, center = Offset(x, y))
+        drawCircle(line, radius = r, center = Offset(x, y), style = Stroke(width = 1.dp.toPx()))
+    }
 }

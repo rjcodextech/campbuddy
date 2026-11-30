@@ -290,6 +290,7 @@ private fun LiveEventDashboard(
                                 sessions = sessions,
                                 offline = offline,
                                 onViewSchedule = { onTab("my-day") },
+                                onAllWordCamps = onBack,
                             )
                             "happening_now" -> HappeningNow(sec, phase, sessions, now, zone, event, startHereShown, onTab, onGuide)
                             "up_next" -> UpNext(sec, sessions, now, zone, event.slug, saved.map { it.sessionId }.toSet()) { onTab("my-day") }
@@ -349,6 +350,7 @@ private fun TactileHeroCard(
     sessions: List<Session>,
     offline: Boolean,
     onViewSchedule: () -> Unit,
+    showIdentity: Boolean = true,
 ) {
     val brand = LocalBrand.current
     val cardShape = RoundedCornerShape(brand.radius.dp.coerceAtLeast(16.dp))
@@ -418,7 +420,7 @@ private fun TactileHeroCard(
                 )
             }
 
-            Box(
+            if (showIdentity) Box(
                 Modifier
                     .size(50.dp)
                     .background(Color.White, CircleShape)
@@ -432,8 +434,8 @@ private fun TactileHeroCard(
             }
         }
 
-        // Middle: Event title & status badge
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        // Middle: Event title & status badge (on the stage, the stage's head carries them)
+        if (showIdentity) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 text = event.name,
                 style = MaterialTheme.typography.titleLarge.copy(
@@ -471,9 +473,9 @@ private fun TactileHeroCard(
         Box(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .background(Color(0xFF1E293B).copy(alpha = 0.9f))
-                .border(1.dp, Color(0xFF334155), RoundedCornerShape(14.dp))
+                .border(1.dp, Color(0xFF334155), RoundedCornerShape(12.dp))
                 .padding(12.dp),
         ) {
             if (nextSession != null) {
@@ -589,25 +591,8 @@ private fun PeopleStrip(
     onExplore: () -> Unit,
 ) {
     val brand = LocalBrand.current
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                "My People & Matches",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            )
-            Text(
-                "All peers →",
-                style = MaterialTheme.typography.bodySmall.copy(
-                    color = brand.primaryText,
-                    fontWeight = FontWeight.Bold,
-                ),
-                modifier = Modifier.clickable(role = Role.Button, onClick = onExplore),
-            )
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SignHead(title = "My People & Matches", icon = "users", link = "All peers →", onLink = onExplore)
 
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -684,11 +669,8 @@ private fun ActionGrid(
     onGuide: () -> Unit,
 ) {
     val brand = LocalBrand.current
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            "Quick Actions",
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-        )
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SignHead(title = "Quick Actions", icon = "zap")
 
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -751,6 +733,10 @@ private fun ActionGrid(
     }
 }
 
+/**
+ * A quick action as a ticket (the website's .action-tile, layout/_surfaces.scss): the icon on a tinted stub at the
+ * top, torn from the label along a dashed perforation with a notch bitten out of each side.
+ */
 @Composable
 private fun ActionTile(
     title: String,
@@ -761,46 +747,41 @@ private fun ActionTile(
     onClick: () -> Unit,
 ) {
     val brand = LocalBrand.current
-    val shape = RoundedCornerShape(16.dp)
+    val shape = Radii.card
+    val stub = 48.dp
+    val stubTint = if (accent == brand.primary) brand.peach else brand.background
 
-    Row(
+    Column(
         modifier = modifier
-            .heightIn(min = 72.dp)
+            .heightIn(min = 112.dp)
             .clip(shape)
             .background(Color.White, shape)
             .border(1.dp, brand.line, shape)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .ticketPerforation(atY = stub, line = brand.line, ground = brand.background),
     ) {
-        Box(
-            Modifier
-                .size(38.dp)
-                .background(brand.peach, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            LineIcon(icon, accent, size = 19.dp)
+        Box(Modifier.fillMaxWidth().height(stub).background(stubTint), contentAlignment = Alignment.Center) {
+            LineIcon(icon, if (accent == brand.primary) brand.primaryText else accent, size = 22.dp)
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.Bold,
-                    fontSize = 13.5.sp,
-                    lineHeight = 17.sp,
+                    fontSize = 14.sp,
+                    lineHeight = 18.sp,
                 ),
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall.copy(
                     color = brand.muted,
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 15.sp,
                 ),
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -861,7 +842,7 @@ private fun LegalFooter(onLegal: (String) -> Unit) {
 @Composable
 private fun StickyHelpBar(onHelp: () -> Unit) {
     val brand = LocalBrand.current
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(16.dp)
     Box(
         Modifier
             .fillMaxWidth()
@@ -986,9 +967,9 @@ private fun HelpSheet(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(12.dp))
                     .background(Color.White)
-                    .border(1.dp, brand.line, RoundedCornerShape(14.dp))
+                    .border(1.dp, brand.line, RoundedCornerShape(12.dp))
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -1007,9 +988,9 @@ private fun HelpSheet(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(12.dp))
                     .background(Color.White)
-                    .border(1.dp, brand.line, RoundedCornerShape(14.dp))
+                    .border(1.dp, brand.line, RoundedCornerShape(12.dp))
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -1067,17 +1048,10 @@ private fun HelpSheet(
     }
 }
 
-/** A section's heading line: the title, and a small link on the right. */
+/** A section's heading: the website's platform sign (SignHead), with the section's own marker icon. */
 @Composable
-private fun SectionHead(title: String, link: String? = null, onLink: () -> Unit = {}, desc: String? = null) {
-    val brand = LocalBrand.current
-    Column(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 10.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = MaterialTheme.typography.headlineSmall)
-            if (link != null) Text(link, style = MaterialTheme.typography.bodySmall.copy(color = brand.primaryText, fontWeight = FontWeight.Bold), modifier = Modifier.clickable(role = Role.Button, onClick = onLink).padding(vertical = 8.dp))
-        }
-        desc?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-    }
+private fun SectionHead(title: String, link: String? = null, onLink: () -> Unit = {}, desc: String? = null, icon: String = "sparkles") {
+    SignHead(title = title, icon = icon, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp), desc = desc, link = link, onLink = onLink)
 }
 
 /** The "now" look: peach with a brand-coloured border. */
@@ -1160,7 +1134,7 @@ private fun SuggestedAction(title: String, slug: String, savedCount: Int, onTab:
     val pick = pool[((Clock.System.now().epochSeconds / 3600) % pool.size).toInt()]
 
     Column {
-        SectionHead(title, "All quests →", { onTab("quest") })
+        SectionHead(title, "All quests →", { onTab("quest") }, icon = "target")
         Card(onClick = { onTab("quest") }) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
                 Box(Modifier.size(44.dp).background(brand.peach, RoundedCornerShape(brand.radius.dp)), contentAlignment = Alignment.Center) { LineIcon("lightbulb", brand.primary, size = 22.dp) }
@@ -1178,7 +1152,7 @@ private fun PeoplePrompt(slug: String, onJoin: () -> Unit) {
     val brand = LocalBrand.current
     val joined = env.user.discovery(slug) != null
     Column {
-        SectionHead("Meet people")
+        SectionHead("Meet people", icon = "users")
         Card(Modifier.clip(RoundedCornerShape(brand.radius.dp)).patternBackground(Res.drawable.pattern_people, brand.surface)) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Image(painterResource(Res.drawable.art_people), contentDescription = null, modifier = Modifier.size(width = 64.dp, height = 48.dp))
@@ -1213,8 +1187,86 @@ private fun HeroCard(
     sessions: List<Session>,
     offline: Boolean = false,
     onViewSchedule: () -> Unit = {},
+    onAllWordCamps: () -> Unit = {},
 ) {
-    TactileHeroCard(event, phase, zone, now, sessions, offline, onViewSchedule)
+    EventStage(event, phase, zone, now, sessions, offline, onViewSchedule, onAllWordCamps)
+}
+
+/**
+ * The event home's stage, as on the website (layout/_surfaces.scss .page-stage): one padded panel holding the page
+ * head — the trail back to all WordCamps with the event's status on the right, its logo and name, its tagline —
+ * and, docked under it, the dark Midnight Hall board (clock and next session).
+ */
+@Composable
+private fun EventStage(
+    event: EventDetail,
+    phase: Phase,
+    zone: TimeZone,
+    now: Instant,
+    sessions: List<Session>,
+    offline: Boolean,
+    onViewSchedule: () -> Unit,
+    onAllWordCamps: () -> Unit,
+) {
+    val brand = LocalBrand.current
+    val status = if (offline) "Offline ready" else statusPillText(event, phase, zone, now, sessions)
+    val trail = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, fontSize = 11.sp)
+
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .shadow(2.dp, Radii.sheet, clip = false)
+            .clip(Radii.sheet)
+            .background(Color.White)
+            .brandGlow(brand.primary, brand.accent)
+            .border(1.dp, brand.line, Radii.sheet)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        // The bar: the trail, then the status under it (as the website's page head wraps on a phone).
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "ALL WORDCAMPS",
+                    style = trail.copy(color = brand.muted),
+                    modifier = Modifier.clickable(role = Role.Button, onClick = onAllWordCamps).padding(vertical = 10.dp),
+                )
+                Text("  /  ", style = trail.copy(color = brand.muted))
+                Text((event.shortName?.takeIf { it.isNotBlank() } ?: event.name).uppercase(), style = trail.copy(color = brand.ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Row(
+                Modifier.clip(RoundedCornerShape(50))
+                    .background(if (offline) Color(0xFF064E3B) else Color(0xFF334155))
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(8.dp).background(if (offline) brand.success else Color(0xFF38BDF8), CircleShape))
+                Text(status, style = MaterialTheme.typography.labelSmall.copy(color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp), maxLines = 1)
+            }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(56.dp).background(Color.White, CircleShape).border(1.dp, brand.line, CircleShape).padding(6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                RemoteImage(event.logo ?: event.mark, Modifier.size(42.dp).clip(CircleShape)) {
+                    Image(painterResource(Res.drawable.app_icon), contentDescription = null, modifier = Modifier.size(38.dp))
+                }
+            }
+            Text(
+                event.name,
+                style = MaterialTheme.typography.headlineMedium.copy(color = brand.ink, fontWeight = FontWeight.ExtraBold, fontSize = 26.sp, lineHeight = 30.sp),
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        event.tagline?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium.copy(color = brand.muted)) }
+
+        TactileHeroCard(event, phase, zone, now, sessions, offline, onViewSchedule, showIdentity = false)
+    }
 }
 
 @Composable
@@ -1290,7 +1342,7 @@ private fun HappeningNow(section: SectionConfig, phase: Phase, sessions: List<Se
     val guide = (rememberLoader("guide:${event.slug}") { env.repository.guide(event.slug) }.state.value as? LoadState.Ready)?.value
     val moments = guide?.moments.orEmpty()
 
-    SectionHead(section.title?.let(words::invoke) ?: "Happening now")
+    SectionHead(section.title?.let(words::invoke) ?: "Happening now", icon = "clock")
     when {
         phase == Phase.Before -> NowCard {
             Text(statusText(event, phase, zone, now, sessions), style = MaterialTheme.typography.titleMedium)
@@ -1350,7 +1402,7 @@ private fun UpNext(section: SectionConfig, sessions: List<Session>, now: Instant
     val upcoming = timed.filter { (EventClock.startOf(it) ?: now) > now }
     val untimed = sessions.count { EventClock.startOf(it) == null }
 
-    SectionHead(section.title?.let(words::invoke) ?: "Up next", "Full schedule →", onSchedule)
+    SectionHead(section.title?.let(words::invoke) ?: "Up next", "Full schedule →", onSchedule, icon = "calendar")
     if (upcoming.isEmpty()) {
         Card {
             if (untimed > 0) {
@@ -1429,11 +1481,12 @@ private fun Progress(section: SectionConfig, slug: String, savedCount: Int) {
     if (total == 0) return
     val done = env.user.completedQuests(slug).count { id -> ready.value.any { it.id == id } }
 
-    Column {
-        Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-            Text(section.title?.let(words::invoke) ?: "Your progress", style = MaterialTheme.typography.headlineSmall)
-            Text("$done/$total quests · $savedCount saved session${if (savedCount == 1) "" else "s"}", style = MaterialTheme.typography.bodySmall)
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionHead(
+            section.title?.let(words::invoke) ?: "Your progress",
+            desc = "$done/$total quests · $savedCount saved session${if (savedCount == 1) "" else "s"}",
+            icon = "target",
+        )
         Box(Modifier.fillMaxWidth().height(8.dp).background(brand.line, RoundedCornerShape(50))) {
             if (done > 0) Box(Modifier.fillMaxWidth(done.toFloat() / total).height(8.dp).background(brand.accent, RoundedCornerShape(50)))
         }

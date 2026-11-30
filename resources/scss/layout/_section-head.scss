@@ -82,3 +82,94 @@
         text-decoration: underline;
     }
 }
+
+// ---------------------------------------------------------------------------
+// Platform Signs (DESIGN.md → Components → Section Head): a section head with a
+// station marker reads like a platform sign — the marker tile, the title and
+// its description beside it, an optional "see all →" on the right, and the
+// platform edge (a hairline with a short Signal Vermilion segment under the
+// marker) closing it. Every attendee section head carries a marker.
+// ---------------------------------------------------------------------------
+.section-head:has(> .section-head__marker) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: v.$space-3;
+    row-gap: 2px;
+    position: relative;
+    margin-bottom: v.$space-5;
+    padding-bottom: v.$space-4;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+
+    // The platform edge's signal segment, as wide as the marker.
+    &::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        bottom: -1px;
+        width: 44px;
+        height: 2px;
+        border-radius: v.$radius-chip;
+        background: var(--brand-primary);
+    }
+
+    > * {
+        grid-column: 2;
+        min-width: 0;
+    }
+
+    > .section-head__marker {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    // An older kicker pill above the title (DESIGN.md debt list): the marker
+    // then stands beside both.
+    &:has(> .u-eyebrow) > .section-head__marker {
+        grid-row: 1 / span 2;
+    }
+
+    > .section-head__link {
+        grid-column: 3;
+        grid-row: 1;
+        justify-self: end;
+        margin: 0;
+    }
+
+    .section-head__title,
+    .guide-section__title {
+        margin: 0;
+        padding-bottom: 0;
+
+        // The platform edge replaces the short rule under the title.
+        &::after {
+            content: none;
+        }
+    }
+
+    .section-head__desc,
+    .guide-section__desc {
+        margin: 0;
+    }
+
+    @media (min-width: v.$bp-tablet) {
+        column-gap: v.$space-4;
+    }
+}
+
+.section-head__marker {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: v.$radius-row;
+    background: var(--peach);
+    border: 1px solid rgba(194, 45, 19, 0.18);
+    color: var(--brand-text);
+
+    svg {
+        width: 22px;
+        height: 22px;
+    }
+}

@@ -231,9 +231,9 @@ private fun StepBody(step: Int, draft: Profile, change: (Profile) -> Unit) {
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .background(if (on) brand.background else Color.White)
-                            .border(if (on) 1.5.dp else 1.dp, if (on) brand.primary else brand.line, RoundedCornerShape(14.dp))
+                            .border(if (on) 1.5.dp else 1.dp, if (on) brand.primary else brand.line, RoundedCornerShape(16.dp))
                             .clickable(role = Role.Checkbox) { change(draft.copy(interests = Onboarding.toggleTag(draft.interests, tag))) }
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,

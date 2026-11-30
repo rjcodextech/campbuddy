@@ -389,7 +389,7 @@ fun OrgSearch(value: String, onChange: (String) -> Unit, placeholder: String, mo
         leadingIcon = { LineIcon("search", ORG_DARK_MUTED, size = 18.dp) },
         trailingIcon = if (value.isNotEmpty()) ({ Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClickLabel = "Clear") { onChange("") }, contentAlignment = Alignment.Center) { LineIcon("x", ORG_DARK_MUTED, size = 16.dp) } }) else null,
         singleLine = true,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = ORG_DARK_INPUT,
             unfocusedContainerColor = ORG_DARK_INPUT,
@@ -455,7 +455,7 @@ fun OrgField(
         minLines = lines,
         visualTransformation = if (password) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
         keyboardOptions = KeyboardOptions(keyboardType = keyboard),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = ORG_DARK_INPUT,
             unfocusedContainerColor = ORG_DARK_INPUT,

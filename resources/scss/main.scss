@@ -51,5 +51,8 @@
 // so its values win over theirs.
 @use 'layout/page';
 
+// Platform Signs surfaces: the stage, the four corner tiers, ticket cards.
+@use 'layout/surfaces';
+
 // Last, so its wide-screen overrides win over the base component rules.
 @use 'layout/wide-screens';

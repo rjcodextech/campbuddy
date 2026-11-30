@@ -51,6 +51,7 @@
             <div id="people-root">
                 <div id="people-discovery"><div class="card discovery-skeleton" aria-hidden="true"></div></div>
                 <div class="section-head explore-section-head">
+                    <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="users" /></span>
                     <h2 class="section-head__title">Who's attending</h2>
                     <span class="section-head__desc">Event attendee directory</span>
                 </div>
@@ -60,6 +61,7 @@
                 </div>
                 <div id="people-team" class="event-section" hidden>
                     <div class="section-head">
+                        <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="mic" /></span>
                         <h2 class="section-head__title">Organizers, speakers &amp; volunteers</h2>
                         <span class="section-head__desc">On the event lineup · not listed on public attendees</span>
                     </div>

@@ -235,14 +235,15 @@ Surfaces sit cleanly on Stone Paper (`#f6f5f0`) and achieve separation through *
 
 ## Shapes
 
-Corner radius scales proportionally with surface footprint:
-- **Chips & tags** (`4px`): Small inline metadata, track badges, and status indicators.
-- **Inputs & icon wells** (`8px`–`10px`): Form fields, search boxes, and `38px` quick-action icon plates.
-- **Rows & tiles** (`12px`): Schedule rows, banner alerts, and compact list items.
-- **Cards** (`16px`): Event cards, schedule day containers, quick-action tiles, and the Midnight Hall hero card.
-- **Sheets & modals** (`24px`): Bottom sheets, `<dialog>` overlays, and landing hero stages on mobile.
-- **Large desktop stages** (`28px`): Desktop split hero containers.
-- **Pill controls** (`999px`): Primary, secondary, and outline buttons, filter chips, and circular avatars.
+Four corner tiers, nothing else on an attendee page (`resources/scss/layout/_surfaces.scss`; native `Radii`):
+- **Panel** (`24px`): a full-width box of its own — the stage on the two home pages, banners, the onboarding and data-request boxes, the legal reading card, bottom sheets and dialogs.
+- **Card** (`16px`): a box in a grid or list — event cards, quick-action tickets, bento and quest cards, the boards inside a stage.
+- **Row** (`12px`): a box inside a card, accordion rows, the station-marker tiles.
+- **Chip** (`4px`): labels, facts and tags. Inputs keep `8px`; buttons, filter chips and avatars stay round (`999px`).
+
+### Named Rules
+**The Four-Tier Rule.** A new corner value is a bug, not a style. Pick the tier the box belongs to; `tests/js/page-standard.test.mjs` fails on any new off-tier radius and holds the old list to shrinking.
+**The Ticket Rule.** A card that leads somewhere tears off at its action line: a `1.5px` dashed perforation with a half-circle notch bitten out of each side (event card footers, About's bento chips, quick-action stubs; native `ticketPerforation`).
 
 ## Components
 
@@ -273,9 +274,16 @@ Every interactive component enforces a minimum `44 × 44px` tap target on web (`
 ### Navigation
 - **Style:** Crisp matte Chalk (`#ffffff`) sticky topbar (`56px` mobile / `64px` tablet+) and fixed bottom navigation (`64px` + `env(safe-area-inset-bottom)`), separated from scrolling content by `1px solid #ddd8ca` hairlines. Active bottom-nav icon sits inside a Vermilion Tint (`#fde8df`) pill with Vermilion Text Dark (`#99210c`) label; tablet (`640–1023px`) switches to an `84px` left rail; desktop (`≥ 1024px`) promotes to a `220px` sidebar.
 
+### Section Head (Platform Sign)
+- **Anatomy:** a station marker (`44px` row-tier tile, Vermilion Tint ground, the section's line icon in Vermilion Text), the headline and its description beside it, an optional "see all →" link on the right, closed by the platform edge: a hairline with a `44px × 2px` Signal Vermilion segment under the marker.
+- **Markup:** `<div class="section-head">` starting with `<span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="…" /></span>`; native `SignHead(title, icon, desc, link)`. Every attendee section head carries one; the icon names what the section is for (map, users, zap, calendar, help-circle…).
+
+### Stage (the two home pages)
+- **Anatomy:** `<div class="page-stage">` — a panel-tier box (`24px`, Pure Chalk, hairline, `shadow sm`) padded `20/16px` phone, `32px` tablet, `40px` desktop, holding the hub page head and the dark status board (card tier) docked under it. The Daylight aurora and a dot grid fading from the top-right corner live on the stage, so nothing runs edge to edge. Native: the event home `EventStage` and the picker stage.
+
 ### Page Head
 - **Markup:** `<x-attendee.page-head>` (`resources/views/components/attendee/page-head.blade.php`), never hand-built. Props: `trail`, `title-id`, `hub`, `logo` + `logo-on-dark` (an event's own logo; a white logo gets the Midnight Hall plate via `App\Support\LogoTone`). Slots: the title (one `.page-head__mark` phrase in Vermilion Text allowed), `lead`, `actions`, `meta` (`<li class="page-head__chip">`), `status`.
-- **Hub variant:** the two home pages only: Display-size title, and on desktops the lead and buttons in a right column divided by a hairline, over the soft Daylight aurora. Every other page stacks and stays plain.
+- **Hub variant:** the two home pages only: Display-size title, and on desktops the lead and buttons in a right column divided by a hairline, inside the stage. Every other page head stacks and stays plain (an open header between an ink rule and a hairline).
 - **Script hooks it keeps:** the class `section-head` (My Day puts its event-time note after it) and, on `/`, `landing-hero` with `landing-hero__actions` on the actions (the sticky bottom bar).
 
 ### Status Board (Departure Board)

@@ -203,9 +203,9 @@ private fun DiscoveryTop(model: DiscoveryModel, roster: List<RosterEntry>, onSha
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .background(androidx.compose.ui.graphics.Color(0xFF0F172A))
-                    .border(1.dp, androidx.compose.ui.graphics.Color(0xFF334155), RoundedCornerShape(18.dp))
+                    .border(1.dp, androidx.compose.ui.graphics.Color(0xFF334155), RoundedCornerShape(16.dp))
                     .padding(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -275,9 +275,9 @@ private fun DiscoveryTop(model: DiscoveryModel, roster: List<RosterEntry>, onSha
                             Column(
                                 Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(16.dp))
                                     .background(androidx.compose.ui.graphics.Color.White)
-                                    .border(1.5.dp, brand.primary, RoundedCornerShape(14.dp))
+                                    .border(1.5.dp, brand.primary, RoundedCornerShape(16.dp))
                                     .padding(12.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
@@ -301,9 +301,9 @@ private fun DiscoveryTop(model: DiscoveryModel, roster: List<RosterEntry>, onSha
                             Row(
                                 Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(RoundedCornerShape(16.dp))
                                     .background(androidx.compose.ui.graphics.Color(0xFFECFDF5))
-                                    .border(1.dp, androidx.compose.ui.graphics.Color(0xFF86EFAC), RoundedCornerShape(14.dp))
+                                    .border(1.dp, androidx.compose.ui.graphics.Color(0xFF86EFAC), RoundedCornerShape(16.dp))
                                     .clickable { chat = m.discoveryId }
                                     .padding(12.dp),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -659,7 +659,7 @@ private fun ChatDialog(
         // Turn-taking or Daily Limit Callout (M52 / M53)
         if (thread.reason == "waiting") {
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(androidx.compose.ui.graphics.Color(0xFFFEF3C7)).border(1.dp, androidx.compose.ui.graphics.Color(0xFFF59E0B), RoundedCornerShape(14.dp)).padding(12.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(androidx.compose.ui.graphics.Color(0xFFFEF3C7)).border(1.dp, androidx.compose.ui.graphics.Color(0xFFF59E0B), RoundedCornerShape(16.dp)).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text("Waiting for their reply", style = MaterialTheme.typography.labelLarge.copy(color = androidx.compose.ui.graphics.Color(0xFF92400E), fontWeight = FontWeight.Bold))
@@ -683,7 +683,7 @@ private fun ChatDialog(
                 onValueChange = { body = it.take(140) },
                 label = { Text("Message ${(thread.mine + 1).coerceAtMost(max)} of $max today...") },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(16.dp),
             )
         }
 

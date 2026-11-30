@@ -40,13 +40,19 @@
 
         {{-- Filled by contribute.js when the organizers entered tables; hidden otherwise. --}}
         <section id="contrib-tables" class="card contrib-tables event-section" aria-labelledby="contrib-tables-title" hidden>
-            <h2 class="section-head__title" id="contrib-tables-title">Tables at this WordCamp</h2>
-            <p class="footer-note" style="text-align:left;margin:4px 0 10px">Where each team sits on Contributor Day, and who to say hi to.</p>
+            <div class="section-head">
+                <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="wrench" /></span>
+                <h2 class="section-head__title" id="contrib-tables-title">Tables at this WordCamp</h2>
+                <span class="section-head__desc">Where each team sits on Contributor Day, and who to say hi to.</span>
+            </div>
             <ul class="contrib-tables__list" id="contrib-tables-list"></ul>
         </section>
 
         <section id="contrib-all-teams" class="event-section" aria-labelledby="contrib-all-heading">
-            <h2 id="contrib-all-heading" class="section-head__title contrib-all-title">All contributor teams</h2>
+            <div class="section-head">
+                <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="columns" /></span>
+                <h2 id="contrib-all-heading" class="section-head__title contrib-all-title">All contributor teams</h2>
+            </div>
             <div id="contrib-all-list"></div>
         </section>
     </main>

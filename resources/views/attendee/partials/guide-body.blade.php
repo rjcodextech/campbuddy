@@ -131,6 +131,7 @@
 @if ($event && ($practical || $cocUrl))
     <section id="guide-here" class="guide-section" data-track-section-view="here" aria-labelledby="guide-here-heading">
         <div class="section-head">
+            <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="map-pin" /></span>
             <h2 id="guide-here-heading" class="guide-section__title">At {{ $event->display_name }}</h2>
             <span class="section-head__desc">Essential venue address, help desk, Wi-Fi, and safety details for this WordCamp</span>
         </div>
@@ -170,6 +171,7 @@
 <section id="guide-why" class="guide-section" aria-labelledby="guide-why-heading">
     <div class="card guide-why-card">
         <div class="section-head" style="margin-bottom:16px">
+            <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="sparkles" /></span>
             <span class="u-eyebrow"><x-attendee.line-icon name="sparkles" /> Why Use CampBuddy?</span>
             <h2 id="guide-why-heading" class="guide-section__title" style="margin:4px 0 6px">Your 4 WordCamp Superpowers</h2>
             <p class="guide-section__desc" style="margin:0">Open CampBuddy on your phone once, and everything stays ready &mdash; even without internet.</p>
@@ -201,6 +203,7 @@
 
 <section id="guide-what" class="guide-section" data-track-section-view="what" aria-labelledby="guide-what-heading">
     <div class="section-head">
+        <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="compass" /></span>
         <span class="u-eyebrow"><x-attendee.line-icon name="compass" /> Overview</span>
         <h2 id="guide-what-heading" class="guide-section__title">What is a WordCamp?</h2>
         <span class="section-head__desc">A local, volunteer-run conference for everyone using WordPress.</span>
@@ -220,6 +223,7 @@
 
 <section id="guide-day" class="guide-section" data-track-section-view="day" aria-labelledby="guide-day-heading">
     <div class="section-head">
+        <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="calendar" /></span>
         <span class="u-eyebrow"><x-attendee.line-icon name="clock" /> Conference Timeline</span>
         <h2 id="guide-day-heading" class="guide-section__title">How the day usually goes</h2>
         <span class="section-head__desc">
@@ -246,6 +250,7 @@
 
 <section id="guide-words" class="guide-section" data-track-section-view="words" aria-labelledby="guide-words-heading">
     <div class="section-head">
+        <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="message-circle" /></span>
         <span class="u-eyebrow"><x-attendee.line-icon name="book-open" /> Community Glossary</span>
         <h2 id="guide-words-heading" class="guide-section__title">Words you'll hear</h2>
         <span class="section-head__desc">Tap any word to see what it means in plain English</span>
@@ -262,6 +267,7 @@
 
 <section id="guide-tips" class="guide-section" data-track-section-view="tips" aria-labelledby="guide-tips-heading">
     <div class="section-head">
+        <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="lightbulb" /></span>
         <span class="u-eyebrow"><x-attendee.line-icon name="sparkles" /> Hallway Wisdom</span>
         <h2 id="guide-tips-heading" class="guide-section__title">Tips from WordCamp regulars</h2>
         <span class="section-head__desc">Small habits that make the day twice as fun and relaxing</span>
@@ -280,7 +286,10 @@
 </section>
 
 <section id="guide-students" class="guide-section" data-track-section-view="students" aria-labelledby="guide-students-heading">
-    <h2 id="guide-students-heading" class="guide-section__title"><x-attendee.line-icon name="graduation-cap" class="guide-section__icon" /> For college students</h2>
+    <div class="section-head">
+        <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="graduation-cap" /></span>
+        <h2 id="guide-students-heading" class="guide-section__title">For college students</h2>
+    </div>
     <p class="guide-section__desc">For the price of a ticket you get a day of practical talks, a chance to work on real open-source code, and a room full of people who hire.</p>
     <div class="guide-tips">
         @foreach (FirstTimerGuide::students() as $tip)
@@ -302,6 +311,7 @@
 
 <section id="guide-bring" class="guide-section" data-track-section-view="bring" aria-labelledby="guide-bring-heading">
     <div class="section-head">
+        <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="briefcase" /></span>
         <span class="u-eyebrow"><x-attendee.line-icon name="check-square" /> Packing Checklist</span>
         <h2 id="guide-bring-heading" class="guide-section__title">What to bring</h2>
         <span class="section-head__desc">Essentials to keep in your conference day bag</span>
@@ -317,6 +327,7 @@
 
 <section id="guide-faq" class="guide-section" data-track-section-view="faq" aria-labelledby="guide-faq-heading">
     <div class="section-head">
+        <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="help-circle" /></span>
         <span class="u-eyebrow"><x-attendee.line-icon name="help-circle" /> Common Concerns</span>
         <h2 id="guide-faq-heading" class="guide-section__title">Questions newcomers ask</h2>
         <span class="section-head__desc">Real answers to what first-timers worry about</span>

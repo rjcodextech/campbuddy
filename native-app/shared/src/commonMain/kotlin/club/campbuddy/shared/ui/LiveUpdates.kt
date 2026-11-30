@@ -98,7 +98,7 @@ internal fun LiveNoticeBanner(slug: String, onTab: (String) -> Unit) {
 @Composable
 private fun NoticeCard(n: LiveNotice, onTab: (String) -> Unit, onClose: () -> Unit) {
     val brand = LocalBrand.current
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(16.dp)
     val (tone, bgTint, borderTint) = when (n.tone) {
         "break" -> Triple(brand.accent, Color(0xFFFEF3C7), Color(0xFFF59E0B))
         "together" -> Triple(brand.success, Color(0xFFECFDF5), Color(0xFFA7F3D0))

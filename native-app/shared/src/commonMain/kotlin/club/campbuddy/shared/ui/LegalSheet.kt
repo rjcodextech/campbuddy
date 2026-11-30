@@ -183,9 +183,9 @@ private fun DefaultPrivacyContent(grievanceEmail: String) {
         // The Short Version Highlight Card
         Box(
             Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .background(brand.peach.copy(alpha = 0.45f))
-                .border(1.dp, brand.primary.copy(alpha = 0.25f), RoundedCornerShape(14.dp))
+                .border(1.dp, brand.primary.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
                 .padding(14.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -319,9 +319,9 @@ private fun DefaultPrivacyContent(grievanceEmail: String) {
         // Section 5: Grievance Redressal Officer Contact Card
         Box(
             Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .background(brand.surface)
-                .border(2.dp, brand.peach, RoundedCornerShape(14.dp))
+                .border(2.dp, brand.peach, RoundedCornerShape(12.dp))
                 .padding(14.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -348,9 +348,9 @@ private fun DefaultPrivacyContent(grievanceEmail: String) {
         // Section 6: Hindi Summary (सारांश)
         Box(
             Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .background(brand.peach.copy(alpha = 0.25f))
-                .border(1.dp, brand.accent.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                .border(1.dp, brand.accent.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
                 .padding(14.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -382,9 +382,9 @@ private fun DefaultTermsContent() {
         // Welcome / Agreement Card
         Box(
             Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .background(brand.peach.copy(alpha = 0.45f))
-                .border(1.dp, brand.primary.copy(alpha = 0.25f), RoundedCornerShape(14.dp))
+                .border(1.dp, brand.primary.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
                 .padding(14.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -494,9 +494,9 @@ private fun DefaultTermsContent() {
         // 8. Contact
         Box(
             Modifier.fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .background(brand.surface)
-                .border(1.dp, brand.line, RoundedCornerShape(14.dp))
+                .border(1.dp, brand.line, RoundedCornerShape(12.dp))
                 .padding(14.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -527,9 +527,9 @@ private fun LegalCard(content: @Composable ColumnScope.() -> Unit) {
     val brand = LocalBrand.current
     Box(
         Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(brand.surface)
-            .border(1.dp, brand.line, RoundedCornerShape(14.dp))
+            .border(1.dp, brand.line, RoundedCornerShape(12.dp))
             .padding(14.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
@@ -608,9 +608,9 @@ private fun DataCategoryItem(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(brand.peach.copy(alpha = 0.2f))
-            .border(1.dp, brand.line, RoundedCornerShape(10.dp))
+            .border(1.dp, brand.line, RoundedCornerShape(12.dp))
             .padding(10.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -678,9 +678,9 @@ private fun CustomLegalContent(
         doc.highlightBox?.let { box ->
             Box(
                 Modifier.fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(12.dp))
                     .background(brand.peach.copy(alpha = 0.45f))
-                    .border(1.dp, brand.primary.copy(alpha = 0.25f), RoundedCornerShape(14.dp))
+                    .border(1.dp, brand.primary.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
                     .padding(14.dp),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -734,9 +734,9 @@ private fun CustomLegalContent(
                 // Hindi Summary Card
                 Box(
                     Modifier.fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(brand.peach.copy(alpha = 0.25f))
-                        .border(1.dp, brand.accent.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                        .border(1.dp, brand.accent.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
                         .padding(14.dp),
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

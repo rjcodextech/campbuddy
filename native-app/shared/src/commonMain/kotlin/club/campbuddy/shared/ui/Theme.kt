@@ -81,13 +81,15 @@ class Brand(theme: ThemeConfig) {
 }
 
 /**
- * Corners grow with the surface (CAMPBUDDY-BRAND-GUIDELINES.md §5): chips 6 · inputs and small boxes 10 · rows 14 ·
- * cards 20 (the server theme's `radius`) · sheets 28 · buttons and pills round.
+ * Corners, the website's four tiers (DESIGN.md → Shapes, layout/_surfaces.scss): panel 24 (sheets, the event
+ * stage) · card 16 (the server theme's `radius`) · row 12 (boxes inside a card, marker tiles) · chip 4; inputs 8,
+ * buttons and pills round. The printed Camp Card and the social graphics keep their own corners.
  */
 object Radii {
     val chip = RoundedCornerShape(4.dp)
     val input = RoundedCornerShape(8.dp)
     val row = RoundedCornerShape(12.dp)
+    val card = RoundedCornerShape(16.dp)
     val sheet = RoundedCornerShape(24.dp)
     val pill = RoundedCornerShape(percent = 50)
 }

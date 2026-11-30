@@ -526,7 +526,7 @@ private fun SessionDetailSheet(
         if (speakers.isNotEmpty()) {
             val leadSpeaker = speakers.first()
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White).border(1.dp, brand.line, RoundedCornerShape(14.dp)).padding(12.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White).border(1.dp, brand.line, RoundedCornerShape(16.dp)).padding(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -571,7 +571,7 @@ private fun SessionDetailSheet(
         }
 
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White).border(1.dp, brand.line, RoundedCornerShape(14.dp))
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White).border(1.dp, brand.line, RoundedCornerShape(16.dp))
                 .clickable(role = Role.Switch, onClick = onToggleReminder).padding(14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
@@ -589,7 +589,7 @@ private fun SessionDetailSheet(
         }
 
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White).border(1.dp, brand.line, RoundedCornerShape(14.dp)).padding(14.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White).border(1.dp, brand.line, RoundedCornerShape(16.dp)).padding(14.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -639,7 +639,7 @@ private fun ScheduleHealthBanner(
     onToggleAlerts: () -> Unit,
 ) {
     val brand = LocalBrand.current
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(16.dp)
 
     Column(
         Modifier
@@ -698,7 +698,7 @@ private fun ScheduleHealthBanner(
         Row(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .background(brand.peach.copy(alpha = 0.45f))
                 .clickable(role = Role.Button, onClick = onToggleAlerts)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -730,7 +730,7 @@ private fun ConflictWarningCard(
     onRemove: (Session) -> Unit,
 ) {
     val brand = LocalBrand.current
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(16.dp)
     val sessionMap = remember(sessions) { sessions.associateBy { it.id } }
 
     Column(

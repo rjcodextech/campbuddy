@@ -53,150 +53,154 @@
                     ];
             @endphp
 
-            {{-- The page standard: page head, then the status board (layout/_page.scss). --}}
-            <x-attendee.page-head hub class="landing-hero" title-id="landing-hero-title">
-                @if ($featuredMeta && (($featuredMeta['avatars'] ?? []) !== [] || ($featuredMeta['roster'] ?? 0) > 0))
-                    <x-slot:status>
-                        <div class="hero-peer-proof">
-                            @if (($featuredMeta['avatars'] ?? []) !== [])
-                                <div class="hero-avatar-stack" aria-hidden="true">
-                                    @foreach ($featuredMeta['avatars'] as $av)
-                                        <img src="{{ $av['photo'] }}" alt="" width="30" height="30" loading="eager" data-fallback="/media/icons/icon-192.png" onerror="this.onerror=null; this.src='/media/icons/icon-192.png';">
-                                    @endforeach
-                                </div>
-                            @endif
-                            <p class="hero-peer-proof__text">
-                                @if (($featuredMeta['roster'] ?? 0) > 0 && ($featuredMeta['speakers'] ?? 0) > 0)
-                                    <strong>{{ $featuredMeta['roster'] }} attendees &amp; {{ $featuredMeta['speakers'] }} speakers</strong> live in {{ $featuredEvent?->display_name }}
-                                @else
-                                    <strong>{{ ($events ?? collect())->count() }} WordCamps</strong> synced offline
+            {{-- The stage: page head + status board in one padded panel (layout/_surfaces.scss). --}}
+            <div class="page-stage">
+                {{-- The page standard: page head, then the status board (layout/_page.scss). --}}
+                <x-attendee.page-head hub class="landing-hero" title-id="landing-hero-title">
+                    @if ($featuredMeta && (($featuredMeta['avatars'] ?? []) !== [] || ($featuredMeta['roster'] ?? 0) > 0))
+                        <x-slot:status>
+                            <div class="hero-peer-proof">
+                                @if (($featuredMeta['avatars'] ?? []) !== [])
+                                    <div class="hero-avatar-stack" aria-hidden="true">
+                                        @foreach ($featuredMeta['avatars'] as $av)
+                                            <img src="{{ $av['photo'] }}" alt="" width="30" height="30" loading="eager" data-fallback="/media/icons/icon-192.png" onerror="this.onerror=null; this.src='/media/icons/icon-192.png';">
+                                        @endforeach
+                                    </div>
                                 @endif
-                            </p>
-                        </div>
-                    </x-slot:status>
-                @endif
-
-                One calm hub for <span class="page-head__mark">sessions, people</span> &amp; Contributor Day.
-
-                <x-slot:lead>
-                    Pick your WordCamp to build an offline corridor schedule, swap digital Camp Cards by QR, and see live hall delays before crossing rooms.
-                </x-slot:lead>
-
-                {{-- landing-hero__actions: landing-bar.js tucks the bottom bar while these are on screen. --}}
-                <x-slot:actions class="landing-hero__actions">
-                    @if ($featuredEvent)
-                        <a class="btn btn--primary" href="{{ route('event.home', $featuredEvent) }}" data-track="picker_cta" data-track-target="featured_event">
-                            <span>Open {{ $featuredEvent->display_name }}</span>
-                            <span aria-hidden="true">&rarr;</span>
-                        </a>
-                    @endif
-                    <a class="btn btn--outline" href="#find-your-camp" data-track="picker_cta" data-track-target="choose">
-                        <span>Choose your WordCamp &darr;</span>
-                    </a>
-                    <a class="btn btn--outline" href="{{ route('guide') }}" data-track="guide_open" data-track-surface="picker">
-                        <span>First-Timer Guide</span>
-                    </a>
-                </x-slot:actions>
-
-                <x-slot:meta>
-                    <li class="page-head__chip"><x-attendee.line-icon name="heart" /> Free</li>
-                    <li class="page-head__chip"><x-attendee.line-icon name="lock" /> No sign-up</li>
-                    <li class="page-head__chip"><x-attendee.line-icon name="wifi" /> Works offline</li>
-                </x-slot:meta>
-            </x-attendee.page-head>
-
-            <section class="status-board" aria-label="Featured WordCamp">
-                {{-- Midnight Hall board: the featured WordCamp's spotlight (hero-spotlight.js) --}}
-                <div class="landing-hero__visual dispatch-board">
-                    <script type="application/json" id="hero-spotlights-data">@json($heroSpotlights ?? [])</script>
-
-                    <div class="hero-companion-stage hero-stage hero-stage--featured" id="hero-companion-stage">
-                        <div class="hero-stage__header">
-                            <div class="hero-stage__brand" id="hero-stage-event-brand">
-                                <img src="{{ $firstSpotlight['event_logo'] ?? '/media/icons/icon-192.png' }}" id="hero-stage-event-logo" alt="" width="36" height="36" class="hero-stage__event-logo" data-fallback="/media/icons/icon-192.png" onerror="this.onerror=null; this.src='/media/icons/icon-192.png';">
-                                <div class="hero-stage__brand-text">
-                                    <div class="hero-stage__brand-eyebrow">
-                                        <span class="live-dot live-dot--green live-dot--pulse" id="hero-stage-live-dot" aria-hidden="true" @if($firstSpotlight['is_over'] ?? false) style="display:none" @endif></span>
-                                        <span id="hero-stage-event-eyebrow">{{ $firstSpotlight['eyebrow'] ?? 'Featured Next Camp' }}</span>
-                                    </div>
-                                    <span id="hero-stage-event-name" class="hero-stage__event-name" title="{{ $firstSpotlight['event_name'] ?? 'WordCamp Delhi 2026' }}">{{ $firstSpotlight['event_name'] ?? 'WordCamp Delhi 2026' }}</span>
-                                </div>
-                            </div>
-
-                            <div class="hero-stage__actions">
-                                <button type="button" class="hero-stage__shuffle-btn" id="hero-shuffle-btn" title="Shuffle community spotlight" aria-label="Shuffle community spotlight">
-                                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
-                                    </svg>
-                                    <span>Cycle</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        {{-- Live Highlight Ticket --}}
-                        <div class="hero-stage__card hero-stage__card--spotlight" id="hero-spotlight-card">
-                            <div class="hero-stage__card-header">
-                                <span class="track-pill" id="hero-spotlight-badge">{{ $firstSpotlight['badge'] ?? 'Speaker Spotlight' }}</span>
-                                <span class="hero-stage__card-tag">Offline Cached</span>
-                            </div>
-
-                            <div class="hero-stage__talk-title" id="hero-spotlight-title">{{ $firstSpotlight['title'] ?? 'WordCamp Delhi 2026' }}</div>
-
-                            <div class="hero-stage__speaker">
-                                <span class="speaker-avatar" id="hero-spotlight-avatar">
-                                    @if (!empty($firstSpotlight['icon']))
-                                        <x-attendee.line-icon :name="$firstSpotlight['icon']" />
+                                <p class="hero-peer-proof__text">
+                                    @if (($featuredMeta['roster'] ?? 0) > 0 && ($featuredMeta['speakers'] ?? 0) > 0)
+                                        <strong>{{ $featuredMeta['roster'] }} attendees &amp; {{ $featuredMeta['speakers'] }} speakers</strong> live in {{ $featuredEvent?->display_name }}
                                     @else
-                                        {{ !empty($firstSpotlight['title']) ? strtoupper(substr(trim($firstSpotlight['title']), 0, 2)) : '★' }}
+                                        <strong>{{ ($events ?? collect())->count() }} WordCamps</strong> synced offline
                                     @endif
-                                </span>
-                                <span class="star-badge" id="hero-spotlight-meta">{{ $firstSpotlight['meta'] ?? 'Schedules, speakers & QR Camp Card' }}</span>
+                                </p>
                             </div>
+                        </x-slot:status>
+                    @endif
 
-                            <div class="hero-stage__card-footer">
-                                <a href="{{ $firstSpotlight['url'] ?? '#find-your-camp' }}" class="hero-stage__view-btn" id="hero-spotlight-link">
-                                    <span id="hero-spotlight-action">{{ ($firstSpotlight['type'] ?? '') === 'album' ? 'See the photo album' : 'Explore this WordCamp' }}</span>
-                                    <span class="hero-stage__arrow" aria-hidden="true">&rarr;</span>
-                                </a>
-                            </div>
-                        </div>
+                    One calm hub for <span class="page-head__mark">sessions, people</span> &amp; Contributor Day.
 
-                        {{-- Digital Camp Card Stub & Capabilities Rail --}}
-                        <div class="dispatch-board__stub">
-                            <div class="hero-stage__card hero-stage__card--card-swap">
-                                <div class="swap-row">
-                                    <div class="qr-mini">
-                                        <x-attendee.line-icon name="qr-code" />
+                    <x-slot:lead>
+                        Pick your WordCamp to build an offline corridor schedule, swap digital Camp Cards by QR, and see live hall delays before crossing rooms.
+                    </x-slot:lead>
+
+                    {{-- landing-hero__actions: landing-bar.js tucks the bottom bar while these are on screen. --}}
+                    <x-slot:actions class="landing-hero__actions">
+                        @if ($featuredEvent)
+                            <a class="btn btn--primary" href="{{ route('event.home', $featuredEvent) }}" data-track="picker_cta" data-track-target="featured_event">
+                                <span>Open {{ $featuredEvent->display_name }}</span>
+                                <span aria-hidden="true">&rarr;</span>
+                            </a>
+                        @endif
+                        <a class="btn btn--outline" href="#find-your-camp" data-track="picker_cta" data-track-target="choose">
+                            <span>Choose your WordCamp &darr;</span>
+                        </a>
+                        <a class="btn btn--outline" href="{{ route('guide') }}" data-track="guide_open" data-track-surface="picker">
+                            <span>First-Timer Guide</span>
+                        </a>
+                    </x-slot:actions>
+
+                    <x-slot:meta>
+                        <li class="page-head__chip"><x-attendee.line-icon name="heart" /> Free</li>
+                        <li class="page-head__chip"><x-attendee.line-icon name="lock" /> No sign-up</li>
+                        <li class="page-head__chip"><x-attendee.line-icon name="wifi" /> Works offline</li>
+                    </x-slot:meta>
+                </x-attendee.page-head>
+
+                <section class="status-board" aria-label="Featured WordCamp">
+                    {{-- Midnight Hall board: the featured WordCamp's spotlight (hero-spotlight.js) --}}
+                    <div class="landing-hero__visual dispatch-board">
+                        <script type="application/json" id="hero-spotlights-data">@json($heroSpotlights ?? [])</script>
+
+                        <div class="hero-companion-stage hero-stage hero-stage--featured" id="hero-companion-stage">
+                            <div class="hero-stage__header">
+                                <div class="hero-stage__brand" id="hero-stage-event-brand">
+                                    <img src="{{ $firstSpotlight['event_logo'] ?? '/media/icons/icon-192.png' }}" id="hero-stage-event-logo" alt="" width="36" height="36" class="hero-stage__event-logo" data-fallback="/media/icons/icon-192.png" onerror="this.onerror=null; this.src='/media/icons/icon-192.png';">
+                                    <div class="hero-stage__brand-text">
+                                        <div class="hero-stage__brand-eyebrow">
+                                            <span class="live-dot live-dot--green live-dot--pulse" id="hero-stage-live-dot" aria-hidden="true" @if($firstSpotlight['is_over'] ?? false) style="display:none" @endif></span>
+                                            <span id="hero-stage-event-eyebrow">{{ $firstSpotlight['eyebrow'] ?? 'Featured Next Camp' }}</span>
+                                        </div>
+                                        <span id="hero-stage-event-name" class="hero-stage__event-name" title="{{ $firstSpotlight['event_name'] ?? 'WordCamp Delhi 2026' }}">{{ $firstSpotlight['event_name'] ?? 'WordCamp Delhi 2026' }}</span>
                                     </div>
-                                    <div class="swap-info">
-                                        <strong>Digital Camp Card (QR)</strong>
-                                        <span>
-                                            @if ($featuredMeta && (($featuredMeta['sessions'] ?? 0) > 0 || ($featuredMeta['sponsors'] ?? 0) > 0))
-                                                {{ $featuredMeta['sessions'] }} Sessions &middot; {{ $featuredMeta['sponsors'] }} Sponsors &middot; P2P Swap
-                                            @else
-                                                Swap LinkedIn, site &amp; contacts via camera
-                                            @endif
-                                        </span>
-                                    </div>
-                                    <span class="offline-tag">100% Free</span>
+                                </div>
+
+                                <div class="hero-stage__actions">
+                                    <button type="button" class="hero-stage__shuffle-btn" id="hero-shuffle-btn" title="Shuffle community spotlight" aria-label="Shuffle community spotlight">
+                                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+                                        </svg>
+                                        <span>Cycle</span>
+                                    </button>
                                 </div>
                             </div>
 
-                            <div class="hero-stage__chips" aria-label="Core Capabilities">
-                                <span class="stage-chip"><x-attendee.line-icon name="calendar" /> Schedule</span>
-                                <span class="stage-chip"><x-attendee.line-icon name="qr-code" /> Camp Card</span>
-                                <span class="stage-chip"><x-attendee.line-icon name="wrench" /> Contribute</span>
-                                <span class="stage-chip"><x-attendee.line-icon name="ticket" /> Quests</span>
+                            {{-- Live Highlight Ticket --}}
+                            <div class="hero-stage__card hero-stage__card--spotlight" id="hero-spotlight-card">
+                                <div class="hero-stage__card-header">
+                                    <span class="track-pill" id="hero-spotlight-badge">{{ $firstSpotlight['badge'] ?? 'Speaker Spotlight' }}</span>
+                                    <span class="hero-stage__card-tag">Offline Cached</span>
+                                </div>
+
+                                <div class="hero-stage__talk-title" id="hero-spotlight-title">{{ $firstSpotlight['title'] ?? 'WordCamp Delhi 2026' }}</div>
+
+                                <div class="hero-stage__speaker">
+                                    <span class="speaker-avatar" id="hero-spotlight-avatar">
+                                        @if (!empty($firstSpotlight['icon']))
+                                            <x-attendee.line-icon :name="$firstSpotlight['icon']" />
+                                        @else
+                                            {{ !empty($firstSpotlight['title']) ? strtoupper(substr(trim($firstSpotlight['title']), 0, 2)) : '★' }}
+                                        @endif
+                                    </span>
+                                    <span class="star-badge" id="hero-spotlight-meta">{{ $firstSpotlight['meta'] ?? 'Schedules, speakers & QR Camp Card' }}</span>
+                                </div>
+
+                                <div class="hero-stage__card-footer">
+                                    <a href="{{ $firstSpotlight['url'] ?? '#find-your-camp' }}" class="hero-stage__view-btn" id="hero-spotlight-link">
+                                        <span id="hero-spotlight-action">{{ ($firstSpotlight['type'] ?? '') === 'album' ? 'See the photo album' : 'Explore this WordCamp' }}</span>
+                                        <span class="hero-stage__arrow" aria-hidden="true">&rarr;</span>
+                                    </a>
+                                </div>
+                            </div>
+
+                            {{-- Digital Camp Card Stub & Capabilities Rail --}}
+                            <div class="dispatch-board__stub">
+                                <div class="hero-stage__card hero-stage__card--card-swap">
+                                    <div class="swap-row">
+                                        <div class="qr-mini">
+                                            <x-attendee.line-icon name="qr-code" />
+                                        </div>
+                                        <div class="swap-info">
+                                            <strong>Digital Camp Card (QR)</strong>
+                                            <span>
+                                                @if ($featuredMeta && (($featuredMeta['sessions'] ?? 0) > 0 || ($featuredMeta['sponsors'] ?? 0) > 0))
+                                                    {{ $featuredMeta['sessions'] }} Sessions &middot; {{ $featuredMeta['sponsors'] }} Sponsors &middot; P2P Swap
+                                                @else
+                                                    Swap LinkedIn, site &amp; contacts via camera
+                                                @endif
+                                            </span>
+                                        </div>
+                                        <span class="offline-tag">100% Free</span>
+                                    </div>
+                                </div>
+
+                                <div class="hero-stage__chips" aria-label="Core Capabilities">
+                                    <span class="stage-chip"><x-attendee.line-icon name="calendar" /> Schedule</span>
+                                    <span class="stage-chip"><x-attendee.line-icon name="qr-code" /> Camp Card</span>
+                                    <span class="stage-chip"><x-attendee.line-icon name="wrench" /> Contribute</span>
+                                    <span class="stage-chip"><x-attendee.line-icon name="ticket" /> Quests</span>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
-            </section>
+                </section>
+            </div>
 
             {{-- Directory Section --}}
             <section id="find-your-camp" aria-labelledby="find-your-camp-heading">
                 <div class="directory-bar">
                     <div class="section-head">
+                        <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="map" /></span>
                         <h2 id="find-your-camp-heading" class="section-head__title">Find your WordCamp</h2>
                         <span class="section-head__desc">Focused to your region automatically — switch country or view all anytime.</span>
                     </div>

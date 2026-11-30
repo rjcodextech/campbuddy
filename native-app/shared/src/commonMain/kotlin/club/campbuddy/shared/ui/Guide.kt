@@ -93,7 +93,7 @@ fun GuideScreen(slug: String, onBack: () -> Unit, onTab: (String) -> Unit = {}) 
                 }
                 Text("First-Timer Guide", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold))
             }
-            Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(Color.White).border(1.dp, brand.line, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).border(1.dp, brand.line, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
                 Image(painterResource(Res.drawable.app_icon), contentDescription = null, modifier = Modifier.size(26.dp))
             }
         }
@@ -205,9 +205,9 @@ private val PRACTICAL_ORDER = listOf("Venue", "Registration", "Wifi", "Contribut
 private fun GuideHero(tag: String?) {
     val brand = LocalBrand.current
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
             .background(Brush.verticalGradient(listOf(Color(0xFF1E293B), Color(0xFF0F172A))))
-            .border(1.dp, Color(0xFF334155), RoundedCornerShape(20.dp))
+            .border(1.dp, Color(0xFF334155), RoundedCornerShape(16.dp))
             .padding(horizontal = 20.dp, vertical = 22.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -333,7 +333,7 @@ private fun DayStep(step: GuideDay, whenText: String?, last: Boolean) {
             whenText?.let {
                 Text(
                     it, style = MaterialTheme.typography.labelMedium.copy(color = Color.White),
-                    modifier = Modifier.padding(bottom = 8.dp).background(brand.primaryText, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 3.dp),
+                    modifier = Modifier.padding(bottom = 8.dp).background(brand.primaryText, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 3.dp),
                 )
             }
             Text(step.what, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp))

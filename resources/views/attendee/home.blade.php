@@ -5,85 +5,88 @@
         @include('attendee.partials.announcement-banner')
         @include('attendee.partials.delay-banner')
 
-        {{-- The page standard, as on / : page head, then the status board (layout/_page.scss). --}}
-        <x-attendee.page-head hub title-id="event-masthead-title"
-            :trail="[['label' => 'All WordCamps', 'url' => route('home')], ['label' => $event->short_name ?: $event->display_name]]"
-            :logo="$event->logoUrl() ?? $event->faviconUrl() ?? '/media/icons/icon-192.png'"
-            :logo-on-dark="\App\Support\LogoTone::heroIsLight($event)">
-            <x-slot:status>
-                {{-- home.js: the countdown / "Live now" text, and --offline when cached --}}
-                <span class="tactile-hero__status-pill" id="tactile-hero-status-pill">
-                    <span class="tactile-hero__status-dot" aria-hidden="true"></span>
-                    <span id="tactile-hero-status-text">
-                        @if ($event->starts_on)
-                            {{ \App\Support\SocialKit::dates($event) }}
-                        @else
-                            Active Event
-                        @endif
+        {{-- The stage: page head + status board in one padded panel (layout/_surfaces.scss). --}}
+        <div class="page-stage">
+            {{-- The page standard, as on / : page head, then the status board (layout/_page.scss). --}}
+            <x-attendee.page-head hub title-id="event-masthead-title"
+                :trail="[['label' => 'All WordCamps', 'url' => route('home')], ['label' => $event->short_name ?: $event->display_name]]"
+                :logo="$event->logoUrl() ?? $event->faviconUrl() ?? '/media/icons/icon-192.png'"
+                :logo-on-dark="\App\Support\LogoTone::heroIsLight($event)">
+                <x-slot:status>
+                    {{-- home.js: the countdown / "Live now" text, and --offline when cached --}}
+                    <span class="tactile-hero__status-pill" id="tactile-hero-status-pill">
+                        <span class="tactile-hero__status-dot" aria-hidden="true"></span>
+                        <span id="tactile-hero-status-text">
+                            @if ($event->starts_on)
+                                {{ \App\Support\SocialKit::dates($event) }}
+                            @else
+                                Active Event
+                            @endif
+                        </span>
                     </span>
-                </span>
-                <span class="u-visually-hidden" id="event-status" aria-hidden="true"></span>
-            </x-slot:status>
+                    <span class="u-visually-hidden" id="event-status" aria-hidden="true"></span>
+                </x-slot:status>
 
-            {{ $event->display_name }}
+                {{ $event->display_name }}
 
-            <x-slot:lead>
-                {{ $event->info['venue'] ?? 'Browse sessions across tracks, plan your My Day schedule, and exchange offline QR Camp Cards.' }}
-            </x-slot:lead>
+                <x-slot:lead>
+                    {{ $event->info['venue'] ?? 'Browse sessions across tracks, plan your My Day schedule, and exchange offline QR Camp Cards.' }}
+                </x-slot:lead>
 
-            <x-slot:actions>
-                <a class="btn btn--primary" href="{{ route('event.my-day', $event) }}" data-track="home_link_click" data-track-target="masthead_schedule">
-                    <span>Full schedule</span>
-                    <span aria-hidden="true">&rarr;</span>
-                </a>
-                <a class="btn btn--outline" href="{{ route('event.camp-card', $event) }}" data-track="home_link_click" data-track-target="masthead_camp_card">
-                    <span>Camp Card QR</span>
-                </a>
-                <a class="btn btn--outline" href="{{ route('event.guide', $event) }}" data-track="guide_open" data-track-surface="event_masthead">
-                    <span>Guide</span>
-                </a>
-            </x-slot:actions>
-        </x-attendee.page-head>
+                <x-slot:actions>
+                    <a class="btn btn--primary" href="{{ route('event.my-day', $event) }}" data-track="home_link_click" data-track-target="masthead_schedule">
+                        <span>Full schedule</span>
+                        <span aria-hidden="true">&rarr;</span>
+                    </a>
+                    <a class="btn btn--outline" href="{{ route('event.camp-card', $event) }}" data-track="home_link_click" data-track-target="masthead_camp_card">
+                        <span>Camp Card QR</span>
+                    </a>
+                    <a class="btn btn--outline" href="{{ route('event.guide', $event) }}" data-track="guide_open" data-track-surface="event_masthead">
+                        <span>Guide</span>
+                    </a>
+                </x-slot:actions>
+            </x-attendee.page-head>
 
-        {{-- Midnight Hall status board: venue clock, next session, saved count (home.js) --}}
-        @php($heroArt = \App\Support\SiteTheme::hero($event))
-        <section @class(['tactile-hero', 'tactile-hero--broadsheet', 'status-board', 'home-hero', 'home-hero--art' => $heroArt, 'home-hero--'.($heroArt['kind'] ?? '') => $heroArt, 'home-hero--mask' => ! empty($heroArt['alpha'])])
-                 @if ($heroArt) style="--hero-art: url('{{ $heroArt['url'] }}')" @endif aria-label="Live Event Dashboard">
-            <div class="tactile-hero__top">
-                <div class="tactile-hero__clock-group">
-                    <span class="tactile-hero__eyebrow">LIVE VENUE CLOCK</span>
-                    <span class="tactile-hero__time" id="tactile-hero-time">{{ now()->format('H:i') }}</span>
-                    @if ($event->starts_on)
-                        <span class="tactile-hero__dates" id="tactile-hero-dates">{{ \App\Support\SocialKit::dates($event) }}</span>
-                    @endif
-                </div>
-            </div>
-
-            {{-- Column 2: Next session / Active talk countdown dispatch ticket --}}
-            <div class="tactile-hero__next" id="tactile-hero-next">
-                <div class="tactile-hero__next-info">
-                    <span class="tactile-hero__next-meta" id="tactile-next-meta">SCHEDULE OVERVIEW</span>
-                    <p class="tactile-hero__next-title" id="tactile-next-title">{{ count($sessions ?? []) }} sessions scheduled across all tracks</p>
-                    <span class="tactile-hero__next-track" id="tactile-next-track">Main Stage &amp; Track Rooms</span>
+            {{-- Midnight Hall status board: venue clock, next session, saved count (home.js) --}}
+            @php($heroArt = \App\Support\SiteTheme::hero($event))
+            <section @class(['tactile-hero', 'tactile-hero--broadsheet', 'status-board', 'home-hero', 'home-hero--art' => $heroArt, 'home-hero--'.($heroArt['kind'] ?? '') => $heroArt, 'home-hero--mask' => ! empty($heroArt['alpha'])])
+                     @if ($heroArt) style="--hero-art: url('{{ $heroArt['url'] }}')" @endif aria-label="Live Event Dashboard">
+                <div class="tactile-hero__top">
+                    <div class="tactile-hero__clock-group">
+                        <span class="tactile-hero__eyebrow">LIVE VENUE CLOCK</span>
+                        <span class="tactile-hero__time" id="tactile-hero-time">{{ now()->format('H:i') }}</span>
+                        @if ($event->starts_on)
+                            <span class="tactile-hero__dates" id="tactile-hero-dates">{{ \App\Support\SocialKit::dates($event) }}</span>
+                        @endif
+                    </div>
                 </div>
 
-                <a href="{{ route('event.my-day', $event) }}" class="tactile-hero__view-btn" id="tactile-hero-view-btn" data-track="home_link_click" data-track-target="hero_view">
-                    VIEW
-                </a>
-            </div>
+                {{-- Column 2: Next session / Active talk countdown dispatch ticket --}}
+                <div class="tactile-hero__next" id="tactile-hero-next">
+                    <div class="tactile-hero__next-info">
+                        <span class="tactile-hero__next-meta" id="tactile-next-meta">SCHEDULE OVERVIEW</span>
+                        <p class="tactile-hero__next-title" id="tactile-next-title">{{ count($sessions ?? []) }} sessions scheduled across all tracks</p>
+                        <span class="tactile-hero__next-track" id="tactile-next-track">Main Stage &amp; Track Rooms</span>
+                    </div>
 
-            {{-- Column 3: Offline Pass & Quick Hub Stub --}}
-            <div class="tactile-hero__stub">
-                <div class="tactile-hero__stub-row">
-                    <strong><span id="hub-saved-count">0</span> saved sessions</strong>
-                    <span>{{ count($sessions ?? []) }} total talks &middot; Offline Cached</span>
+                    <a href="{{ route('event.my-day', $event) }}" class="tactile-hero__view-btn" id="tactile-hero-view-btn" data-track="home_link_click" data-track-target="hero_view">
+                        VIEW
+                    </a>
                 </div>
-                <div class="tactile-hero__stub-links">
-                    <a href="{{ route('event.my-day', $event) }}#mine" class="tactile-hero__stub-link" data-track="home_link_click" data-track-target="stub_my_day">My schedule &rarr;</a>
-                    <a href="{{ route('event.explore', $event) }}#people" class="tactile-hero__stub-link" data-track="home_link_click" data-track-target="stub_people">People &rarr;</a>
+
+                {{-- Column 3: Offline Pass & Quick Hub Stub --}}
+                <div class="tactile-hero__stub">
+                    <div class="tactile-hero__stub-row">
+                        <strong><span id="hub-saved-count">0</span> saved sessions</strong>
+                        <span>{{ count($sessions ?? []) }} total talks &middot; Offline Cached</span>
+                    </div>
+                    <div class="tactile-hero__stub-links">
+                        <a href="{{ route('event.my-day', $event) }}#mine" class="tactile-hero__stub-link" data-track="home_link_click" data-track-target="stub_my_day">My schedule &rarr;</a>
+                        <a href="{{ route('event.explore', $event) }}#people" class="tactile-hero__stub-link" data-track="home_link_click" data-track-target="stub_people">People &rarr;</a>
+                    </div>
                 </div>
-            </div>
-        </section>
+            </section>
+        </div>
 
         {{-- Starting soon banner --}}
         <div id="starting-soon-banner" hidden></div>
@@ -94,6 +97,7 @@
         {{-- Section 1: People & Matches Horizontal Strip --}}
         <section class="people-strip event-section" aria-labelledby="people-strip-heading">
             <div class="section-head">
+                <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="users" /></span>
                 <h2 id="people-strip-heading" class="section-head__title">My People &amp; Matches</h2>
                 <a href="{{ route('event.explore', $event) }}#people" class="section-head__link" data-track="home_link_click" data-track-target="all_peers">All peers &rarr;</a>
             </div>
@@ -116,6 +120,7 @@
         {{-- Section 2: Quick Actions Grid --}}
         <section class="action-grid event-section" aria-labelledby="action-grid-heading">
             <div class="section-head">
+                <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="zap" /></span>
                 <h2 id="action-grid-heading" class="section-head__title">Quick Actions</h2>
                 <span class="section-head__desc">Fast access across every hall and tool at {{ $event->short_name ?: $event->display_name }}.</span>
             </div>
@@ -220,6 +225,7 @@
         {{-- Quest & Plan Progress Card --}}
         <section aria-labelledby="progress-heading" class="home-section home-progress-card">
             <div class="section-head">
+                <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="target" /></span>
                 <h2 id="progress-heading" class="section-head__title">Your progress</h2>
                 <span class="section-head__desc" id="progress-summary"></span>
             </div>

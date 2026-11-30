@@ -6,6 +6,7 @@
 @if ($part === 'steps')
     <section class="landing-usp hide-in-pwa" aria-labelledby="usp-heading">
         <div class="section-head">
+            <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="compass" /></span>
             <h2 id="usp-heading" class="section-head__title">How CampBuddy helps you at WordCamp</h2>
             <span class="section-head__desc">Nine focused tools built for WordCamp day &mdash; free, zero login, offline-ready.</span>
         </div>
@@ -347,6 +348,7 @@
     {{-- Section: Quick Questions FAQ --}}
     <section class="about-faq" aria-labelledby="about-faq-heading">
         <div class="section-head">
+            <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="help-circle" /></span>
             <h2 id="about-faq-heading" class="section-head__title">Quick questions</h2>
             <span class="section-head__desc">Privacy, offline mode, and schedule syncing basics.</span>
         </div>

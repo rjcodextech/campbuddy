@@ -15,6 +15,7 @@
 @if ($memoryLinks !== [])
     <section class="memories home-section" aria-labelledby="memories-heading">
         <div class="section-head">
+            <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="camera" /></span>
             <h2 id="memories-heading" class="section-head__title">Memories</h2>
         </div>
         <div class="memories__list">

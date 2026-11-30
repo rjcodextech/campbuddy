@@ -217,25 +217,20 @@ fun PickerScreen(
 
             item {
                 val leadEvent = (state as? LoadState.Ready)?.value?.firstOrNull()
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    // Departure Broadsheet Masthead (syncs 1:1 with web /)
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .background(brand.surface)
-                            .border(1.dp, brand.line, RoundedCornerShape(4.dp))
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Text(
-                            "FREE · ZERO SIGN-UP · WORKS OFFLINE",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                color = brand.muted,
-                                letterSpacing = 1.2.sp,
-                                fontWeight = FontWeight.Bold,
-                            ),
-                        )
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(brand.line))
+                // The stage, as on the website's / (layout/_surfaces.scss .page-stage): one padded panel holding
+                // the page head (title, lead, fact chips) and, docked under it, the Midnight Hall board.
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .shadow(2.dp, Radii.sheet, clip = false)
+                        .clip(Radii.sheet)
+                        .background(Color.White)
+                        .brandGlow(brand.primary, brand.accent)
+                        .border(1.dp, brand.line, Radii.sheet)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
                             words("picker.title"),
                             style = MaterialTheme.typography.headlineSmall.copy(
@@ -253,6 +248,19 @@ fun PickerScreen(
                                 lineHeight = 20.sp,
                             ),
                         )
+                        // Facts as chips under the lead (DESIGN.md: never a kicker above the title).
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("heart" to "Free", "lock" to "No sign-up", "wifi" to "Works offline").forEach { (icon, label) ->
+                                Row(
+                                    Modifier.background(brand.background, Radii.chip).border(1.dp, brand.line, Radii.chip).padding(horizontal = 10.dp, vertical = 4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    LineIcon(icon, brand.primaryText, size = 14.dp)
+                                    Text(label, style = MaterialTheme.typography.labelMedium.copy(color = brand.ink, fontSize = 12.sp))
+                                }
+                            }
+                        }
                     }
 
                     // Midnight Hall Live Dispatch Card (syncs 1:1 with web dispatch-board)
@@ -341,10 +349,7 @@ fun PickerScreen(
             item { DesktopSyncCard() }
 
             item {
-                Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(words("picker.choose"), style = MaterialTheme.typography.headlineSmall)
-                    Text(words("picker.subtitle"), style = MaterialTheme.typography.bodyLarge.copy(color = brand.muted))
-                }
+                SignHead(title = words("picker.choose"), icon = "map", modifier = Modifier.padding(top = 12.dp), desc = words("picker.subtitle"))
             }
 
             when (val s = state) {
@@ -421,7 +426,7 @@ private fun EventRow(event: EventCard, openLabel: String, featured: Boolean = fa
             .clickable(role = Role.Button, onClick = onClick),
     ) {
         Row(Modifier.padding(18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(58.dp).background(Color.White, RoundedCornerShape(14.dp)).border(1.dp, brand.line, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(58.dp).background(Color.White, RoundedCornerShape(12.dp)).border(1.dp, brand.line, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
                 RemoteImage(event.mark ?: event.logo, Modifier.size(48.dp).clip(CircleShape)) {
                     Image(painterResource(Res.drawable.app_icon), contentDescription = null, modifier = Modifier.size(42.dp))
                 }
@@ -453,7 +458,8 @@ private fun EventRow(event: EventCard, openLabel: String, featured: Boolean = fa
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(divider))
+        // The ticket's tear line (the website's .event-card__footer perforation).
+        Box(Modifier.fillMaxWidth().height(1.dp).ticketPerforation(atY = 0.5.dp, line = divider, ground = brand.background))
         if (featured && onFirstTimer != null && !done) {
             Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
@@ -617,7 +623,7 @@ private fun DesktopSyncCard() {
             ) {
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(
-                        Modifier.size(38.dp).background(brand.peach, RoundedCornerShape(10.dp)),
+                        Modifier.size(38.dp).background(brand.peach, RoundedCornerShape(12.dp)),
                         contentAlignment = Alignment.Center,
                     ) {
                         LineIcon("qr-code", brand.primary, size = 18.dp)
@@ -662,9 +668,9 @@ private fun DesktopSyncCard() {
                         Modifier
                             .weight(1f)
                             .height(48.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .background(Color.White)
-                            .border(1.dp, brand.line, RoundedCornerShape(10.dp))
+                            .border(1.dp, brand.line, RoundedCornerShape(12.dp))
                             .padding(horizontal = 12.dp),
                         contentAlignment = Alignment.CenterStart,
                     ) {

@@ -200,7 +200,7 @@ private fun encodeUrl(text: String): String = buildString {
 fun PlanSummary(done: Int, total: Int, onCalendar: () -> Unit = {}) {
     val brand = LocalBrand.current
     val pct = if (total == 0) 0 else done * 100 / total
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(16.dp)
     Column(
         Modifier.fillMaxWidth().clip(shape).background(Color(0xFF0F172A), shape).border(1.dp, Color(0xFF334155), shape).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),

@@ -1,0 +1,226 @@
+@use '../abstracts/variables' as v;
+@use '../abstracts/mixins' as m;
+
+// ==========================================================================
+// SURFACES — Platform Signs (DESIGN.md → Shapes, Components)
+//
+// Four corner tiers, nothing else on an attendee page:
+//   panel 24px  a full-width box of its own (the stage, banners, reading card)
+//   card  16px  a box in a grid or list (event card, tile, bento, quest)
+//   row   12px  a box inside a card, an accordion row, a marker tile
+//   chip   4px  (or a full pill) labels and facts
+// The printed Camp Card keeps its own corners (DESIGN.md exception).
+//
+// Loaded after the components and layout/_page.scss, so these win.
+// ==========================================================================
+
+$perf-color: color-mix(in srgb, var(--line), var(--ink) 18%);
+
+// A ticket perforation along the top edge: a dashed hairline with a
+// half-circle bitten out of each side. The card clips the outer halves
+// (overflow: hidden), so they read as notches.
+@mixin perforation-top {
+    position: relative;
+    border-top: 1.5px dashed $perf-color;
+
+    &::before,
+    &::after {
+        content: '';
+        position: absolute;
+        top: -8px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        pointer-events: none;
+    }
+
+    &::before {
+        left: -8px;
+    }
+
+    &::after {
+        right: -8px;
+    }
+}
+
+// --- The stage (the two home pages) ------------------------------------------
+// The page head and the status board in one padded panel, so nothing runs
+// edge to edge. The page head inside drops its own rules: the panel frames it.
+.page-stage {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: v.$space-5;
+    margin: 0 0 var(--page-head-gap);
+    padding: v.$space-5 v.$space-4 v.$space-4;
+    border-radius: v.$radius-sheet;
+    background-color: var(--surface-card);
+    border: 1px solid var(--line);
+    box-shadow: v.$shadow-sm;
+
+    @media (min-width: v.$bp-tablet) {
+        gap: v.$space-6;
+        padding: v.$space-8 v.$space-8 v.$space-6;
+    }
+
+    @media (min-width: v.$bp-desktop) {
+        padding: v.$space-10 v.$space-10 v.$space-8;
+    }
+
+    > .page-head {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+    }
+
+    // Boards inside the stage are cards, one tier down.
+    .hero-companion-stage,
+    > .tactile-hero {
+        border-radius: v.$radius-card;
+    }
+}
+
+// Nothing above the first section but the stage.
+:is(.landing-main, .tactile-home-main) > .page-stage + :is(section, .home-section):not([hidden]) {
+    margin-top: 0;
+}
+
+// --- Panels: 24px -----------------------------------------------------------------
+.legal-card,
+.about-wps-banner,
+.onboarding-card,
+.data-request-box,
+.start-here,
+.desktop-sync-card,
+.people-strip__box,
+.schedule-health,
+.profile-claim-banner,
+.guide-why-card,
+.memories__empty {
+    border-radius: v.$radius-sheet;
+}
+
+// --- Cards: 16px ------------------------------------------------------------------
+.event-card-wrap,
+.event-card-wrap--completed {
+    border-radius: v.$radius-card;
+}
+
+// --- Rows: 12px -------------------------------------------------------------------
+.guide-step__tip,
+.hero-stage__card--card-swap,
+.cc-print-note {
+    border-radius: v.$radius-row;
+}
+
+// --- Tickets ------------------------------------------------------------------------
+// Cards that lead somewhere tear off at their action line.
+.event-card__footer {
+    @include perforation-top;
+    background: var(--surface-card);
+}
+
+.about-bento-card {
+    --card-pad: clamp(#{v.$space-4}, 3vw, #{v.$space-6});
+    overflow: hidden;
+    padding: var(--card-pad);
+}
+
+.about-bento-card__chips {
+    @include perforation-top;
+    margin: auto calc(var(--card-pad) * -1) calc(var(--card-pad) * -1);
+    padding: v.$space-3 var(--card-pad) var(--card-pad);
+    border-top-color: $perf-color;
+}
+
+// Quick actions: a ticket stub. The icon fills a tinted stub on the left,
+// torn from the label by a vertical perforation.
+.action-tile {
+    display: grid;
+    grid-template-columns: 60px minmax(0, 1fr);
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+
+    &__icon-box {
+        position: relative;
+        width: auto;
+        height: auto;
+        min-height: 68px;
+        border: 0;
+        border-right: 1.5px dashed $perf-color;
+        border-radius: 0;
+
+        &::before,
+        &::after {
+            content: '';
+            position: absolute;
+            right: -8px;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--paper);
+            border: 1px solid var(--line);
+            pointer-events: none;
+        }
+
+        &::before {
+            top: -8px;
+        }
+
+        &::after {
+            bottom: -8px;
+        }
+
+        svg {
+            width: 22px;
+            height: 22px;
+        }
+    }
+
+    &__body {
+        align-self: center;
+        padding: v.$space-3 v.$space-4;
+    }
+
+    // Phones (two tiles a row): the stub sits on top and tears off along a
+    // horizontal perforation, so the label keeps the tile's full width.
+    @media (max-width: 559px) {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: 48px auto;
+        padding: 0;
+
+        .action-tile__icon-box {
+            width: auto;
+            height: auto;
+            min-height: 0;
+            border-right: 0;
+            border-bottom: 1.5px dashed $perf-color;
+
+            &::before,
+            &::after {
+                top: auto;
+                bottom: -8px;
+                right: auto;
+            }
+
+            &::before {
+                left: -8px;
+            }
+
+            &::after {
+                right: -8px;
+            }
+        }
+
+        .action-tile__body {
+            align-self: start;
+            padding: v.$space-3;
+        }
+    }
+}

@@ -17,6 +17,7 @@
 
         <section id="things-to-do-section" class="event-section" aria-labelledby="things-to-do-heading" hidden>
             <div class="section-head">
+                <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="check-square" /></span>
                 <h2 id="things-to-do-heading" class="section-head__title">Things to do</h2>
             </div>
             <div id="things-to-do-list"></div>
@@ -24,6 +25,7 @@
 
         <section id="checklist-section" class="event-section" aria-labelledby="checklist-heading" hidden>
             <div class="section-head">
+                <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="clipboard" /></span>
                 <h2 id="checklist-heading" class="section-head__title">Checklist</h2>
             </div>
             <div id="quest-list" class="checklist"></div>
