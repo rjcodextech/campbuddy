@@ -47,5 +47,9 @@
 @use 'components/brand-page';
 @use 'components/tactile-dashboard';
 
+// The page standard (page head, section scale and rhythm) after the components,
+// so its values win over theirs.
+@use 'layout/page';
+
 // Last, so its wide-screen overrides win over the base component rules.
 @use 'layout/wide-screens';

@@ -63,11 +63,6 @@ body.app-shell {
         padding: v.$space-6 v.$space-6 v.$space-10;
     }
 
-    .app-frame--with-nav & {
-        padding-bottom: calc(var(--bottom-nav-space) + 84px);
-
-        @media (min-width: v.$bp-desktop) {
-            padding-bottom: v.$space-12;
-        }
-    }
+    // The footer follows the content now; the frame's own padding keeps it
+    // clear of the fixed tab bar and help bar.
 }

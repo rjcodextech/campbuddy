@@ -26,25 +26,24 @@
     <div class="app-frame">
         @include('attendee.partials.public-header')
 
-        <main id="main-content" tabindex="-1">
+        <main id="main-content" class="memories-main" tabindex="-1">
             {{-- The WordCamp site's own artwork, faint behind the name (SiteTheme::hero, components/_hero.scss). --}}
-            @php($heroArt = \App\Support\SiteTheme::hero($event))
-            <section @class(['tactile-hero', 'home-hero', 'home-hero--art' => $heroArt, 'home-hero--'.($heroArt['kind'] ?? '') => $heroArt, 'home-hero--mask' => ! empty($heroArt['alpha'])])
-                     @if ($heroArt) style="--hero-art: url('{{ $heroArt['url'] }}')" @endif aria-label="Event">
-                <div class="tactile-hero__top">
-                    <div class="tactile-hero__clock-group">
-                        <span class="tactile-hero__eyebrow">MEMORIES ARCHIVE</span>
-                        <h1 class="tactile-hero__title">{{ $event->display_name }}</h1>
-                        @if ($event->starts_on)
-                            <span class="tactile-hero__dates">{{ \App\Support\SocialKit::dates($event) }}</span>
-                        @endif
-                    </div>
+            <x-attendee.page-head :art="\App\Support\SiteTheme::hero($event)"
+                :trail="$live
+                    ? [['label' => $event->short_name ?: $event->display_name, 'url' => route('event.home', $event)], ['label' => 'Memories']]
+                    : [['label' => 'All WordCamps', 'url' => route('home')], ['label' => 'Memories']]"
+                :logo="$event->logoUrl() ?? $event->faviconUrl() ?? '/media/icons/icon-192.png'"
+                :logo-on-dark="\App\Support\LogoTone::heroIsLight($event)">
+                {{ $event->display_name }}
 
-                    <div class="tactile-hero__logo-badge" title="{{ $event->display_name }}">
-                        <img @class(['home-hero__logo', 'home-hero__logo--on-dark' => \App\Support\LogoTone::heroIsLight($event)]) src="{{ $event->logoUrl() ?? $event->faviconUrl() ?? '/media/icons/icon-192.png' }}" alt="" width="40" height="40" data-fallback="/media/icons/icon-192.png" onerror="this.onerror=null; this.src='/media/icons/icon-192.png';">
-                    </div>
-                </div>
-            </section>
+                <x-slot:lead>Photos and recorded talks from {{ $event->display_name }}.</x-slot:lead>
+
+                @if ($event->starts_on)
+                    <x-slot:meta>
+                        <li class="page-head__chip"><x-attendee.line-icon name="calendar" /> {{ \App\Support\SocialKit::dates($event) }}</li>
+                    </x-slot:meta>
+                @endif
+            </x-attendee.page-head>
 
             @if ($links === [])
                 <div class="card memories__empty">
@@ -63,6 +62,8 @@
                 @endif
             </p>
         </main>
+
+        @include('attendee.partials.footer')
     </div>
 
     {{-- Its links' clicks for GA (the page loads no app script): memories_open and home_link_click, with their target. --}}

@@ -14,175 +14,9 @@
     padding-bottom: v.$space-8;
 }
 
-// ---------------------------------------------------------------------------
-// Departure Broadsheet Masthead (welcome.blade.php)
-// Full-width typographic header anchored on Stone Paper + hairline rules,
-// flowing directly into the full-bleed Midnight Hall dispatch strip.
-// ---------------------------------------------------------------------------
-.broadsheet-masthead,
-.landing-hero {
-    position: relative;
-    isolation: isolate;
-    display: flex;
-    flex-direction: column;
-    gap: v.$space-5;
-    margin: 0 0 v.$space-6;
-    padding: v.$space-3 0 v.$space-5;
-    border-top: 2px solid var(--ink);
-    border-bottom: 1px solid var(--line);
-    background: transparent;
-
-    @media (min-width: v.$bp-tablet) {
-        gap: v.$space-6;
-        margin-bottom: v.$space-8;
-        padding: v.$space-4 0 v.$space-6;
-    }
-}
-
-.broadsheet-masthead--event {
-    margin-bottom: v.$space-5;
-
-    .landing-hero__title {
-        max-width: 24ch;
-        font-size: clamp(1.85rem, 4vw, 2.85rem);
-    }
-
-    .landing-hero__actions {
-        margin-bottom: 0;
-    }
-}
-
-.broadsheet-masthead__index {
-    display: flex;
-    flex-direction: column;
-    gap: v.$space-2;
-    padding-bottom: v.$space-3;
-    border-bottom: 1px solid var(--line);
-
-    @media (min-width: v.$bp-tablet) {
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
-        gap: v.$space-4;
-    }
-}
-
-.broadsheet-masthead__specs {
-    font-family: v.$font-mono;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--subtle);
-}
-
-.broadsheet-masthead__grid {
-    display: flex;
-    flex-direction: column;
-    gap: v.$space-4;
-
-    @media (min-width: v.$bp-desktop) {
-        display: grid;
-        grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
-        gap: v.$space-8;
-        align-items: end;
-    }
-}
-
-.landing-hero__text {
-    flex: 1;
-    min-width: 0;
-}
-
-.landing-hero__title {
-    font-family: v.$font-display;
-    font-size: clamp(2.15rem, 5.2vw, 3.85rem);
-    font-weight: v.$font-weight-black;
-    line-height: 1.04;
-    letter-spacing: -0.03em;
-    color: var(--ink);
-    margin: 0;
-    max-width: 18ch;
-}
-
-.broadsheet-masthead__aside {
-    display: flex;
-    flex-direction: column;
-    gap: v.$space-4;
-
-    @media (min-width: v.$bp-desktop) {
-        padding-left: v.$space-6;
-        border-left: 1px solid var(--line);
-    }
-}
-
-.landing-hero__lead {
-    margin: 0;
-    font-size: clamp(0.95rem, 1.5vw, 1.05rem);
-    line-height: 1.58;
-    color: var(--muted);
-    max-width: 44ch;
-}
-
-.landing-hero__actions {
-    display: flex;
-    flex-direction: column;
-    gap: v.$space-2;
-
-    @media (min-width: 440px) {
-        flex-direction: row;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: v.$space-3;
-    }
-
-    .btn {
-        text-align: center;
-    }
-
-    .btn--hero-cta {
-        padding: 12px 22px;
-        font-size: 0.94rem;
-        font-weight: v.$font-weight-bold;
-        letter-spacing: v.$letter-spacing-tight;
-
-        @include m.hover {
-            transform: translateY(-1.5px);
-        }
-    }
-
-    .btn--hero-guide {
-        padding: 11px 18px;
-        font-size: 0.9rem;
-        font-weight: v.$font-weight-bold;
-        border-color: var(--line);
-        background: var(--paper);
-
-        @include m.hover {
-            border-color: var(--ink);
-            background: #ffffff;
-            transform: translateY(-1px);
-        }
-    }
-}
-
 // The event list itself now renders via .card-grid + <x-attendee.event-card>
 // (components/_event-card.scss) rather than a bespoke list/card pair.
-#find-your-camp {
-    margin-bottom: v.$space-8;
-
-    @media (min-width: v.$bp-tablet) {
-        margin-bottom: v.$space-12;
-    }
-}
-
-#onboarding-welcome {
-    margin-bottom: v.$space-8;
-
-    @media (min-width: v.$bp-tablet) {
-        margin-bottom: v.$space-12;
-    }
-}
+// #find-your-camp, #onboarding-welcome: spaced by the page rhythm (layout/_page.scss).
 
 // Country filter above the event list and "Load more" below it
 // (attendee/picker-filter.js). Both stay hidden without the script.
@@ -374,24 +208,7 @@
 }
 
 
-// --- Departure Broadsheet Highlight & Midnight Hall Dispatch Strip ----------
-.landing-hero__highlight {
-    position: relative;
-    display: inline-block;
-    padding: 0 4px;
-    color: var(--brand-text);
-
-    &::before {
-        content: '';
-        position: absolute;
-        inset: auto 0 3px 0;
-        height: 8px;
-        background: var(--peach);
-        border-radius: v.$radius-chip;
-        z-index: -1;
-    }
-}
-
+// --- Midnight Hall featured-WordCamp board (the picker's status board) ------
 .landing-hero__visual {
     position: relative;
     width: 100%;
@@ -411,17 +228,6 @@
     box-shadow: v.$shadow-md;
     position: relative;
     overflow: hidden;
-
-    // Top 3px architectural transit bar (Vermilion / Ochre / Cobalt)
-    &::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 3px;
-        background: linear-gradient(90deg, var(--brand-primary) 0%, var(--gold) 55%, var(--teal) 100%);
-    }
 
     @media (min-width: v.$bp-tablet) {
         padding: v.$space-5;
@@ -1358,9 +1164,41 @@
         }
     }
 
+    // On a WordCamp's pages: the "Event staff" sign-in line, as quiet as the legal line.
+    &__staff {
+        margin: 0;
+        font-size: 0.82rem;
+        line-height: 1.5;
+        color: var(--subtle);
+        text-align: center;
+
+        a {
+            position: relative;
+            color: var(--muted);
+            font-weight: 500;
+            text-decoration: none;
+
+            &::after {
+                content: '';
+                position: absolute;
+                inset: -10px -4px;
+            }
+
+            &:hover,
+            &:focus-visible {
+                color: var(--brand-text);
+                text-decoration: underline;
+            }
+        }
+    }
+
     @media (min-width: v.$bp-tablet) {
         &__inner {
             padding: v.$space-8 v.$space-6 v.$space-6;
+        }
+
+        &__staff {
+            text-align: left;
         }
 
         &__top {

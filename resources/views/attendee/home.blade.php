@@ -5,19 +5,14 @@
         @include('attendee.partials.announcement-banner')
         @include('attendee.partials.delay-banner')
 
-        {{-- Band 1: Standardized Departure Broadsheet Masthead (mirrors /) --}}
-        <section class="broadsheet-masthead broadsheet-masthead--event" aria-labelledby="event-masthead-title">
-            <div class="broadsheet-masthead__index">
-                <span class="broadsheet-masthead__specs">
-                    {{ strtoupper($event->short_name ?: 'WORDCAMP') }} &middot;
-                    @if ($event->starts_on)
-                        {{ \App\Support\SocialKit::dates($event) }}
-                    @else
-                        OFFLINE COMPANION
-                    @endif
-                </span>
-
-                <div class="tactile-hero__status-pill" id="tactile-hero-status-pill">
+        {{-- The page standard, as on / : page head, then the status board (layout/_page.scss). --}}
+        <x-attendee.page-head hub title-id="event-masthead-title"
+            :trail="[['label' => 'All WordCamps', 'url' => route('home')], ['label' => $event->short_name ?: $event->display_name]]"
+            :logo="$event->logoUrl() ?? $event->faviconUrl() ?? '/media/icons/icon-192.png'"
+            :logo-on-dark="\App\Support\LogoTone::heroIsLight($event)">
+            <x-slot:status>
+                {{-- home.js: the countdown / "Live now" text, and --offline when cached --}}
+                <span class="tactile-hero__status-pill" id="tactile-hero-status-pill">
                     <span class="tactile-hero__status-dot" aria-hidden="true"></span>
                     <span id="tactile-hero-status-text">
                         @if ($event->starts_on)
@@ -26,45 +21,33 @@
                             Active Event
                         @endif
                     </span>
-                </div>
-                <p class="u-visually-hidden" id="event-status" aria-hidden="true"></p>
-            </div>
+                </span>
+                <span class="u-visually-hidden" id="event-status" aria-hidden="true"></span>
+            </x-slot:status>
 
-            <div class="broadsheet-masthead__grid">
-                <div class="event-masthead__title-row">
-                    <div class="tactile-hero__logo-badge" title="{{ $event->display_name }}">
-                        <img class="home-hero__logo" src="{{ $event->logoUrl() ?? $event->faviconUrl() ?? '/media/icons/icon-192.png' }}"
-                             alt="{{ $event->display_name }}" width="44" height="44"
-                             loading="eager" fetchpriority="high" decoding="async"
-                             data-fallback="/media/icons/icon-192.png"
-                             onerror="this.onerror=null; this.src='/media/icons/icon-192.png';">
-                    </div>
-                    <h1 id="event-masthead-title" class="landing-hero__title event-masthead__title">{{ $event->display_name }}</h1>
-                </div>
+            {{ $event->display_name }}
 
-                <div class="broadsheet-masthead__aside">
-                    <p class="landing-hero__lead">
-                        {{ $event->info['venue'] ?? 'Browse sessions across tracks, plan your My Day schedule, and exchange offline QR Camp Cards.' }}
-                    </p>
-                    <div class="landing-hero__actions">
-                        <a class="btn btn--primary btn--hero-cta" href="{{ route('event.my-day', $event) }}" data-track="home_link_click" data-track-target="masthead_schedule">
-                            <span>Full schedule</span>
-                            <span aria-hidden="true">&rarr;</span>
-                        </a>
-                        <a class="btn btn--outline btn--hero-guide" href="{{ route('event.camp-card', $event) }}" data-track="home_link_click" data-track-target="masthead_camp_card">
-                            <span>Camp Card QR</span>
-                        </a>
-                        <a class="btn btn--outline btn--hero-guide" href="{{ route('event.guide', $event) }}" data-track="guide_open" data-track-surface="event_masthead">
-                            <span>Guide</span>
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </section>
+            <x-slot:lead>
+                {{ $event->info['venue'] ?? 'Browse sessions across tracks, plan your My Day schedule, and exchange offline QR Camp Cards.' }}
+            </x-slot:lead>
 
-        {{-- Band 2: Full-Width Midnight Hall Dispatch Strip (same 3-col pattern as /) --}}
+            <x-slot:actions>
+                <a class="btn btn--primary" href="{{ route('event.my-day', $event) }}" data-track="home_link_click" data-track-target="masthead_schedule">
+                    <span>Full schedule</span>
+                    <span aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="btn btn--outline" href="{{ route('event.camp-card', $event) }}" data-track="home_link_click" data-track-target="masthead_camp_card">
+                    <span>Camp Card QR</span>
+                </a>
+                <a class="btn btn--outline" href="{{ route('event.guide', $event) }}" data-track="guide_open" data-track-surface="event_masthead">
+                    <span>Guide</span>
+                </a>
+            </x-slot:actions>
+        </x-attendee.page-head>
+
+        {{-- Midnight Hall status board: venue clock, next session, saved count (home.js) --}}
         @php($heroArt = \App\Support\SiteTheme::hero($event))
-        <section @class(['tactile-hero', 'tactile-hero--broadsheet', 'home-hero', 'home-hero--art' => $heroArt, 'home-hero--'.($heroArt['kind'] ?? '') => $heroArt, 'home-hero--mask' => ! empty($heroArt['alpha'])])
+        <section @class(['tactile-hero', 'tactile-hero--broadsheet', 'status-board', 'home-hero', 'home-hero--art' => $heroArt, 'home-hero--'.($heroArt['kind'] ?? '') => $heroArt, 'home-hero--mask' => ! empty($heroArt['alpha'])])
                  @if ($heroArt) style="--hero-art: url('{{ $heroArt['url'] }}')" @endif aria-label="Live Event Dashboard">
             <div class="tactile-hero__top">
                 <div class="tactile-hero__clock-group">

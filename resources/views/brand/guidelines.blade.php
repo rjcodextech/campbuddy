@@ -31,20 +31,17 @@ Same shell as /guide: no event, no tab bar. Data: App\Support\BrandTokens. --}}
         @include('attendee.partials.public-header')
 
         <main id="main-content" class="bg-page" tabindex="-1">
-            <section class="broadsheet-masthead bg-hero">
-                <div class="broadsheet-masthead__index">
-                    <span class="broadsheet-masthead__specs">TRANSIT &amp; FIELD GUIDE &middot; LIVE DESIGN TOKENS</span>
-                </div>
-                <div class="landing-hero__text">
-                    <h1 class="landing-hero__title">Brand guidelines</h1>
-                    <p class="landing-hero__lead">Your WordCamp companion — Transit &amp; Field Guide design system. How CampBuddy looks, sounds and moves: logo, colour, type, motif, voice, social posts and reels. Every sample on this page is the live token.</p>
-                    <nav class="bg-chips" aria-label="Sections">
-                        @foreach ($sections as $id => $label)
-                            <a href="#{{ $id }}" class="bg-chip">{{ $label }}</a>
-                        @endforeach
-                    </nav>
-                </div>
-            </section>
+            <x-attendee.page-head class="bg-hero" :trail="[['label' => 'Home', 'url' => route('home')], ['label' => 'Brand guidelines']]">
+                Brand guidelines
+
+                <x-slot:lead>Your WordCamp companion — Transit &amp; Field Guide design system. How CampBuddy looks, sounds and moves: logo, colour, type, motif, voice, social posts and reels. Every sample on this page is the live token.</x-slot:lead>
+            </x-attendee.page-head>
+
+            <nav class="bg-chips" aria-label="Sections">
+                @foreach ($sections as $id => $label)
+                    <a href="#{{ $id }}" class="bg-chip">{{ $label }}</a>
+                @endforeach
+            </nav>
 
             {{-- 01 Brand --}}
             <section id="brand" class="home-section bg-section">

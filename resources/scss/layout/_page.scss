@@ -1,0 +1,341 @@
+@use '../abstracts/variables' as v;
+@use '../abstracts/mixins' as m;
+
+// ==========================================================================
+// THE PAGE STANDARD (DESIGN.md → Layout → Page anatomy)
+//
+// Every attendee-facing page, public or inside a WordCamp, is built the same way:
+//
+//   page head   <x-attendee.page-head>: trail, h1, lead, actions, meta chips
+//   board       only on the two home pages: the dark Midnight Hall status board
+//   sections    a .section-head (h2 + description + optional link), then content
+//   footer      attendee/partials/footer.blade.php, the same everywhere
+//
+// One type step per level: hub title > page title > section title > card title,
+// and one rhythm: --page-head-gap under the header, --section-gap between sections.
+// Loaded after the components so these are the values that win.
+// ==========================================================================
+
+:root {
+    --page-head-gap: #{v.$space-6};
+    --section-gap: #{v.$space-10};
+
+    @media (min-width: v.$bp-tablet) {
+        --page-head-gap: #{v.$space-8};
+        --section-gap: #{v.$space-12};
+    }
+}
+
+// --- Page head --------------------------------------------------------------
+// Also carries .section-head (a script hook), so this block sets every layout
+// property that .section-head would otherwise give it.
+.page-head {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: v.$space-4;
+    margin: 0 0 var(--page-head-gap);
+    padding: v.$space-3 0 v.$space-5;
+    border-top: 2px solid var(--ink);
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+
+    @media (min-width: v.$bp-tablet) {
+        padding-bottom: v.$space-6;
+    }
+}
+
+.page-head__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: v.$space-2 v.$space-4;
+    min-height: 32px;
+}
+
+.page-head__trail {
+    min-width: 0;
+
+    ol {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 v.$space-2;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-family: v.$font-mono;
+        font-size: 0.72rem;
+        font-weight: v.$font-weight-medium;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        color: var(--subtle);
+    }
+
+    li {
+        display: inline-flex;
+        align-items: center;
+        gap: v.$space-2;
+        min-width: 0;
+    }
+
+    li + li::before {
+        content: '/';
+        color: var(--line-strong, var(--subtle));
+    }
+
+    a {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        min-height: 32px;
+        color: var(--muted);
+        text-decoration: none;
+
+        // 32px to look at, 44px to tap.
+        &::after {
+            content: '';
+            position: absolute;
+            inset: -6px -4px;
+        }
+
+        @include m.hover {
+            color: var(--brand-text);
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+    }
+
+    [aria-current='page'] {
+        color: var(--ink);
+        font-weight: v.$font-weight-bold;
+        overflow-wrap: anywhere;
+    }
+}
+
+.page-head__status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: v.$space-2;
+}
+
+.page-head__body {
+    display: flex;
+    flex-direction: column;
+    gap: v.$space-4;
+}
+
+.page-head__main {
+    display: flex;
+    align-items: center;
+    gap: v.$space-3;
+    min-width: 0;
+}
+
+// The event's own logo beside its name. A white logo gets the dark plate
+// (App\Support\LogoTone), or it would vanish into the cream.
+.page-head__logo {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--surface-card);
+    border: 1px solid var(--line);
+    box-shadow: v.$shadow-sm;
+    overflow: hidden;
+
+    // The img keeps .home-hero__logo (a test hook); none of that box's look.
+    img {
+        width: 38px;
+        height: 38px;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: none;
+        object-fit: contain;
+    }
+
+    &--on-dark {
+        background: var(--navy);
+        border-color: #2b384e;
+    }
+
+    @media (min-width: v.$bp-desktop) {
+        width: 64px;
+        height: 64px;
+
+        img {
+            width: 46px;
+            height: 46px;
+        }
+    }
+}
+
+.page-head__title {
+    min-width: 0;
+    margin: 0;
+    font-family: v.$font-display;
+    font-size: clamp(1.875rem, 1.45rem + 1.6vw, 2.5rem);
+    font-weight: v.$font-weight-black;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+}
+
+// One emphasised phrase in a title: colour only, no highlighter bar.
+.page-head__mark {
+    color: var(--brand-text);
+}
+
+.page-head__aside {
+    display: flex;
+    flex-direction: column;
+    gap: v.$space-4;
+    min-width: 0;
+}
+
+.page-head__lead {
+    margin: 0;
+    max-width: 62ch;
+    font-size: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
+    line-height: 1.6;
+    color: var(--muted);
+}
+
+.page-head__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: v.$space-3;
+
+    .btn {
+        text-align: center;
+    }
+
+    // One-handed on a phone: full-width, stacked.
+    @media (max-width: 479px) {
+        flex-direction: column;
+        align-items: stretch;
+        gap: v.$space-2;
+
+        .btn {
+            width: 100%;
+        }
+    }
+}
+
+.page-head__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: v.$space-2;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.page-head__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: v.$radius-chip;
+    background: var(--paper-soft);
+    border: 1px solid var(--line);
+    font-size: 0.78rem;
+    font-weight: v.$font-weight-medium;
+    line-height: 1.4;
+    color: var(--ink);
+
+    svg {
+        flex-shrink: 0;
+        width: 14px;
+        height: 14px;
+        color: var(--brand-text);
+    }
+}
+
+// The two home pages: a bigger title, and on desktops the lead and buttons
+// beside it, divided by a hairline.
+.page-head--hub {
+    .page-head__title {
+        max-width: 18ch;
+        font-size: clamp(2.15rem, 1.4rem + 3vw, 3.4rem);
+        line-height: 1.04;
+        letter-spacing: -0.03em;
+    }
+
+    @media (min-width: v.$bp-desktop) {
+        .page-head__body {
+            display: grid;
+            grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr);
+            align-items: center;
+            gap: v.$space-8;
+        }
+
+        .page-head__aside {
+            padding-left: v.$space-6;
+            border-left: 1px solid var(--line);
+        }
+    }
+}
+
+// Memories: the WordCamp site's own artwork faint behind the page head
+// (components/_hero.scss .home-hero--art), without the .home-hero card.
+.page-head.home-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: v.$space-4;
+    margin: 0 0 var(--page-head-gap);
+    padding: v.$space-3 0 v.$space-5;
+    background: transparent;
+    border: 0;
+    border-top: 2px solid var(--ink);
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    box-shadow: none;
+
+    @media (min-width: v.$bp-tablet) {
+        padding-bottom: v.$space-6;
+    }
+}
+
+// --- Status board (home pages only) -------------------------------------------
+// The picker's featured-WordCamp board and an event's live board share one frame:
+// Midnight Hall with a full hairline (no one-sided accent bar). It sits right
+// under the page head; the section after it brings --section-gap.
+.status-board {
+    margin: 0;
+}
+
+// --- Section titles: one size below the page title ----------------------------
+.section-head__title,
+.guide-section__title {
+    font-size: clamp(1.375rem, 1.12rem + 1vw, 1.75rem);
+}
+
+// --- Section rhythm -------------------------------------------------------------
+// Top-level sections of a page sit --section-gap apart; the space inside them
+// (heading → content) stays tighter, so groups read as groups.
+:is(.landing-main, .tactile-home-main, .event-inner-main, .guide-doc-content, .memories-main) > :is(section, .home-section):not(.page-head):not(.status-board):not([hidden]) {
+    margin-top: var(--section-gap);
+    margin-bottom: 0;
+}
+
+// A section straight under the page head already has --page-head-gap above it.
+// (Same selector as above plus the `.page-head +`, so it outranks it.)
+:is(.landing-main, .tactile-home-main, .event-inner-main, .guide-doc-content, .memories-main) > .page-head + :is(section, .home-section):not(.page-head):not(.status-board):not([hidden]) {
+    margin-top: 0;
+}
+
+// Long documents (Privacy, Terms) number their sections inside one reading
+// card: same section step as everywhere else.
+.legal-card h2 {
+    font-size: clamp(1.375rem, 1.12rem + 1vw, 1.75rem);
+}

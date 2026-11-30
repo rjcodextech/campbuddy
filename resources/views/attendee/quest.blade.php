@@ -2,11 +2,10 @@
     @include('attendee.partials.topbar')
 
     <main id="main-content" class="event-inner-main" tabindex="-1">
-        <div class="section-head section-head--page">
-            <span class="section-head__context">{{ $event->short_name ?: $event->display_name }} &middot; Hallway Quests</span>
-            <h1 class="section-head__title">Quest</h1>
-            <span class="section-head__desc" id="quest-progress-summary"></span>
-        </div>
+        <x-attendee.page-head :trail="[['label' => $event->short_name ?: $event->display_name, 'url' => route('event.home', $event)], ['label' => 'Hallway Quests']]">
+            Quest
+            <x-slot:lead id="quest-progress-summary"></x-slot:lead>
+        </x-attendee.page-head>
         <div class="progress quest-progress-bar">
             <span class="progress__bar" id="quest-progress-bar" style="width:0%"></span>
         </div>

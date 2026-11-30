@@ -40,31 +40,26 @@
 @endsection
 
 @section('content')
-    <section id="legal-doc-top" class="hero-creative hero-creative--broadsheet" aria-labelledby="privacy-hero-title">
-        <nav class="hero-breadcrumb" aria-label="Breadcrumb">
-            <a href="{{ route('home') }}">Home</a>
-            <span class="hero-breadcrumb__sep" aria-hidden="true">/</span>
-            <span class="hero-breadcrumb__current" aria-current="page">Privacy notice</span>
-        </nav>
+    <x-attendee.page-head id="legal-doc-top" title-id="privacy-hero-title"
+        :trail="[['label' => 'Home', 'url' => route('home')], ['label' => 'Privacy notice']]">
+        @if ($hasCustomContent)
+            {{ $pageTitle }}
+        @else
+            Your data stays <span class="page-head__mark">on your phone</span>.
+        @endif
 
-        <h1 id="privacy-hero-title" class="hero-creative__title">
-            @if ($hasCustomContent)
-                {{ $pageTitle }}
-            @else
-                Your data stays <span class="hero-creative__highlight">on your phone</span>.
-            @endif
-        </h1>
-
-        <p class="hero-creative__lead">
+        <x-slot:lead>
             What personal data CampBuddy keeps, why, for how long, and how to see, correct or erase it. Privacy notice built for attendee control.
-        </p>
+        </x-slot:lead>
 
-        <div class="hero-creative__pills">
-            <span class="hero-pill"><x-attendee.line-icon name="calendar" /> Updated {{ $updated }}</span>
-            <span class="hero-pill"><x-attendee.line-icon name="shield" /> DPDP Act 2023 (India)</span>
-            <span class="hero-pill"><x-attendee.line-icon name="clock" /> ~3 min read</span>
-        </div>
-    </section>
+        <x-slot:meta>
+            <li class="page-head__chip"><x-attendee.line-icon name="calendar" /> Updated {{ $updated }}</li>
+            <li class="page-head__chip"><x-attendee.line-icon name="shield" /> DPDP Act 2023 (India)</li>
+            <li class="page-head__chip"><x-attendee.line-icon name="clock" /> ~3 min read</li>
+        </x-slot:meta>
+    </x-attendee.page-head>
+
+    @include('attendee.legal.tabs')
 
     @if ($hasCustomContent)
         <div class="legal-card legal-custom-content">

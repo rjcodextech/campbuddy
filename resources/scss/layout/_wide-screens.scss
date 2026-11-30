@@ -47,8 +47,7 @@ $shell-gutter: max(#{v.$space-6}, calc((100vw - #{$shell-max}) / 2));
         }
     }
 
-    .landing-footer,
-    .legal-footer {
+    .landing-footer {
         text-align: center;
     }
 }
@@ -71,13 +70,17 @@ $shell-gutter: max(#{v.$space-6}, calc((100vw - #{$shell-max}) / 2));
             box-sizing: border-box;
         }
 
-        .legal-footer {
+        // The footer lines up with the content, clear of the rail.
+        .site-footer {
             width: calc(100% - 84px);
             margin-left: 84px;
             margin-right: 0;
+            background: transparent;
+        }
+
+        .site-footer__inner {
             padding-left: v.$space-6;
             padding-right: v.$space-6;
-            box-sizing: border-box;
         }
     }
 
@@ -196,7 +199,7 @@ $shell-gutter: max(#{v.$space-6}, calc((100vw - #{$shell-max}) / 2));
         padding-bottom: 0;
 
         #main-content,
-        .legal-footer {
+        .site-footer {
             width: min(calc(#{$shell-max} - #{$sidebar-width} - 28px), calc(100% - #{$shell-gutter} - #{$sidebar-width} - 28px - #{v.$space-6}));
             max-width: none;
             margin-right: auto;
@@ -208,6 +211,17 @@ $shell-gutter: max(#{v.$space-6}, calc((100vw - #{$shell-max}) / 2));
 
         #main-content {
             padding-top: v.$space-6;
+        }
+
+        // The footer sits in the content column, beside the sidebar.
+        .site-footer {
+            background: transparent;
+        }
+
+        .site-footer__inner {
+            max-width: none;
+            padding-left: 0;
+            padding-right: 0;
         }
 
         // Architectural Chalk Sidebar Panel aligned directly under Topbar gutter

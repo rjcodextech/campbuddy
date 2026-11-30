@@ -2,14 +2,13 @@
     @include('attendee.partials.topbar')
 
     <main id="main-content" class="event-inner-main" tabindex="-1">
-        <div class="section-head section-head--page">
-            <span class="section-head__context">{{ $event->short_name ?: $event->display_name }} &middot; Contributor Day</span>
-            <h1 class="section-head__title">Where could you help?</h1>
-            <span class="section-head__desc">
+        <x-attendee.page-head :trail="[['label' => $event->short_name ?: $event->display_name, 'url' => route('event.home', $event)], ['label' => 'Contributor Day']]">
+            Where could you help?
+            <x-slot:lead>
                 No code needed &mdash; writers, designers, organizers, and students all have a table.
                 <strong>Students:</strong> contributions appear on your WordPress.org profile for your CV.
-            </span>
-        </div>
+            </x-slot:lead>
+        </x-attendee.page-head>
 
         {{-- The picker's "Interested in Contributor Day?" answer, shown and changeable
         here (contribute.js; saved back to the onboarding answers on this device). --}}

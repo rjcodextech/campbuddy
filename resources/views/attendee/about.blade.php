@@ -56,30 +56,15 @@
 
                 {{-- Right Side: Complete Page Content --}}
                 <div class="guide-doc-content">
-                    {{-- Broadsheet Editorial Masthead --}}
-                    <section class="hero-creative hero-creative--broadsheet" aria-labelledby="about-hero-title">
-                        <nav class="hero-breadcrumb" aria-label="Breadcrumb">
-                            <a href="{{ route('home') }}">Home</a>
-                            <span class="hero-breadcrumb__sep" aria-hidden="true">/</span>
-                            <span class="hero-breadcrumb__current" aria-current="page">About CampBuddy</span>
-                        </nav>
+                    <x-attendee.page-head title-id="about-hero-title"
+                        :trail="[['label' => 'Home', 'url' => route('home')], ['label' => 'About CampBuddy']]">
+                        The <span class="page-head__mark">Zero-Signup</span> Offline Companion for WordCamp
 
-                        <h1 id="about-hero-title" class="hero-creative__title">
-                            The <span class="hero-creative__highlight">Zero-Signup</span> Offline Companion for WordCamp
-                        </h1>
-
-                        <p class="hero-creative__lead">
+                        <x-slot:lead>
                             Privacy-first WordCamp companion by WPSimplified &mdash; free, zero login, offline-ready.
-                        </p>
+                        </x-slot:lead>
 
-                        <div class="hero-creative__pills">
-                            <span class="hero-pill"><x-attendee.line-icon name="lock" /> Zero sign-up (DPDPA 2023)</span>
-                            <span class="hero-pill"><x-attendee.line-icon name="wifi" /> 100% Offline-Ready</span>
-                            <span class="hero-pill"><x-attendee.line-icon name="zap" /> Instant PWA</span>
-                            <span class="hero-pill"><x-attendee.line-icon name="heart" /> 100% Free Forever</span>
-                        </div>
-
-                        <div class="hero-creative__actions">
+                        <x-slot:actions>
                             <a href="{{ route('home') }}#find-your-camp" class="btn btn--primary">
                                 <span>Explore WordCamps</span>
                                 <span aria-hidden="true">&rarr;</span>
@@ -88,8 +73,15 @@
                                 <span>Core Features</span>
                                 <span aria-hidden="true">&darr;</span>
                             </a>
-                        </div>
-                    </section>
+                        </x-slot:actions>
+
+                        <x-slot:meta>
+                            <li class="page-head__chip"><x-attendee.line-icon name="lock" /> Zero sign-up (DPDPA 2023)</li>
+                            <li class="page-head__chip"><x-attendee.line-icon name="wifi" /> 100% Offline-Ready</li>
+                            <li class="page-head__chip"><x-attendee.line-icon name="zap" /> Instant PWA</li>
+                            <li class="page-head__chip"><x-attendee.line-icon name="heart" /> 100% Free Forever</li>
+                        </x-slot:meta>
+                    </x-attendee.page-head>
 
             {{-- Section 1: Attendee Superpowers (Bento Grid) --}}
             <section id="attendee-features" class="guide-section" aria-labelledby="features-heading">

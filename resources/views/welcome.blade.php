@@ -53,12 +53,10 @@
                     ];
             @endphp
 
-            {{-- Departure Broadsheet Masthead + Full-Bleed Midnight Hall Dispatch Strip --}}
-            <section class="broadsheet-masthead landing-hero" aria-labelledby="landing-hero-title">
-                <div class="broadsheet-masthead__index">
-                    <span class="broadsheet-masthead__specs">FREE PWA &middot; ZERO SIGN-UP &middot; WORKS OFFLINE</span>
-
-                    @if ($featuredMeta && (($featuredMeta['avatars'] ?? []) !== [] || ($featuredMeta['roster'] ?? 0) > 0))
+            {{-- The page standard: page head, then the status board (layout/_page.scss). --}}
+            <x-attendee.page-head hub class="landing-hero" title-id="landing-hero-title">
+                @if ($featuredMeta && (($featuredMeta['avatars'] ?? []) !== [] || ($featuredMeta['roster'] ?? 0) > 0))
+                    <x-slot:status>
                         <div class="hero-peer-proof">
                             @if (($featuredMeta['avatars'] ?? []) !== [])
                                 <div class="hero-avatar-stack" aria-hidden="true">
@@ -75,39 +73,40 @@
                                 @endif
                             </p>
                         </div>
+                    </x-slot:status>
+                @endif
+
+                One calm hub for <span class="page-head__mark">sessions, people</span> &amp; Contributor Day.
+
+                <x-slot:lead>
+                    Pick your WordCamp to build an offline corridor schedule, swap digital Camp Cards by QR, and see live hall delays before crossing rooms.
+                </x-slot:lead>
+
+                {{-- landing-hero__actions: landing-bar.js tucks the bottom bar while these are on screen. --}}
+                <x-slot:actions class="landing-hero__actions">
+                    @if ($featuredEvent)
+                        <a class="btn btn--primary" href="{{ route('event.home', $featuredEvent) }}" data-track="picker_cta" data-track-target="featured_event">
+                            <span>Open {{ $featuredEvent->display_name }}</span>
+                            <span aria-hidden="true">&rarr;</span>
+                        </a>
                     @endif
-                </div>
+                    <a class="btn btn--outline" href="#find-your-camp" data-track="picker_cta" data-track-target="choose">
+                        <span>Choose your WordCamp &darr;</span>
+                    </a>
+                    <a class="btn btn--outline" href="{{ route('guide') }}" data-track="guide_open" data-track-surface="picker">
+                        <span>First-Timer Guide</span>
+                    </a>
+                </x-slot:actions>
 
-                <div class="broadsheet-masthead__grid">
-                    <div class="landing-hero__text">
-                        <h1 id="landing-hero-title" class="landing-hero__title">
-                            One calm hub for <span class="landing-hero__highlight">sessions, people</span> &amp; Contributor Day.
-                        </h1>
-                    </div>
+                <x-slot:meta>
+                    <li class="page-head__chip"><x-attendee.line-icon name="heart" /> Free</li>
+                    <li class="page-head__chip"><x-attendee.line-icon name="lock" /> No sign-up</li>
+                    <li class="page-head__chip"><x-attendee.line-icon name="wifi" /> Works offline</li>
+                </x-slot:meta>
+            </x-attendee.page-head>
 
-                    <div class="broadsheet-masthead__aside">
-                        <p class="landing-hero__lead">
-                            Pick your WordCamp to build an offline corridor schedule, swap digital Camp Cards by QR, and see live hall delays before crossing rooms.
-                        </p>
-
-                        <div class="landing-hero__actions">
-                            @if ($featuredEvent)
-                                <a class="btn btn--primary btn--hero-cta" href="{{ route('event.home', $featuredEvent) }}" data-track="picker_cta" data-track-target="featured_event">
-                                    <span>Open {{ $featuredEvent->display_name }}</span>
-                                    <span aria-hidden="true">&rarr;</span>
-                                </a>
-                            @endif
-                            <a class="btn btn--outline btn--hero-guide" href="#find-your-camp" data-track="picker_cta" data-track-target="choose">
-                                <span>Choose your WordCamp &darr;</span>
-                            </a>
-                            <a class="btn btn--outline btn--hero-guide" href="{{ route('guide') }}" data-track="guide_open" data-track-surface="picker">
-                                <span>First-Timer Guide</span>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- Full-Bleed Midnight Hall Live Dispatch Board --}}
+            <section class="status-board" aria-label="Featured WordCamp">
+                {{-- Midnight Hall board: the featured WordCamp's spotlight (hero-spotlight.js) --}}
                 <div class="landing-hero__visual dispatch-board">
                     <script type="application/json" id="hero-spotlights-data">@json($heroSpotlights ?? [])</script>
 

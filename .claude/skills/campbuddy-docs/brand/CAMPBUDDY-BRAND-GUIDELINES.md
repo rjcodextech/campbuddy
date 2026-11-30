@@ -122,7 +122,7 @@ Display 56 (landing only) · H1 32 · H2 24 · H3 20 · H4 18 · Lead 18 · Body
 - **Motif:** smooth sine waves, a dot grid (2px dots every 26px, ≈12%), a soft ochre/maroon glow. A kicker always starts with a short wave. No zig-zags or squiggles.
 - **Motion:** slow and ambient (drift 9–18s), UI transitions 150–250ms. Infinite animations only behind `prefers-reduced-motion: no-preference`; reduced motion freezes everything (native: respect the system "remove animations").
 - **Effects (after WPSimplified's site, `components/_effects.scss`, admin `app.css`):**
-  - *Heroes:* ochre glow top right + maroon glow bottom left, a dot grid on the right half, a soft wave swell along the foot.
+  - *Heroes:* ochre glow top right + maroon glow bottom left. On the web this aurora sits only on the two home pages' page heads (`.page-head--hub`); other page heads are plain. The dark event board keeps the WordCamp's own art.
   - *Section rail:* between Home's sections, a short wave (maroon → ochre → maroon, fading out both ways) drifting sideways, with a pulsing node in the middle.
   - *Titles:* a short wave under every section title; a kicker starts with a wave.
   - *Buttons:* primary = maroon → wine gradient pill with a warm lift shadow; on hover it lifts 2px, gains an ochre glow and a white sheen sweeps across once (0.8s); pressing settles it back. Outline buttons turn maroon on hover.
@@ -154,6 +154,7 @@ Write like a friend who has been to WordCamp before.
 - Everything tappable is at least **44 × 44px** (48dp in the native app).
 - Focus ring: a 2px solid maroon outline (offset 2px, 3:1 on paper) with a 3px maroon halo at 32% (`--shadow-focus`). Never removed. Hover always has a `:focus-visible` twin.
 - **Attendee app:** top bar (logo left, pill shortcuts right), bottom tab bar with a soft pill behind the active tab, cards on paper.
+- **Page standard (30 Nov 2026, owner-approved, `DESIGN.md` → Layout → Page anatomy):** every attendee web page = page head (`<x-attendee.page-head>`: breadcrumb trail, `h1`, lead, buttons, fact chips) → status board (the two home pages only) → sections (`.section-head` + content) → the one footer. Type steps: hub title (Display, `/` and an event's home only) › page title (40px desktop) › section title (28px) › card title. Rhythm: `--page-head-gap` 24/32px, `--section-gap` 40/48px (`layout/_page.scss`). Never hand-build a page header or a second footer.
 - **Admin / manager panel:** same tokens; paper ground, white cards (radius 20), pill buttons, maroon primary, danger red for deletes, Baloo 2 page titles and stat numbers, Poppins tables.
 
 ## 8. Social posts & people cards

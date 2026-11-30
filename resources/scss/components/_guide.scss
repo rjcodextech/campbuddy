@@ -80,23 +80,7 @@
     max-width: 30rem;
 }
 
-.guide-hero__meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: v.$space-2;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-
-    li {
-        padding: 4px 10px;
-        border-radius: v.$radius-full;
-        background: #d98a1c;
-        color: #4a1415;
-        font-size: v.$font-size-xs;
-        font-weight: v.$font-weight-bold;
-    }
-}
+// .guide-hero__meta now marks the guide page head's chips (.page-head__meta); styled there.
 
 .guide-hero__art {
     position: relative;
@@ -433,21 +417,65 @@
 }
 
 // Right Content Column
+// Below desktop (and on an event's guide, whose left column is the event nav)
+// the column dissolves so the page head comes first, the chapter rail docks
+// right under it, then the content: the page standard's order.
 .guide-doc-content {
     min-width: 0;
 
     @media (max-width: #{v.$bp-desktop - 1px}) {
         display: contents;
 
-        .hero-creative {
+        > .page-head {
             order: 1;
         }
 
-        > *:not(.hero-creative) {
+        > *:not(.page-head) {
             order: 3;
         }
     }
+}
 
+.guide-doc-layout--event .guide-doc-content {
+    display: contents;
+
+    > .page-head {
+        order: 1;
+    }
+
+    > *:not(.page-head) {
+        order: 3;
+    }
+}
+
+.guide-doc-layout--event .guide-doc-sidebar {
+    order: 2;
+}
+
+// Below desktop the layout itself adds no gap: the page head's own margin sits
+// above the rail, the rail's below it, and the sections bring --section-gap.
+.guide-doc-layout {
+    @media (max-width: #{v.$bp-desktop - 1px}) {
+        gap: 0;
+    }
+}
+
+.guide-doc-layout--event {
+    gap: 0;
+    align-items: stretch;
+}
+
+.guide-doc-layout .guide-doc-sidebar {
+    @media (max-width: #{v.$bp-desktop - 1px}) {
+        margin-bottom: var(--page-head-gap);
+    }
+}
+
+.guide-doc-layout--event .guide-doc-sidebar {
+    margin-bottom: var(--page-head-gap);
+}
+
+.guide-doc-content {
     @media (min-width: v.$bp-desktop) {
         grid-column: 2;
         display: flex;

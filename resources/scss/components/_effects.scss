@@ -17,7 +17,7 @@
 
 // ---- Heroes: aurora, dots, wave foot -----------------------------------
 .home-hero,
-.landing-hero {
+.page-head--hub {
     position: relative;
     isolation: isolate;
 }
@@ -51,30 +51,12 @@
     }
 }
 
-.landing-hero {
+// The two home pages' page heads (the picker and an event's home) share one
+// soft aurora; every other page head stays plain (layout/_page.scss).
+.page-head--hub {
     background-image:
         radial-gradient(55% 70% at 90% 10%, v.$color-glow 0%, transparent 70%),
         radial-gradient(45% 60% at 5% 95%, v.$color-glow-primary 0%, transparent 72%);
-
-    // A soft wave swell along the foot, like the site's hero.
-    &::after {
-        content: '';
-        position: absolute;
-        inset: auto 0 0;
-        height: 28px;
-        z-index: -1;
-        pointer-events: none;
-        background: linear-gradient(90deg, rgba(217, 119, 6, 0.22), rgba(255, 77, 45, 0.14));
-        mask: v.$art-wave-soft 0 100% / 100% 100% no-repeat;
-        -webkit-mask: v.$art-wave-soft 0 100% / 100% 100% no-repeat;
-    }
-
-    @media (min-width: v.$bp-tablet) {
-        background-image:
-            radial-gradient(55% 70% at 90% 10%, v.$color-glow 0%, transparent 70%),
-            radial-gradient(45% 60% at 5% 95%, v.$color-glow-primary 0%, transparent 72%),
-            linear-gradient(135deg, rgba(255, 255, 255, 0.7), rgba(255, 236, 214, 0.6));
-    }
 }
 
 // ---- Kicker wave and the wave under section titles ---------------------

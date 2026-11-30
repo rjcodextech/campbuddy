@@ -34,11 +34,10 @@
     @include('attendee.partials.topbar')
 
     <main id="main-content" class="event-inner-main" tabindex="-1">
-        <div class="section-head section-head--page">
-            <span class="section-head__context">{{ $event->short_name ?: $event->display_name }} &middot; Directory &amp; Perks</span>
-            <h1 class="section-head__title">Explore</h1>
-            <span class="section-head__desc">Meet attendees, visit sponsors, claim deals, and inspect venue information.</span>
-        </div>
+        <x-attendee.page-head :trail="[['label' => $event->short_name ?: $event->display_name, 'url' => route('event.home', $event)], ['label' => 'Directory & Perks']]">
+            Explore
+            <x-slot:lead>Meet attendees, visit sponsors, claim deals, and inspect venue information.</x-slot:lead>
+        </x-attendee.page-head>
 
         {{-- Five equal cells, an icon over a short label, so all five fit a phone (.tab-strip--icons). --}}
         <div role="tablist" aria-label="Explore section" class="tab-strip tab-strip--icons">

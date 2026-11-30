@@ -1,8 +1,13 @@
-{{-- The site footer (picker, About, Guide, legal pages): minimal — the logo, the
-    social links and the copyright. Privacy / Terms stay as a small line by the
-    copyright, with the "Analytics choice" button (shown only where Google
-    Analytics can run: it asks the consent question again) and the Android APK
-    link (only while one is published). Styles: components/_landing.scss. --}}
+{{-- The one footer every attendee-facing page ends with (the page standard):
+    minimal — the logo, the social links and the copyright. Privacy / Terms stay
+    as a small line by the copyright, with the "Analytics choice" button (shown
+    only where Google Analytics can run: it asks the consent question again) and
+    the Android APK link (only while one is published).
+
+    $staff (true on a WordCamp's pages) adds the "Event staff" sign-in line. The
+    picker keeps its own app-only copy of that line, right under this footer.
+    Styles: components/_landing.scss; in the event shell, layout/_wide-screens.scss. --}}
+@php($staff = $staff ?? false)
 <footer class="site-footer">
     <div class="site-footer__inner">
         <div class="site-footer__top">
@@ -25,5 +30,11 @@
                 @include('attendee.partials.apk-link')
             </nav>
         </div>
+
+        @if ($staff)
+            <p class="site-footer__staff">
+                Event staff: <a href="{{ route('manager.login') }}">Organizer sign in</a> &middot; <a href="{{ route('login') }}">Admin sign in</a>
+            </p>
+        @endif
     </div>
 </footer>

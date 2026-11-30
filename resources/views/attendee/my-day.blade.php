@@ -2,11 +2,10 @@
     @include('attendee.partials.topbar')
 
     <main id="main-content" class="event-inner-main" tabindex="-1">
-        <div class="section-head section-head--page">
-            <span class="section-head__context">{{ $event->short_name ?: $event->display_name }} &middot; Schedule</span>
-            <h1 class="section-head__title">My Day</h1>
-            <span class="section-head__desc">Browse all tracks, star your talks, and switch to My schedule on camp day.</span>
-        </div>
+        <x-attendee.page-head :trail="[['label' => $event->short_name ?: $event->display_name, 'url' => route('event.home', $event)], ['label' => 'Schedule']]">
+            My Day
+            <x-slot:lead>Browse all tracks, star your talks, and switch to My schedule on camp day.</x-slot:lead>
+        </x-attendee.page-head>
 
         @include('attendee.partials.delay-banner')
 

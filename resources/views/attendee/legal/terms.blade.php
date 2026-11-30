@@ -39,31 +39,26 @@
 @endsection
 
 @section('content')
-    <section id="legal-doc-top" class="hero-creative hero-creative--broadsheet" aria-labelledby="terms-hero-title">
-        <nav class="hero-breadcrumb" aria-label="Breadcrumb">
-            <a href="{{ route('home') }}">Home</a>
-            <span class="hero-breadcrumb__sep" aria-hidden="true">/</span>
-            <span class="hero-breadcrumb__current" aria-current="page">Terms of use</span>
-        </nav>
+    <x-attendee.page-head id="legal-doc-top" title-id="terms-hero-title"
+        :trail="[['label' => 'Home', 'url' => route('home')], ['label' => 'Terms of use']]">
+        @if ($hasCustomContent)
+            {{ $pageTitle }}
+        @else
+            Clear, community-first <span class="page-head__mark">Terms of use</span>.
+        @endif
 
-        <h1 id="terms-hero-title" class="hero-creative__title">
-            @if ($hasCustomContent)
-                {{ $pageTitle }}
-            @else
-                Clear, community-first <span class="hero-creative__highlight">Terms of use</span>.
-            @endif
-        </h1>
-
-        <p class="hero-creative__lead">
+        <x-slot:lead>
             The rules for using CampBuddy, the WordCamp companion app and website &mdash; fair, transparent, and built for the WordPress community.
-        </p>
+        </x-slot:lead>
 
-        <div class="hero-creative__pills">
-            <span class="hero-pill"><x-attendee.line-icon name="calendar" /> Updated {{ $updated }}</span>
-            <span class="hero-pill"><x-attendee.line-icon name="globe" /> Laws of India</span>
-            <span class="hero-pill"><x-attendee.line-icon name="clock" /> ~2 min read</span>
-        </div>
-    </section>
+        <x-slot:meta>
+            <li class="page-head__chip"><x-attendee.line-icon name="calendar" /> Updated {{ $updated }}</li>
+            <li class="page-head__chip"><x-attendee.line-icon name="globe" /> Laws of India</li>
+            <li class="page-head__chip"><x-attendee.line-icon name="clock" /> ~2 min read</li>
+        </x-slot:meta>
+    </x-attendee.page-head>
+
+    @include('attendee.legal.tabs')
 
     @if ($hasCustomContent)
         <div class="legal-card legal-custom-content">

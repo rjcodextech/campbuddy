@@ -2,14 +2,13 @@
     @include('attendee.partials.topbar')
 
     <main id="main-content" class="event-inner-main" tabindex="-1">
-        <div class="section-head section-head--page">
-            <span class="section-head__context">{{ $event->short_name ?: $event->display_name }} &middot; Privacy Controls</span>
-            <h1 class="section-head__title">Remove me from the attendee list</h1>
-            <span class="section-head__desc">
+        <x-attendee.page-head :trail="[['label' => $event->short_name ?: $event->display_name, 'url' => route('event.home', $event)], ['label' => 'Privacy Controls']]">
+            Remove me from the attendee list
+            <x-slot:lead>
                 You're on {{ $event->display_name }}'s public Attendees page because you chose to be listed when you
                 got your ticket. Find your name below to remove your listing without logging in.
-            </span>
-        </div>
+            </x-slot:lead>
+        </x-attendee.page-head>
 
         @if (session('status'))
             <div class="notice" style="margin-top:14px">{{ session('status') }}</div>

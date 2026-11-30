@@ -495,73 +495,11 @@
     }
 }
 
-.home-progress-card {
-    margin-top: 14px;
-    padding: 14px 16px;
-    border-radius: $radius-card;
-    background: #ffffff;
-    border: 1px solid $color-line;
+// "Your progress" is a section like the others (no card around a heading).
+.home-progress-card .progress {
+    margin-top: $space-1;
 }
 
-// 4. Legal & Compliance Footer (clear of docked Safety bar on mobile/tablet)
-.legal-footer {
-    margin: 24px 0 20px;
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    padding-bottom: 84px;
-
-    @media (min-width: 1024px) {
-        padding-bottom: 24px;
-    }
-
-    &__links {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-wrap: wrap;
-        gap: 12px;
-    }
-
-    &__staff {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-wrap: wrap;
-        gap: 8px;
-        font-family: $font-sans;
-        font-size: 0.75rem;
-        color: $color-subtle;
-        margin-top: 2px;
-    }
-
-    &__link {
-        font-family: $font-sans;
-        font-size: 0.8125rem;
-        color: $color-muted;
-        text-decoration: underline;
-        text-underline-offset: 2px;
-        cursor: pointer;
-
-        &:hover, &:focus-visible {
-            color: $color-brand-text;
-        }
-    }
-
-    &__sep {
-        color: $color-subtle;
-        font-size: 0.8125rem;
-    }
-
-    &__tagline {
-        font-family: $font-sans;
-        font-size: 0.75rem;
-        color: $color-muted;
-        margin: 0;
-    }
-}
 
 // 5. Docked Safety & Help Desk Bar (matches APK StickyHelpBar cleanly above BottomBar on mobile/PWA)
 .sticky-help-bar {
@@ -1225,31 +1163,10 @@
     }
 }
 
-// Desktop Tactile Hero & Broadsheet 3-Column Dispatch Board Sync
-.event-masthead__title-row {
-    display: flex;
-    align-items: center;
-    gap: $space-4;
-    min-width: 0;
-
-    .tactile-hero__logo-badge {
-        width: 54px;
-        height: 54px;
-        border: 1px solid var(--line);
-        box-shadow: $shadow-sm;
-        background: var(--surface-card);
-    }
-
-    .event-masthead__title {
-        min-width: 0;
-        margin: 0;
-    }
-}
-
+// Event home status board: three columns on desktops (clock | next | saved).
 .tactile-hero.tactile-hero--broadsheet {
     background: var(--navy);
-    border: 1px solid #2b384e;
-    border-top: 3px solid var(--brand-primary);
+    border: 1px solid #2b384e; // a full hairline, no one-sided accent bar (DESIGN.md)
     border-radius: $radius-card;
     padding: $space-4;
     gap: $space-4;
@@ -1393,11 +1310,7 @@
 }
 
 .event-section {
-    margin: $space-6 0 0;
-
-    @media (min-width: $bp-tablet) {
-        margin: $space-8 0 0;
-    }
+    margin: var(--section-gap) 0 0; // layout/_page.scss
 }
 
 .explore-section-head {
@@ -1438,10 +1351,4 @@
 
 .contrib-all-title {
     margin-bottom: $space-3;
-}
-
-.legal-footer {
-    border-top: 1px solid var(--line);
-    padding-top: $space-6;
-    margin-top: $space-8;
 }

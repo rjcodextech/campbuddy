@@ -25,16 +25,22 @@ colors:
 typography:
   display:
     fontFamily: "'Baloo 2', 'Poppins', system-ui, sans-serif"
-    fontSize: "2.6rem"
+    fontSize: "3.4rem"
+    fontWeight: 800
+    lineHeight: 1.04
+    letterSpacing: "-0.03em"
+  page-title:
+    fontFamily: "'Baloo 2', 'Poppins', system-ui, sans-serif"
+    fontSize: "2.5rem"
     fontWeight: 800
     lineHeight: 1.08
-    letterSpacing: "-0.03em"
+    letterSpacing: "-0.025em"
   headline:
     fontFamily: "'Baloo 2', 'Poppins', system-ui, sans-serif"
-    fontSize: "1.5rem"
+    fontSize: "1.75rem"
     fontWeight: 800
-    lineHeight: 1.15
-    letterSpacing: "-0.025em"
+    lineHeight: 1.12
+    letterSpacing: "-0.03em"
   title:
     fontFamily: "'Baloo 2', 'Poppins', system-ui, sans-serif"
     fontSize: "1.125rem"
@@ -122,6 +128,10 @@ components:
     textColor: "{colors.surface-chalk}"
     rounded: "{rounded.card}"
     padding: "18px"
+  page-head:
+    textColor: "{colors.carbon-ink}"
+    typography: "{typography.page-title}"
+    padding: "12px 0 24px"
 ---
 
 # Design System: CampBuddy — Transit & Field Guide
@@ -181,21 +191,33 @@ A daylight-first architectural palette where neutral stone and chalk carry 76% o
 **Character:** Geometric, warm, and upright—Baloo 2 provides friendly, unmistakable signage weight across both Latin and Devanagari while Poppins keeps dense schedules and multi-script Hindi/English text calm and scannable.
 
 ### Hierarchy
-- **Display** (`800`, `clamp(2.15rem, 4.8vw, 3.4rem)`, `1.12`): Landing hero headlines and live departure clocks.
-- **Headline** (`800`, `1.5rem`, `1.15`): Page and section titles (`-0.025em` tracking), anchored by a 36px × 3px Signal Vermilion index rule.
+One step per level, never two levels at one size (`layout/_page.scss`):
+- **Display** (`800`, `clamp(2.15rem, 1.4rem + 3vw, 3.4rem)`, `1.04`): the hub title, only on the two home pages (`/` and an event's home), via `.page-head--hub`.
+- **Page title** (`800`, `clamp(1.875rem, 1.45rem + 1.6vw, 2.5rem)`, `1.08`, `-0.025em`): the `h1` of every other page (`.page-head__title`). No index rule: the page head's own ink rule frames it.
+- **Headline** (`800`, `clamp(1.375rem, 1.12rem + 1vw, 1.75rem)`, `1.12`): section titles (`.section-head__title`, `.guide-section__title`, `.legal-card h2`), anchored by a 36px × 3px Signal Vermilion index rule.
 - **Title** (`700`, `1.125rem`, `1.25`): Card headings, schedule talk titles, and dialog titles.
 - **Body** (`400`, `1rem`, `1.55`): Primary reading copy, form inputs (16px minimum to prevent iOS focus zoom), and descriptions (`65–75ch` max measure).
 - **Label** (`700`, `0.75rem`, `1.2`, `+0.06em` uppercase): Badges, table column headers, and filter metadata.
 
 ### Named Rules
 **The Tabular Time Rule.** Clocks, session times, countdowns, and metric counts always apply `font-variant-numeric: tabular-nums` so columns stay rock-steady as numbers tick.
-**The Zero-Eyebrow Rule.** Section headings carry their own weight without decorative kicker pills floating above them.
+**The Zero-Eyebrow Rule.** Section headings carry their own weight without decorative kicker pills floating above them. The page head's trail is not an eyebrow: it is a real breadcrumb (links back to where you came from), and facts like "Free · No sign-up" go in the fact chips under the buttons, not above the title.
 
 ## Layout
 
 CampBuddy operates phone-first at full viewport width (`16px` horizontal gutters on mobile), transitioning smoothly at `640px` (`tablet`) to an `84px` left navigation rail and `24px` gutters, and at `1024px` (`desktop`) to a `220px` persistent sidebar within a `1280px` unified shell (`topbar__inner`, `#main-content`, and `site-footer__inner`).
 
 Spacing follows a strict `4px` architectural scale (`4, 8, 12, 16, 20, 24, 32, 40, 48, 64px`) with tighter internal grouping (`8–12px`) inside cards and generous separation (`24–48px`) between sections, maintaining more space above headings than below them.
+
+### Page anatomy (the page standard)
+Every attendee-facing page, public or inside a WordCamp, is built the same way. Only two shells exist: the **site shell** (public pages: topbar, content, footer) and the **event shell** (`x-attendee-layout`: the same topbar plus the event nav as phone bottom bar, `84px` tablet rail or desktop sidebar).
+
+1. **Page head** (`<x-attendee.page-head>`): a `2px` Carbon Ink rule, then a breadcrumb trail (`parent / this page`, JetBrains Mono caps) with an optional status on the right, the `h1`, the lead (max `62ch`), the action buttons and optional fact chips. A hairline closes it. Trails: public pages `Home / …`, event pages `#short-name / …` (back to the event's home), an event's home `All WordCamps / #short-name`.
+2. **Status board** (home pages only): the Midnight Hall board right under the page head: the picker's featured WordCamp, an event's venue clock, next session and saved count. Both have the same full `1px` hairline and no one-sided accent bar.
+3. **Sections**: each opens with a `.section-head` (headline, optional description, optional "see all →" link), then its content. Sections are not cards; cards live inside sections.
+4. **Footer**: `attendee/partials/footer.blade.php` everywhere: logo, social links, copyright, Privacy / Terms, *Analytics choice*, APK link. Event pages add the quiet "Event staff" sign-in line, and the footer sits in the content column beside the rail.
+
+**Rhythm:** `--page-head-gap` under the page head (`24px` phone / `32px` tablet+), `--section-gap` between top-level sections (`40px` / `48px`). Long documents (About, Guide, Privacy, Terms) keep their "On this page" rail in the same left column as the event sidebar on desktops; below desktop it docks as a sticky chip rail right under the page head.
 
 ## Elevation & Depth
 
@@ -251,8 +273,13 @@ Every interactive component enforces a minimum `44 × 44px` tap target on web (`
 ### Navigation
 - **Style:** Crisp matte Chalk (`#ffffff`) sticky topbar (`56px` mobile / `64px` tablet+) and fixed bottom navigation (`64px` + `env(safe-area-inset-bottom)`), separated from scrolling content by `1px solid #ddd8ca` hairlines. Active bottom-nav icon sits inside a Vermilion Tint (`#fde8df`) pill with Vermilion Text Dark (`#99210c`) label; tablet (`640–1023px`) switches to an `84px` left rail; desktop (`≥ 1024px`) promotes to a `220px` sidebar.
 
-### Departure Board Hero
-- **Style:** Midnight Hall (`#182235` → `#0f172a`) card (`16px` radius) displaying the event short name, tabular live clock, Emerald (`#059669`) Offline Ready status pill, and a sub-card highlighting the next talk with a high-contrast amber (`#b45309`) `VIEW` button.
+### Page Head
+- **Markup:** `<x-attendee.page-head>` (`resources/views/components/attendee/page-head.blade.php`), never hand-built. Props: `trail`, `title-id`, `hub`, `logo` + `logo-on-dark` (an event's own logo; a white logo gets the Midnight Hall plate via `App\Support\LogoTone`). Slots: the title (one `.page-head__mark` phrase in Vermilion Text allowed), `lead`, `actions`, `meta` (`<li class="page-head__chip">`), `status`.
+- **Hub variant:** the two home pages only: Display-size title, and on desktops the lead and buttons in a right column divided by a hairline, over the soft Daylight aurora. Every other page stacks and stays plain.
+- **Script hooks it keeps:** the class `section-head` (My Day puts its event-time note after it) and, on `/`, `landing-hero` with `landing-hero__actions` on the actions (the sticky bottom bar).
+
+### Status Board (Departure Board)
+- **Style:** Midnight Hall (`#182235` → `#0f172a`) board (`16px` radius, full `1px` `#2b384e` hairline) right under a home page's page head: on an event, tabular live clock, the next talk with a high-contrast amber (`#b45309`) `VIEW` button, and the saved count; on `/`, the featured WordCamp's spotlight. Three columns on desktops.
 
 ### Printed Camp Card Exception
 - The digital Camp Card (`_camp-card.scss`) preserves its distinct printed-badge artifact identity (`Playfair Display`, `JetBrains Mono`, charcoal/dark-wine/ochre badge palette, and `4px`/`5px` badge corners) so shared QR badges read as physical conference credentials.

@@ -89,37 +89,21 @@
 
     {{-- Right Side: Complete Page Content --}}
     <div class="guide-doc-content">
-        <section class="hero-creative hero-creative--broadsheet" aria-labelledby="guide-title">
-            <nav class="hero-breadcrumb" aria-label="Breadcrumb">
-                <a href="{{ route('home') }}">Home</a>
-                <span class="hero-breadcrumb__sep" aria-hidden="true">/</span>
-                <span class="hero-breadcrumb__current" aria-current="page">WordCamp Guide</span>
-            </nav>
+        <x-attendee.page-head title-id="guide-title"
+            :trail="$event
+                ? [['label' => $event->short_name ?: $event->display_name, 'url' => route('event.home', $event)], ['label' => 'WordCamp Guide']]
+                : [['label' => 'Home', 'url' => route('home')], ['label' => 'WordCamp Guide']]">
+            @if ($event)
+                New to {{ $event->short_name ?: 'WordCamp' }}? <span class="page-head__mark">Start here.</span>
+            @else
+                Your first WordCamp? <span class="page-head__mark">Start here.</span>
+            @endif
 
-            <h1 id="guide-title" class="hero-creative__title">
-                @if ($event)
-                    New to {{ $event->short_name ?: 'WordCamp' }}? <span class="hero-creative__highlight">Start here.</span>
-                @else
-                    Your first WordCamp? <span class="hero-creative__highlight">Start here.</span>
-                @endif
-            </h1>
-
-            <p class="hero-creative__lead">
+            <x-slot:lead>
                 How the day flows, key WordCamp terms, packing basics, and hallway tips.
-            </p>
+            </x-slot:lead>
 
-            <div class="hero-creative__pills">
-                <span class="hero-pill"><x-attendee.line-icon name="clock" /> 5-minute read</span>
-                @if ($event && filled($event->venue))
-                    <span class="hero-pill"><x-attendee.line-icon name="map-pin" /> {{ $event->venue }}</span>
-                @else
-                    <span class="hero-pill"><x-attendee.line-icon name="ticket" /> Free community guide</span>
-                @endif
-                <span class="hero-pill"><x-attendee.line-icon name="wifi" /> Works offline</span>
-                <span class="hero-pill"><x-attendee.line-icon name="users" /> Hallway tips</span>
-            </div>
-
-            <div class="hero-creative__actions">
+            <x-slot:actions>
                 <a href="#guide-what" class="btn btn--primary">
                     <span>Read WordCamp 101</span>
                     <span aria-hidden="true">&darr;</span>
@@ -128,8 +112,20 @@
                     <span>Select WordCamp</span>
                     <span aria-hidden="true">&rarr;</span>
                 </a>
-            </div>
-        </section>
+            </x-slot:actions>
+
+            {{-- guide-hero__meta: LineIconsTest checks these chips carry line icons, not emoji. --}}
+            <x-slot:meta class="guide-hero__meta">
+                <li class="page-head__chip"><x-attendee.line-icon name="clock" /> 5-minute read</li>
+                @if ($event && filled($event->venue))
+                    <li class="page-head__chip"><x-attendee.line-icon name="map-pin" /> {{ $event->venue }}</li>
+                @else
+                    <li class="page-head__chip"><x-attendee.line-icon name="ticket" /> Free community guide</li>
+                @endif
+                <li class="page-head__chip"><x-attendee.line-icon name="wifi" /> Works offline</li>
+                <li class="page-head__chip"><x-attendee.line-icon name="users" /> Hallway tips</li>
+            </x-slot:meta>
+        </x-attendee.page-head>
 
 
 @if ($event && ($practical || $cocUrl))
