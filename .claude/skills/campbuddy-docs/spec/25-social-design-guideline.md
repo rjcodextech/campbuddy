@@ -215,3 +215,20 @@ Contributor Day reel gives each table its own cut ("The *Polyglots* table", its 
 Tests: `SocialMediaTest::test_posts_say_the_events_own_facts`, `tests/js/social-kit.test.mjs` (rows and card
 reach the drawing). The studio harness's fixtures (`tools/social-harness/fixtures.js`) give Save the date and Venue
 their day and venue rows too.
+
+## QR codes that scan off a phone screen (1 Dec 2026, owner confirmed twice)
+
+The owner reported the Studio's QR codes did not scan. Measured with a decoder (jsQR, the PNG at full size and
+shrunk to a phone screen's width): Blueprint's 110 px code failed even at full size, Daylight's 158 px one failed
+at phone size; the full tagged link needs ~45 modules. Now:
+- **Short link:** every card's QR opens `/q/{event id}/{post or role}` (`ShortLinkController`, route `event.short`,
+  `[a-z0-9-]{1,48}`), which redirects (302) to the event with the same `utm_source=campbuddy&utm_medium=social&
+  utm_campaign={slug}&utm_content={tag}` — Analytics sees the same tags; ~29 modules. `SocialKit::data()['event']['qrShort']`;
+  `cardQr(kit, tag)` in social-kit.js (posts, people cards, all designs, reels' end card). `event.qr` (long) stays
+  for the native app and the captions. The printed QR kit (badges, standees) is unchanged.
+- **Pixel-sharp modules:** `drawQr` draws every module as a whole number of pixels at the scale being drawn,
+  centred with a two-module quiet zone.
+- **Size:** Blueprint's foot is one card (why scan, the event and CampBuddy × WPSimplified on the left, the QR on the
+  right, 204–270 px); Daylight's QR card is taller (QR ≥ 190 px); the other designs' block is taller and their QR up
+  to 210 px (270 on a story). Checked on WordCamp Delhi 2026: every design, every size, every card scans at full
+  size and at 400 px wide. Tests: `ShortLinkTest`, `social-kit.test.mjs` (`cardQr`), `social-blueprint.test.mjs`.

@@ -42,9 +42,11 @@ export function blueprintGrid(W, H, side = 0) {
   const x = Math.round(side ? 56 : 72);
   const plate = { y: Math.round(52 * k), h: Math.max(72, Math.round(116 * k)) };
   const pill = { y: plate.y + plate.h + Math.round(22 * k), h: Math.max(44, Math.round(50 * k)) };
-  const foot = side ? null : { qr: Math.round(146 * k), pill: Math.round(72 * k), url: Math.round(Math.max(24, 25 * k)) };
+  // The foot is one card: why scan, the event and CampBuddy x WPSimplified on the left, the QR on the right,
+  // at least 200 px (a phone reads it off another phone's screen); the two addresses under it.
+  const foot = side ? null : { card: Math.max(236, Math.round(256 * k)), url: Math.round(Math.max(24, 25 * k)) };
   const margin = Math.max(48, Math.round(50 * k));
-  const footTop = foot ? H - margin - foot.url - Math.round(10 * k) - foot.pill - Math.round(16 * k) - foot.qr : H;
+  const footTop = foot ? H - margin - foot.url - Math.round(12 * k) - foot.card : H;
   return {
     W, H, side, tall, square, short, k, x, w: W - 2 * x, plate, pill, foot, footTop, margin,
     top: pill.y + pill.h + Math.round(30 * k),
@@ -536,52 +538,50 @@ export function paintFoot(ctx, g, c, kit, qrContent, cta, brand, T) {
   const f = g.foot;
   const fonts = T.fonts();
   const y = g.footTop;
-  plateCard(ctx, g.x, y, g.w, f.qr, Math.round(30 * g.k), c, T, { edge: 3 });
-  const pad = Math.round(18 * g.k);
-  const qs = f.qr - 2 * pad;
+  plateCard(ctx, g.x, y, g.w, f.card, Math.round(30 * g.k), c, T, { edge: 3 });
+  const pad = Math.round(16 * g.k);
+  const qs = f.card - 2 * pad;
   const qx = g.x + g.w - pad - qs;
-  T.drawQr(ctx, T.qrLink(kit.event.qr, qrContent), qx, y + pad, qs, c.ink, c.white);
+  T.drawQr(ctx, T.cardQr(kit, qrContent), qx, y + pad, qs, c.ink, c.white);
+  // A thin rule between the words and the code.
+  ctx.fillStyle = T.alpha(c.ink, 0.1);
+  ctx.fillRect(qx - Math.round(14 * g.k), y + pad * 1.5, 2, f.card - pad * 3);
   const tx = g.x + Math.round(30 * g.k);
-  const tw = qx - Math.round(24 * g.k) - tx;
+  const tw = qx - Math.round(30 * g.k) - tx;
+  const top = y + Math.round(24 * g.k);
+  const bottom = y + f.card - Math.round(22 * g.k);
+  // CampBuddy x WPSimplified at the foot of the card's left side.
+  let lockTop = bottom;
+  if (brand) {
+    const mh = Math.max(40, Math.round(50 * g.k));
+    const mw = Math.min(tw, mh * (brand.width / brand.height));
+    const h = mw / (brand.width / brand.height);
+    lockTop = bottom - h;
+    ctx.drawImage(brand, tx, lockTop, mw, h);
+  }
   const evSize = 24;
   ctx.font = `600 ${evSize}px ${fonts.text}`;
   const evText = [[kit.event.name, kit.event.dates].filter(Boolean).join(' · '), [kit.short, kit.event.dates].filter(Boolean).join(' · ')].find((t) => ctx.measureText(t).width <= tw);
   const evLines = evText ? [evText] : [kit.event.name, kit.event.dates].filter(Boolean);
-  let ctaFit = T.fitText(ctx, cta, tw, Math.max(26, Math.round(34 * g.k)), 24, 2, 700, fonts.text);
-  const stack = () => ctaFit.lines.length * ctaFit.size * 1.14 + 8 + evLines.length * evSize * 1.2;
-  if (stack() > f.qr - 16) ctaFit = T.fitText(ctx, cta, tw, 26, 24, 1, 700, fonts.text);
-  let ty = y + (f.qr - stack()) / 2;
+  const room = lockTop - Math.round(14 * g.k) - top;
+  let ctaFit = T.fitText(ctx, cta, tw, Math.max(28, Math.round(34 * g.k)), 24, 2, 700, fonts.text);
+  const stack = () => ctaFit.lines.length * ctaFit.size * 1.14 + 6 + evLines.length * evSize * 1.2;
+  if (stack() > room) ctaFit = T.fitText(ctx, cta, tw, 26, 24, 1, 700, fonts.text);
+  let ty = top + Math.max(0, (room - stack()) / 2);
   ctx.fillStyle = c.ink;
   ctx.font = `700 ${ctaFit.size}px ${fonts.text}`;
   ctaFit.lines.forEach((l, i) => ctx.fillText(l, tx, ty + ctaFit.size * (0.88 + i * 1.14)));
-  ty += ctaFit.lines.length * ctaFit.size * 1.14 + 8;
+  ty += ctaFit.lines.length * ctaFit.size * 1.14 + 6;
   ctx.fillStyle = c.muted;
   evLines.forEach((l, i) => {
     T.fitOneLine(ctx, l, tw, evSize, 600, fonts.text, 24);
     ctx.fillText(l, tx, ty + evSize * (1 + i * 1.2));
   });
-  // The lockup on its pill.
-  const py = y + f.qr + Math.round(18 * g.k);
-  if (brand) {
-    const mh = f.pill * 0.64;
-    const mw = mh * (brand.width / brand.height);
-    const pw = Math.min(g.w, mw + f.pill * 1.1);
-    const px = (g.W - pw) / 2;
-    ctx.save();
-    ctx.shadowColor = T.alpha('#000000', 0.12);
-    ctx.shadowBlur = 28;
-    ctx.shadowOffsetY = 8;
-    ctx.fillStyle = c.white;
-    T.roundRect(ctx, px, py, pw, f.pill, f.pill / 2);
-    ctx.fill();
-    ctx.restore();
-    T.drawContain(ctx, brand, px + f.pill * 0.55, py + (f.pill - mh) / 2, pw - f.pill * 1.1, mh);
-  }
   ctx.font = `600 ${f.url}px ${fonts.text}`;
   const both = [host(kit.event.site), 'campbuddy.club'].filter(Boolean).join('  ·  ');
   const line = ctx.measureText(both).width <= g.w - 40 ? both : 'campbuddy.club';
   ctx.fillStyle = c.muted;
-  ctx.fillText(line, (g.W - ctx.measureText(line).width) / 2, py + f.pill + Math.round(12 * g.k) + f.url * 0.9);
+  ctx.fillText(line, (g.W - ctx.measureText(line).width) / 2, y + f.card + Math.round(12 * g.k) + f.url * 0.9);
 }
 
 /** Landscape: the foot stood up in the panel on the right (why scan, the event, the QR, the lockup). */
@@ -614,7 +614,7 @@ export function paintSide(ctx, g, c, kit, qrContent, cta, brand, T) {
   ctx.fillStyle = c.ink;
   ctx.fillText(url, x + (w - ctx.measureText(url).width) / 2, uy);
   const qs = Math.max(110, Math.min(tw, uy - 34 - y));
-  T.drawQr(ctx, T.qrLink(kit.event.qr, qrContent), x + (w - qs) / 2, y, qs, c.ink, c.white);
+  T.drawQr(ctx, T.cardQr(kit, qrContent), x + (w - qs) / 2, y, qs, c.ink, c.white);
   if (brand) {
     const mh = pillH * 0.58;
     const mw = mh * (brand.width / brand.height);

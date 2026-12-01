@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { crc32, zipStore } from '../../resources/js/zip-store.js';
 
 globalThis.document = { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] };
-const { contrastRatio, daysToGo, personCta, photonUrl, eventLook, mix, paletteFromSite, readable, paginate, paletteFromPixels, personHeadline, postContent, qrLink, reelTools, remoteSources, roleColor, sessionsOfDay, shareLinks, slugify, spotlightCaption, spotlightCaptions, textOn, todayCaption, todayCaptions, unphoton } = await import('../../resources/js/social-kit.js');
+const { cardQr, contrastRatio, daysToGo, personCta, photonUrl, eventLook, mix, paletteFromSite, readable, paginate, paletteFromPixels, personHeadline, postContent, qrLink, reelTools, remoteSources, roleColor, sessionsOfDay, shareLinks, slugify, spotlightCaption, spotlightCaptions, textOn, todayCaption, todayCaptions, unphoton } = await import('../../resources/js/social-kit.js');
 
 test('crc32 matches the standard check value', () => {
   assert.equal(crc32(new TextEncoder().encode('123456789')), 0xcbf43926);
@@ -125,6 +125,9 @@ test('every card links to the event in CampBuddy, tagged with its post or role',
   assert.equal(url.searchParams.get('utm_source'), 'campbuddy');
   assert.equal(url.searchParams.get('utm_campaign'), 'x');
   assert.equal(url.searchParams.get('utm_content'), 'people-speaker');
+  // The cards' QR codes take the short link (ShortLinkController adds the same tags), so they scan off a screen.
+  assert.equal(cardQr({ event: { qr: kit.event.qr, qrShort: 'https://campbuddy.club/q/37' } }, 'save-the-date'), 'https://campbuddy.club/q/37/save-the-date');
+  assert.equal(cardQr({ event: { qr: kit.event.qr } }, 'people-speaker'), qrLink(kit.event.qr, 'people-speaker'), 'no short base: the long link');
 });
 
 test('each event has its own look, always the same for that event', () => {

@@ -619,22 +619,38 @@ function initials(name) {
   return String(name ?? '?').trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('') || '?';
 }
 
-/** A QR in the brand's text colour on its light colour (dark on light, as scanners need). */
+/**
+ * A QR in the brand's text colour on its light colour (dark on light, as scanners need). Every module is
+ * a whole number of pixels at the scale being drawn (a fractional module blurs into its neighbours and a
+ * phone camera can't read it off a screen), centred in `size` with a quiet zone of at least two modules.
+ */
 function drawQr(ctx, url, x, y, size, dark, light) {
   const qr = QRCode(0, 'M');
   qr.addData(url);
   qr.make();
   const count = qr.getModuleCount();
-  const cell = size / (count + 4);
+  const scale = Math.max(1, ctx.getTransform?.().a ?? RES);
+  const cellPx = Math.max(1, Math.floor((size * scale) / (count + 4)));
+  const cell = cellPx / scale;
+  const ox = Math.round((x + (size - count * cell) / 2) * scale) / scale;
+  const oy = Math.round((y + (size - count * cell) / 2) * scale) / scale;
   ctx.fillStyle = light;
   roundRect(ctx, x, y, size, size, size * 0.08);
   ctx.fill();
   ctx.fillStyle = dark;
   for (let r = 0; r < count; r++) {
     for (let c = 0; c < count; c++) {
-      if (qr.isDark(r, c)) ctx.fillRect(x + (c + 2) * cell, y + (r + 2) * cell, Math.ceil(cell), Math.ceil(cell));
+      if (qr.isDark(r, c)) ctx.fillRect(ox + c * cell, oy + r * cell, cell, cell);
     }
   }
+}
+
+/**
+ * What a card's QR opens: the short link (/q/{event id}/{post or role}, ShortLinkController — it carries
+ * the same utm_ tags on to the event), else the full tagged link.
+ */
+export function cardQr(kit, content) {
+  return kit?.event?.qrShort ? `${kit.event.qrShort}/${encodeURIComponent(content)}` : qrLink(kit.event.qr, content);
 }
 
 /** The card's QR link: the event in CampBuddy, tagged with this post or role. */
@@ -1047,7 +1063,8 @@ function grid(W, H, side = 0) {
   const square = H < 1100;
   const tall = H >= 1900;
   // With a side panel (landscape) there is no foot block, only the margin under the words.
-  const blockH = side ? SAFE - 24 : Math.round(H * (square ? 0.25 : (tall ? 0.2 : 0.235)));
+  // Tall enough for a QR of 190 px or more, which scans off a phone screen (1 Dec 2026).
+  const blockH = side ? SAFE - 24 : Math.round(H * (square ? 0.29 : (tall ? 0.2 : 0.245)));
   return {
     W, H, square, tall, blockH, side,
     blockTop: H - blockH,
@@ -1289,10 +1306,10 @@ function paintBlock(ctx, g, block, pal, kit, brand, qrContent, cta, label = '') 
   const right = (block.ticket ? x1 - 40 : g.W - SAFE);
   const pad = g.square ? 28 : (g.tall ? 50 : 38);
   const chipH = g.square ? 44 : (g.tall ? 64 : 52);
-  const qr = Math.min(h - 2 * pad - chipH - 10, g.tall ? 250 : 180);
+  const qr = Math.min(h - 2 * pad - chipH - 10, g.tall ? 270 : 210);
   const qx = right - qr;
   const qy = top + (h - qr - chipH - 10) / 2;
-  drawQr(ctx, qrLink(kit.event.qr, qrContent), qx, qy, qr, pal.ink, color === pal.paper || block.line ? mix(pal.paper, '#ffffff', 0.5) : pal.paper);
+  drawQr(ctx, cardQr(kit, qrContent), qx, qy, qr, pal.ink, color === pal.paper || block.line ? mix(pal.paper, '#ffffff', 0.5) : pal.paper);
   ctx.fillStyle = block.line || color === pal.paper ? mix(pal.paper, pal.ink, 0.06) : pal.paper;
   roundRect(ctx, qx, qy + qr + 10, qr, chipH, 12);
   ctx.fill();
@@ -1371,7 +1388,7 @@ function paintSideBlock(ctx, g, block, pal, kit, brand, qrContent, cta, label = 
   const chipH = big ? 52 : 44;
   const qr = Math.max(120, Math.min(w, H - pad - footH - 22 - chipH - 10 - y));
   const qx = x0 + (pw - qr) / 2;
-  drawQr(ctx, qrLink(kit.event.qr, qrContent), qx, y, qr, pal.ink, color === pal.paper || block.line ? mix(pal.paper, '#ffffff', 0.5) : pal.paper);
+  drawQr(ctx, cardQr(kit, qrContent), qx, y, qr, pal.ink, color === pal.paper || block.line ? mix(pal.paper, '#ffffff', 0.5) : pal.paper);
   ctx.fillStyle = block.line || color === pal.paper ? mix(pal.paper, pal.ink, 0.06) : pal.paper;
   roundRect(ctx, qx, y + qr + 10, qr, chipH, 12);
   ctx.fill();
@@ -1904,7 +1921,8 @@ function daylightGrid(W, H, side = 0) {
   // Landscape: the QR card and the brand bar move to the side column (paintDaylightSide).
   const barH = side ? 0 : Math.round(H * (square ? 0.13 : (tall ? 0.1 : 0.12)));
   const pillH = Math.round(Math.min(W, H) * (square ? 0.074 : 0.08));
-  const cardH = side ? 0 : Math.round(H * (square ? 0.175 : (tall ? 0.125 : 0.15)));
+  // Tall enough for a QR of 190 px or more (1 Dec 2026: the 158 px one didn't scan off a phone screen).
+  const cardH = side ? 0 : Math.round(H * (square ? 0.215 : (tall ? 0.138 : 0.19)));
   const barTop = H - barH;
   const cardTop = side ? H - SAFE + 26 : barTop - cardH - (square ? 6 : 12);
   const logo = H < 700 ? { w: 150, h: 82 } : (square ? { w: 190, h: 104 } : { w: 230, h: 126 });
@@ -2190,7 +2208,7 @@ function paintQrCard(ctx, g, c, pal, kit, qrContent, cta) {
   const pad = g.square ? 18 : 22;
   const qr = h - 2 * pad;
   const qx = x + w - pad - qr;
-  drawQr(ctx, qrLink(kit.event.qr, qrContent), qx, y + pad, qr, pal.ink, c.white);
+  drawQr(ctx, cardQr(kit, qrContent), qx, y + pad, qr, pal.ink, c.white);
   const tx = x + (g.square ? 28 : 36);
   const tw = qx - 28 - tx;
   const small = g.tall ? 28 : 24;
@@ -2268,7 +2286,7 @@ function paintDaylightSide(ctx, g, c, pal, kit, qrContent, cta, brand) {
   ctx.fillStyle = c.ink;
   ctx.fillText(url, x + (w - uw) / 2 + size + 10, uy);
   const qr = Math.max(120, Math.min(tw, uy - size - 16 - y));
-  drawQr(ctx, qrLink(kit.event.qr, qrContent), x + (w - qr) / 2, y, qr, pal.ink, c.white);
+  drawQr(ctx, cardQr(kit, qrContent), x + (w - qr) / 2, y, qr, pal.ink, c.white);
   // The lockup pill, centred under the card.
   if (brand) {
     const mh = pillH * 0.56;
@@ -2957,10 +2975,10 @@ export async function drawPersonCard(canvas, size, design, person, kit, colors, 
     const pad = square ? 30 : (tall ? 56 : 40);
     const blockH = H - ph;
     const chipH = square ? 44 : (tall ? 70 : 54);
-    const qr = Math.min(blockH - 2 * pad - chipH - 10, tall ? 260 : 190);
+    const qr = Math.min(blockH - 2 * pad - chipH - 10, tall ? 270 : 210);
     const qx = W - SAFE - qr;
     const qy = ph + (blockH - qr - chipH - 10) / 2;
-    drawQr(ctx, qrLink(kit.event.qr, `people-${String(person.roles?.[0] ?? 'camp-card').replace(/_/g, '-')}`), qx, qy, qr, pal.ink, pal.paper);
+    drawQr(ctx, cardQr(kit, `people-${String(person.roles?.[0] ?? 'camp-card').replace(/_/g, '-')}`), qx, qy, qr, pal.ink, pal.paper);
     ctx.fillStyle = pal.paper;
     roundRect(ctx, qx, qy + qr + 10, qr, chipH, 12);
     ctx.fill();
@@ -3864,7 +3882,7 @@ export const socialContext = { kit: null, colors: null, style: null, posts: [], 
 
 // What the Blueprint design (social-blueprint.js) draws with: the same fonts, images, QR and colour maths.
 const BLUEPRINT_TOOLS = {
-  loadRemote, brandLockup, drawQr, qrLink, fitText, fitOneLine, roundRect, drawContain, drawCover, trimmed, isLightImage, initials,
+  loadRemote, brandLockup, drawQr, qrLink, cardQr, fitText, fitOneLine, roundRect, drawContain, drawCover, trimmed, isLightImage, initials,
   mix, alpha, readableOn, headlineMarks, seeded, personCta, personHeadline,
   fonts: () => ({ text: FONT, head: HEAD ?? FONT_DISPLAY }),
   cta: (key) => CTA[key] ?? 'Scan to open CampBuddy',
@@ -3872,7 +3890,7 @@ const BLUEPRINT_TOOLS = {
 
 export const reelTools = {
   brandLockup, loadImage, loadRemote, drawContain, drawQr, roundRect, fitText, wrap, initials, paletteOf, recolour, duotone, artInfo, waveMark, globe, readableOn,
-  proxied, logoTile, isLightImage, roleColor, trimmed, personCta, mix, textOn, seeded, alpha, readable,
+  proxied, logoTile, isLightImage, roleColor, trimmed, personCta, mix, textOn, seeded, alpha, readable, cardQr,
   fonts: () => ({ text: FONT, head: HEAD ?? FONT_DISPLAY }),
   siteArt: () => SITE_ART,
   features: FEATURES,

@@ -822,6 +822,9 @@ class SocialKit
                 'timezone' => EventTime::zone($event)->getName(),
                 // Every card's QR: the event in CampBuddy; social-kit.js adds the card's utm_content.
                 'qr' => route('event.home', $event).'?'.http_build_query(['utm_source' => 'campbuddy', 'utm_medium' => 'social', 'utm_campaign' => $event->slug]),
+                // The cards' QR: the short link (/q/{id}/{post}, ShortLinkController), about 29 modules instead
+                // of 45, so the code still scans off a phone screen. social-kit.js adds the post or role.
+                'qrShort' => (string) preg_replace('#/x$#', '', route('event.short', ['eventId' => $event->id, 'content' => 'x'])),
                 // Same event, same look; another event, another (social-kit.js seeds its shapes with this).
                 'seed' => crc32((string) $event->slug),
             ],

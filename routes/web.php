@@ -106,6 +106,10 @@ Route::withoutMiddleware([
     // disk under public/ are served by the web server before PHP ever runs.
     Route::get('/storage/{path}', PublicStorageController::class)->where('path', '.+')->name('storage.public');
 
+    // The short link on the Studio cards' QR codes (ShortLinkController): on to the event with its utm_ tags.
+    Route::get('/q/{eventId}/{content}', \App\Http\Controllers\ShortLinkController::class)
+        ->whereNumber('eventId')->where('content', '[a-z0-9-]{1,48}')->name('event.short');
+
     Route::middleware('event.public')->group(function () {
         Route::get('/event/{event:slug}', [EventPageController::class, 'home'])->name('event.home');
         Route::get('/event/{event:slug}/my-day', [EventPageController::class, 'myDay'])->name('event.my-day');

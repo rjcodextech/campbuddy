@@ -27,7 +27,10 @@ test('the grid keeps every size inside its card: pill under the plate, words abo
     assert.ok(g.margin >= 48, `${W}x${H}: the foot's last line 40 px or more inside the edge`);
     assert.ok(Object.values(g.text).every((s) => s >= 24), `${W}x${H}: no word under 24 px`);
     if (side) assert.equal(g.foot, null, 'landscape: the foot is in the side panel');
-    else assert.ok(g.footTop + g.foot.qr + g.foot.pill + g.foot.url < H, `${W}x${H}: the foot fits`);
+    else {
+      assert.ok(g.footTop + g.foot.card + g.foot.url < H, `${W}x${H}: the foot fits`);
+      assert.ok(g.foot.card - 2 * Math.round(16 * g.k) >= 200, `${W}x${H}: a QR of 200 px or more`);
+    }
   }
   assert.ok(blueprintGrid(1080, 1920).text.head > blueprintGrid(1080, 1350).text.head, 'a story card has the bigger headline');
 });

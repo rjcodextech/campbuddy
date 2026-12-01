@@ -1130,7 +1130,7 @@ function endScene(content) {
       ctx.globalAlpha *= clamp(span(t, 0.6, 0.2));
       ctx.translate(W / 2, y + 40 + qs / 2);
       ctx.scale(0.5 + 0.5 * q, 0.5 + 0.5 * q);
-      T.drawQr(ctx, qrLink(kit.event.qr, `reel-${content}`), -qs / 2, -qs / 2, qs, pal.ink, pal.paper);
+      T.drawQr(ctx, T.cardQr(kit, `reel-${content}`), -qs / 2, -qs / 2, qs, pal.ink, pal.paper);
       ctx.restore();
       y += 40 + qs + 50;
       ctx.save();
@@ -2344,7 +2344,7 @@ function v2End(content, call = null) {
       ctx.fillStyle = '#ffffff';
       T.roundRect(ctx, -qs / 2 - 20, -qs / 2 - 20, qs + 40, qs + 40, 34);
       ctx.fill();
-      T.drawQr(ctx, qrLink(kit.event.qr, `reel-${content}`), -qs / 2, -qs / 2, qs, pal.ink, '#ffffff');
+      T.drawQr(ctx, T.cardQr(kit, `reel-${content}`), -qs / 2, -qs / 2, qs, pal.ink, '#ffffff');
       ctx.restore();
       y += 30 + qs + 44;
       const pp = ease(span(t, cue(reel, 5), 0.4));
