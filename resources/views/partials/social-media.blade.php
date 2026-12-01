@@ -60,7 +60,7 @@
                 <x-button type="button" icon="download" data-posts-zip>Download all posts (ZIP)</x-button>
             </div>
             <div class="grid gap-4 sm:grid-cols-3">
-                @foreach ([['posts', 'Posts', count($kit['posts']).' posts, in the order to share them', 'image'], ['people', 'People cards', $peopleCount.' '.($peopleCount === 1 ? 'card' : 'cards').' for speakers, organizers, volunteers…', 'users'], ['reels', 'Reels', 'Videos with music, 30 s or more, five templates', 'megaphone']] as [$key, $label, $hint, $icon])
+                @foreach ([['posts', 'Posts', count($kit['posts']).' posts, in the order to share them', 'image'], ['people', 'People cards', $peopleCount.' '.($peopleCount === 1 ? 'card' : 'cards').' for speakers, organizers, volunteers…', 'users'], ['reels', 'Reels', 'Videos with music, 30 s or more, in the Blueprint look (six more to pick)', 'megaphone']] as [$key, $label, $hint, $icon])
                     <button type="button" data-studio-open="{{ $key }}" class="group flex items-start gap-4 rounded-xl border border-line bg-white p-5 text-left shadow-xs transition hover:-translate-y-1 hover:border-maroon/30 hover:shadow-lg focus:outline-hidden focus-visible:ring-2 focus-visible:ring-maroon/40">
                         <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-maroon/10 text-maroon-text"><x-icon :name="$icon" class="h-5 w-5" /></span>
                         <span class="min-w-0">
@@ -347,7 +347,7 @@
                         <div class="space-y-1.5 border-b border-line p-2.5 sm:p-3">
                             <span class="cb-label text-xs" id="social-style-label">Design</span>
                             <div class="flex gap-1 overflow-x-auto pb-1 scrollbar-none sm:flex-wrap" role="group" aria-labelledby="social-style-label">
-                                @foreach (['daylight' => 'Daylight', 'classic' => 'Classic', 'poster' => 'Poster', 'frame' => 'Frame', 'ticket' => 'Ticket', 'magazine' => 'Magazine', 'split' => 'Split', 'minimal' => 'Minimal'] as $key => $label)
+                                @foreach (['blueprint' => 'Blueprint', 'daylight' => 'Daylight', 'classic' => 'Classic', 'poster' => 'Poster', 'frame' => 'Frame', 'ticket' => 'Ticket', 'magazine' => 'Magazine', 'split' => 'Split', 'minimal' => 'Minimal'] as $key => $label)
                                     <button type="button" class="cb-btn cb-btn-sm whitespace-nowrap {{ $loop->first ? 'cb-btn-primary' : 'cb-btn-secondary' }}" data-social-style="{{ $key }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}">{{ $label }}</button>
                                 @endforeach
                             </div>
@@ -461,7 +461,7 @@
                                     </div>
 
                                     <div>
-                                        <span class="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted">Effects <span class="font-normal normal-case">(Daylight)</span></span>
+                                        <span class="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted">Effects <span class="font-normal normal-case">(Blueprint, Daylight)</span></span>
                                         <div class="flex flex-wrap gap-x-4 gap-y-2 text-sm">
                                             <label class="flex items-center gap-2"><input type="checkbox" class="cb-check" data-post-effect="glow" checked> Glow</label>
                                             <label class="flex items-center gap-2"><input type="checkbox" class="cb-check" data-post-effect="dots" checked> Dots</label>
@@ -493,7 +493,7 @@
                         <div class="space-y-2 border-b border-line p-2.5 sm:p-3">
                             <span class="cb-label text-xs" id="social-people-design-label">Design</span>
                             <div class="flex gap-1 overflow-x-auto pb-1 scrollbar-none sm:flex-wrap" role="group" aria-labelledby="social-people-design-label">
-                                @foreach (['daylight' => 'Daylight', 'classic' => 'Classic', 'polaroid' => 'Polaroid', 'badge' => 'Badge', 'split' => 'Split', 'minimal' => 'Minimal', 'spotlight' => 'Spotlight', 'arch' => 'Arch'] as $key => $label)
+                                @foreach (['blueprint' => 'Blueprint', 'daylight' => 'Daylight', 'classic' => 'Classic', 'polaroid' => 'Polaroid', 'badge' => 'Badge', 'split' => 'Split', 'minimal' => 'Minimal', 'spotlight' => 'Spotlight', 'arch' => 'Arch'] as $key => $label)
                                     <button type="button" class="cb-btn cb-btn-sm whitespace-nowrap {{ $loop->first ? 'cb-btn-primary' : 'cb-btn-secondary' }}" data-people-design="{{ $key }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}">{{ $label }}</button>
                                 @endforeach
                             </div>

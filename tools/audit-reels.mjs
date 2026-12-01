@@ -75,11 +75,12 @@ if (argv.includes('--harness')) {
         if (r.key.startsWith('spotlight-') && spot++ >= spotlights) continue;
         own.push(await audit(sample, i, null, `${sample} · ${r.title}`));
       }
-      // Every reel is unique: neighbours never share a template (the reels' own picks).
+      // Every reel is unique: neighbours never share a template among the rotated five. Blueprint, the default
+      // since 1 Dec 2026 (owner's pick), is every reel's on purpose; each still has its own cells, glows and music.
       if (!only) {
         const all = [];
         for (const [i] of reels.entries()) all.push((await h.call('prepareReel', sample, i, null)).template);
-        const same = all.map((t, i) => (i && t === all[i - 1] ? `${reels[i - 1].key} and ${reels[i].key} are both ${t}` : null)).filter(Boolean);
+        const same = all.map((t, i) => (i && t === all[i - 1] && t !== 'blueprint' ? `${reels[i - 1].key} and ${reels[i].key} are both ${t}` : null)).filter(Boolean);
         report.push({ reel: `${sample}/neighbours`, issues: same.slice(0, 5).map((s) => ['neighbour-template', s]), warnings: [] });
       }
       if (list(process.env.MATRIX_SAMPLES, ['typical', 'long']).includes(sample)) {

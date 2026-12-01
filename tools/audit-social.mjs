@@ -17,8 +17,8 @@ import { CANVAS_HOOK } from '../tests/browser/helpers/canvas-probe.mjs';
 
 const argv = process.argv.slice(2);
 const SIZES = (process.env.SIZES ?? '1080x1350,1080x1080,1080x1920,1600x900,1200x627').split(',');
-const POSTS = (process.env.POSTS ?? 'daylight,classic,poster,frame,ticket,magazine,split,minimal').split(',');
-const PEOPLE = (process.env.PEOPLE_DESIGNS ?? 'daylight,classic,polaroid,badge,split,minimal,spotlight,arch').split(',');
+const POSTS = (process.env.POSTS ?? 'blueprint,daylight,classic,poster,frame,ticket,magazine,split,minimal').split(',');
+const PEOPLE = (process.env.PEOPLE_DESIGNS ?? 'blueprint,daylight,classic,polaroid,badge,split,minimal,spotlight,arch').split(',');
 // The checks for a 1080-wide post (CAMPBUDDY-BRAND-GUIDELINES.md §8, creative brief §3).
 const POST_CHECKS = { minSize: 24, margin: 40, largeSize: 24, maxWords: 25, maxLevels: 3, emptyGap: 0.45 };
 

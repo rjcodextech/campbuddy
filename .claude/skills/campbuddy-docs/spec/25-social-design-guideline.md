@@ -92,7 +92,7 @@ on the first visit and on **Read the site again** (never on a schedule). Since
 Extra requests per reading: 1 stylesheet + 4 searches + up to 8 probes.
 See [09-admin-panel.md](09-admin-panel.md) → Social media for the admin side.
 
-## Daylight (21 Oct 2026, owner confirmed twice) — the default design
+## Daylight (21 Oct 2026, owner confirmed twice) — the default design until 1 Dec 2026 (now Blueprint)
 
 From the owner's thumbnail guideline (only its rules; no WPSimplified name, logo or palette).
 `Daylight` is the first and default post and people-card design in `resources/js/social-kit.js`
@@ -154,3 +154,38 @@ Every scene but the hook and end card carries the progress bar and the "N OF M �
 word and the big numbers pulse on the beat. Each reel gets its own mood (bright / drive / warm by its place in the
 list; thank-you stays soft) on top of its own key, tempo, progression, arpeggio, lead and groove (`lookFor`). Old
 particles, transitions and post-card tilts are no longer drawn on Daylight; the other designs keep the earlier reels.
+
+## Blueprint (1 Dec 2026, owner confirmed twice) — the default design of posts, people cards and reels
+
+The look of WPSimplified Studio's CampBuddy reels and covers (`E:\Sites\InHouse\wpsimplified\Studio\CampBuddy`:
+`Covers/`, `Videos/final/`, `blueprint/`), drawn by `resources/js/social-blueprint.js` (posts, people cards) and the
+`blueprint` reel template in `social-reels.js`; line icons in `resources/js/social-icons.js` (Lucide outlines,
+`iconFor()` picks one from a row's words). First in both design lists and the reels' default (`v2TemplateOf`: the
+studio's pick, else `blueprint`; `rotate: true` still rotates the brand's five). The other designs stay a click away.
+
+- **Ground:** near-white to a hint of the event's paper, two glows in its main and accent colours, a 36 px blueprint
+  grid (every fifth line in the main colour), a few tinted cells down the two edges only (seeded by the event, per reel
+  by its place), two light streaks across the lower corners. In a reel the glows drift and the grid slides upward.
+- **Top:** the event's logo on a white plate with a two-colour edge (a square mark gets the event's name beside it),
+  centred; under it the post's kicker in a pill (UPPERCASE, tracked, the main colour on white; "· 1/3" on a carousel;
+  a shorter form when it would go under 24 px).
+- **Words:** one centred headline (Baloo 2 or the site's heading font), marked words in the main colour, a hand-drawn
+  two-colour underline under its last line; the line under it in Poppins 600. The headline steps down (to 64 %) and
+  then the line gives way before a card's rows would be split.
+- **Info card:** white, two-colour edge, a gradient bar with its title (`content.card`, else by post: "On stage",
+  "Getting there"…), then rows on their colour's tint — a circle with a line icon, or a chip with a talk's time — the
+  title (two lines) and a meta line (up to four, never under 24 px). Faces (3 a row, whole names on up to four lines),
+  logo tiles (3 a row) or the countdown's big number take the card's body instead. Rows per card: 4 (portrait),
+  3 (square), 5–6 (story), 2 (landscape); a longer list is split evenly (1/2, 2/2).
+- **Foot:** the QR card (why scan, the event on one line or two, the QR), CampBuddy × WPSimplified on a white pill,
+  then "event-site · campbuddy.club" (only campbuddy.club when the site's address doesn't fit). Landscape: the same,
+  stood up in the side panel.
+- **People card:** the round photo in the two-colour ring, the whole name on one line (first name highlighted), a card
+  titled with their roles: their talk with its day, time and room from the schedule, their Contributor Day table,
+  "Ask me about…", then the event's dates and place.
+- **Reels:** every scene on the Blueprint ground; the logo plate and the end card's plates get the two-colour edge; the
+  step pill becomes the centred pill "KICKER · 2/7"; headlines centred with the underline drawn in; rows are white with
+  their colour's edge and a numbered circle (a time on a chip), at most 230 px tall and set a little above the middle.
+- **Checked:** `tools/audit-social.mjs --harness` (Blueprint is now in its default list): 24 findings, all on the
+  stress samples' longest names at 1200 × 627, against ~1,470 for Daylight in the same run; `tools/audit-reels.mjs`:
+  no safe-box, overlap or contrast issue; tests `tests/js/social-blueprint.test.mjs`, `social-reels.test.mjs`.

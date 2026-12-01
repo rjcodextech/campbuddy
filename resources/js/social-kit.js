@@ -24,6 +24,7 @@ import { zipStore } from './zip-store.js';
 import { withPngDpi } from './attendee/png-dpi.js';
 import { FONT_DISPLAY, FONT_TEXT, loadBrandFonts } from './brand.js';
 import { asCaptions, captionBox, captionsText, makeCaptions, names, networkLabel, xLength } from './social-captions.js';
+import { drawBlueprintPerson, drawBlueprintPost, planBlueprint } from './social-blueprint.js';
 
 // Instagram portrait, square (Instagram, LinkedIn), story / reel cover, X (16:9) and LinkedIn / blog link (1.91:1).
 const SIZES = { '1080x1350': [1080, 1350], '1080x1080': [1080, 1080], '1080x1920': [1080, 1920], '1600x900': [1600, 900], '1200x627': [1200, 627] };
@@ -58,7 +59,7 @@ export function useArt(index = 0) {
 // The Daylight effects a card draws (the Social media page's per-card switches): dot grid, glows, waves.
 // Carried on the card's grid (g.effects), not in a global, so cards drawn at the same time can't mix them.
 const EFFECTS_ON = { dots: true, glow: true, waves: true };
-const PEOPLE_DESIGNS = ['daylight', 'classic', 'polaroid', 'badge', 'split', 'minimal', 'spotlight', 'arch'];
+const PEOPLE_DESIGNS = ['blueprint', 'daylight', 'classic', 'polaroid', 'badge', 'split', 'minimal', 'spotlight', 'arch'];
 const MOTIFS = ['rings', 'dots', 'stripes', 'triangles', 'waves', 'arcs', 'blocks', 'plus'];
 const TEXTURES = ['circle', 'diamond', 'arc', 'bars'];
 // The side margin for any word, QR or logo (the templates keep 80–100 px).
@@ -252,9 +253,9 @@ export function eventLook(seed) {
     texture: pick(TEXTURES),
     corner: r() < 0.5 ? 'right' : 'left',
     tilt: r() < 0.5 ? -1 : 1,
-    // Daylight first for every event (the brand guideline); the other designs stay a click away.
-    style: 'daylight',
-    design: 'daylight',
+    // Blueprint first for every event (WPSimplified Studio's CampBuddy look, 1 Dec 2026); the others stay a click away.
+    style: 'blueprint',
+    design: 'blueprint',
     pick: { style: pick(POST_DESIGNS), design: pick(PEOPLE_DESIGNS) },
     rnd: r,
   };
@@ -1039,7 +1040,7 @@ export function postContent(post, fields, kit, pick) {
 // the event, the QR and CampBuddy's mark. Faces and photos are never under
 // words: a picture gets its own box and the words sit below it.
 
-const POST_DESIGNS = ['daylight', 'classic', 'poster', 'frame', 'ticket', 'magazine', 'split', 'minimal'];
+const POST_DESIGNS = ['blueprint', 'daylight', 'classic', 'poster', 'frame', 'ticket', 'magazine', 'split', 'minimal'];
 
 /** The grid every card shares: the block at the foot, the header, the column. */
 function grid(W, H, side = 0) {
@@ -1510,12 +1511,13 @@ export function planPost(content, size, styleName, colors) {
   const W = FW - side;
   const g = grid(W, H, side);
   const design = POST_DESIGNS.includes(styleName) ? styleName : 'classic';
-  // Only Daylight highlights *marked* words; the other designs show the words without the stars.
-  if (design !== 'daylight') content = { ...content, headline: String(content.headline ?? '').replace(/\*/g, '') };
+  // Only Daylight and Blueprint highlight *marked* words; the other designs show the words without the stars.
+  if (design !== 'daylight' && design !== 'blueprint') content = { ...content, headline: String(content.headline ?? '').replace(/\*/g, '') };
   const L = layoutFor(design, g, paletteOf(colors));
   const ctx = document.createElement('canvas').getContext('2d');
   useArt(content.artIndex ?? 0);
 
+  if (design === 'blueprint') return planBlueprint(ctx, content, W, H, side, null, BLUEPRINT_TOOLS);
   if (design === 'daylight') {
     const d = daylightGrid(W, H, side);
     if (content.body.type === 'photos') {
@@ -1777,6 +1779,11 @@ export async function drawEventPost(canvas, size, styleName, content, kit, color
   const pal = paletteOf(colors);
   const g = grid(W, H, side);
   const design = POST_DESIGNS.includes(styleName) ? styleName : 'classic';
+  if (design === 'blueprint') {
+    useArt(content.artIndex ?? 0);
+    await drawBlueprintPost(ctx, W, H, content, kit, pal, page, side, BLUEPRINT_TOOLS);
+    return;
+  }
   if (design === 'daylight') {
     await drawDaylightPost(ctx, W, H, content, kit, pal, page, side);
     return;
@@ -2633,6 +2640,11 @@ export async function drawPersonCard(canvas, size, design, person, kit, colors, 
   RES = scale;
   const ctx = canvas.getContext('2d');
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  if (design === 'blueprint') {
+    useArt(person.artIndex ?? 0);
+    await drawBlueprintPerson(ctx, W, H, person, kit, paletteOf(colors), side, BLUEPRINT_TOOLS);
+    return;
+  }
   if (design === 'daylight') {
     await drawDaylightPerson(ctx, W, H, person, kit, paletteOf(colors), colors, side);
     return;
@@ -3849,6 +3861,14 @@ async function publish(btn, kit, card, redraw, current) {
 // The page's live state (filled by initSocialKit) and the drawing helpers the
 // reels share with the cards, so a reel looks like the event's posts.
 export const socialContext = { kit: null, colors: null, style: null, posts: [], ready: Promise.resolve() };
+
+// What the Blueprint design (social-blueprint.js) draws with: the same fonts, images, QR and colour maths.
+const BLUEPRINT_TOOLS = {
+  loadRemote, brandLockup, drawQr, qrLink, fitText, fitOneLine, roundRect, drawContain, drawCover, trimmed, isLightImage, initials,
+  mix, alpha, readableOn, headlineMarks, seeded, personCta, personHeadline,
+  fonts: () => ({ text: FONT, head: HEAD ?? FONT_DISPLAY }),
+  cta: (key) => CTA[key] ?? 'Scan to open CampBuddy',
+};
 
 export const reelTools = {
   brandLockup, loadImage, loadRemote, drawContain, drawQr, roundRect, fitText, wrap, initials, paletteOf, recolour, duotone, artInfo, waveMark, globe, readableOn,

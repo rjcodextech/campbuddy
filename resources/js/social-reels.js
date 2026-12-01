@@ -32,6 +32,8 @@ import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
 import { contrastRatio, daysToGo, drawEventPost, planPost, postContent, qrLink, reelTools as T, socialContext as C, spotlightCaptions } from './social-kit.js';
 import { asCaptions, captionBox, captionsText, forReel, makeCaptions, names, networkLabel } from './social-captions.js';
 import { loadBrandFonts } from './brand.js';
+import { blueprintColors, paintBlueprintGround } from './social-blueprint.js';
+import { iconFor, strokeIcon } from './social-icons.js';
 import { zipStore } from './zip-store.js';
 
 const W = 1080;
@@ -1205,6 +1207,19 @@ const V2_TOP = SAFE.top + V2_LOGO_H + 28;
 const V2_BOTTOM = SAFE.bottom - V2_STRIP - 28;
 
 export const REEL_TEMPLATES = {
+  // The default (1 Dec 2026): WPSimplified Studio's CampBuddy reels — the light blueprint grid, the logo on a
+  // white plate, the scene's words in a pill, a centred headline with a hand-drawn underline, numbered rows.
+  blueprint: {
+    label: 'Blueprint',
+    // The end card and the big numbers on the ground without its grid: the logos and the number stand on calm paper.
+    ground: (kind) => (kind === 'gradient' ? 'blueprint-plain' : 'blueprint'),
+    align: 'center',
+    anim: 'rise',
+    cut: 'wave',
+    effects: { glow: true, dots: true, waves: true, motif: false, eq: false, sparks: false },
+    features: { karaoke: false, markerWave: false, countUp: true, ghostReveal: false, loopEnd: false, blueprint: true, swash: true },
+    music: {},
+  },
   pulse: {
     label: 'Pulse',
     ground: (kind) => kind,
@@ -1286,6 +1301,7 @@ const inkGround = (pal) => T.mix(pal.ink, '#000000', 0.15);
 /** The flat colour behind the words on a ground (for contrast). */
 function v2GroundColor(reel, kind) {
   const { pal } = reel;
+  if (kind === 'blueprint' || kind === 'blueprint-plain') return T.mix(pal.paper, '#ffffff', 0.85);
   if (kind === 'paper' || kind === 'mono') return pal.paper;
   if (kind === 'gradient') return T.mix(pal.primary, pal.ink, 0.2);
   if (kind === 'bold-a') return pal.secondary;
@@ -1322,6 +1338,11 @@ function v2Ground(ctx, time, reel, kind) {
     ctx.fillStyle = rg;
     ctx.fillRect(0, 0, W, H);
   };
+  if (kind === 'blueprint' || kind === 'blueprint-plain') {
+    // The same ground as the Blueprint posts; each reel its own filled-in cells.
+    paintBlueprintGround(ctx, W, H, blueprintColors(pal, T), ((reel.kit.event.seed >>> 0) + (reel.item?.variant ?? 0) * 7919) >>> 0, T, kind === 'blueprint-plain' ? { ...fx, dots: false, waves: false } : fx, time);
+    return;
+  }
   if (kind === 'paper') {
     daylightGround(ctx, time, reel, reel.look?.backdrop ?? 'pattern');
   } else if (kind === 'mono') {
@@ -1535,6 +1556,7 @@ function v2Brand(ctx, reel, t) {
     T.roundRect(ctx, x, SAFE.top, w, h, 24);
     ctx.fill();
     ctx.restore();
+    if (reel.features?.blueprint) edge(ctx, reel, x, SAFE.top, w, h, 24);
     T.drawContain(ctx, reel.logo, x + 14, SAFE.top + 12, w - 28, h - 24);
   }
   // CampBuddy × WPSimplified.
@@ -1556,12 +1578,56 @@ function v2Brand(ctx, reel, t) {
   ctx.restore();
 }
 
+/** Blueprint's two-colour edge round a white plate (the posts' plateCard). */
+function edge(ctx, reel, x, y, w, h, r) {
+  const c = blueprintColors(reel.pal, T);
+  const g = ctx.createLinearGradient(x, y, x + w, y + h);
+  g.addColorStop(0, c.from);
+  g.addColorStop(1, c.to);
+  ctx.save();
+  ctx.strokeStyle = g;
+  ctx.lineWidth = 3;
+  T.roundRect(ctx, x + 1.5, y + 1.5, w - 3, h - 3, Math.max(0, r - 1.5));
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Blueprint's pill: the scene's words (its kicker, else its step) and where it stands ("2/7"), centred. */
+function blueprintPill(ctx, reel, t, label, y) {
+  const c = blueprintColors(reel.pal, T);
+  const { text } = T.fonts();
+  const p = back(span(t, 0, 0.35));
+  const h = 66;
+  ctx.save();
+  ctx.globalAlpha *= clamp(p);
+  try { ctx.letterSpacing = '0.12em'; } catch { /* no tracking */ }
+  ctx.font = `700 34px ${text}`;
+  const words = label.toUpperCase();
+  const tw = Math.min(TEXT_W - 80, ctx.measureText(words).width);
+  const w = tw + 80;
+  const x = (W - w) / 2;
+  ctx.translate(0, (1 - clamp(p)) * 14);
+  ctx.fillStyle = '#ffffff';
+  T.roundRect(ctx, x, y, w, h, h / 2);
+  ctx.fill();
+  ctx.strokeStyle = c.accent;
+  ctx.lineWidth = 3;
+  T.roundRect(ctx, x + 1.5, y + 1.5, w - 3, h - 3, h / 2);
+  ctx.stroke();
+  ctx.fillStyle = c.accent;
+  ctx.textAlign = 'left';
+  ctx.fillText(words, x + 40, y + h / 2 + 12, tw);
+  ctx.restore();
+  return y + h + 44;
+}
+
 /** The progress bar and the step pill ("2 OF 7 · Schedule") at the top of the safe zone; returns where content starts. */
 function v2Header(ctx, reel, t, scene) {
   const { pal } = reel;
   const steps = reel.scenes.filter((s) => s.step);
   const index = steps.indexOf(scene);
   if (index < 0) return V2_TOP;
+  if (reel.features?.blueprint) return blueprintPill(ctx, reel, t, `${scene.words?.kicker || scene.step} · ${index + 1}/${steps.length}`, V2_TOP + 6);
   const { text } = T.fonts();
   const light = v2Ink(reel).light;
   const w = SAFE.right - SAFE.left;
@@ -1700,8 +1766,29 @@ function v2Headline(ctx, reel, words, x, y, t, k, colors, { size = 112, min = 64
       cx += ww + space;
     }
     ctx.restore();
+    if (reel.features?.swash && i === fit.lines.length - 1 && p > 0) {
+      const c = blueprintColors(reel.pal, T);
+      const x0 = (align === 'center' ? x - total / 2 : x) - 6;
+      const x1 = x0 + (total + 12) * ease(span(t, cue(reel, k + i) + 0.2, 0.45));
+      if (x1 - x0 > 8) {
+        const weight = Math.max(7, fit.size * 0.075);
+        const by = ly + fit.size * 0.22;
+        const g = ctx.createLinearGradient(x0, by, x0 + total + 12, by);
+        g.addColorStop(0, c.from);
+        g.addColorStop(1, c.to);
+        ctx.save();
+        ctx.strokeStyle = g;
+        ctx.lineCap = 'round';
+        ctx.lineWidth = weight;
+        ctx.beginPath();
+        ctx.moveTo(x0, by + weight * 0.5);
+        ctx.quadraticCurveTo((x0 + x1) / 2, by - weight * 0.9, x1, by - weight * 0.2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
   });
-  return y + fit.lines.length * lh + 10;
+  return y + fit.lines.length * lh + (reel.features?.swash ? fit.size * 0.3 : 0) + 10;
 }
 
 function v2Line(ctx, reel, words, x, y, t, k, color, { size = 42, lines = 3, align = 'left', weight = 600, width = SAFE.right - SAFE.left, isHook = false } = {}) {
@@ -1729,7 +1816,21 @@ function v2Rows(ctx, reel, rows, y, t, k, bottom = V2_BOTTOM) {
   const gap = 20;
   const pad = 28;
   // Three rows or fewer may grow taller, so a long talk title keeps a readable size over three lines.
-  const rowH = Math.max(104, Math.min(rows.length === 1 ? 460 : (rows.length <= 3 ? 220 : 170), (bottom - y - gap * (rows.length - 1)) / Math.max(1, rows.length)));
+  let rowH = Math.max(104, Math.min(rows.length === 1 ? 460 : (rows.length <= 3 ? 220 : 170), (bottom - y - gap * (rows.length - 1)) / Math.max(1, rows.length)));
+  if (reel.features?.blueprint) {
+    // Blueprint's rows are list rows, never a tall empty box: as tall as their words need (230 px at most when
+    // that's enough), the block set a little above the middle.
+    const { text: tf } = T.fonts();
+    const need = Math.max(...rows.map((row) => {
+      const tw = w - 26 - (/^\d{1,2}[:.]\d{2}/.test(String(row.mark ?? '')) ? 250 : 122) - 26;
+      const title = fitAll(ctx, row.title, tw, 40, 34, row.meta ? 2 : 3, 700, tf);
+      let meta = row.meta ? fitAll(ctx, row.meta, tw, 34, 34, 1, 600, tf) : null;
+      if (meta && meta.lines.length > 1) meta = fitAll(ctx, row.meta, tw, 34, 34, 4, 600, tf);
+      return title.lines.length * title.size * 1.2 + (meta ? meta.size * (1.4 + (meta.lines.length - 1) * 1.25) : 0) + 48;
+    }));
+    rowH = Math.min(rowH, Math.max(need, rows.length === 1 ? 230 : 190));
+    y += Math.max(0, (bottom - y - rows.length * (rowH + gap) + gap) * 0.35);
+  }
   // A time ("10:00 AM") is set as the hour large with AM / PM small under it; any other mark (1, 2, 11) large.
   const marks = rows.map((row, i) => {
     const mark = String(row.mark ?? i + 1);
@@ -1766,6 +1867,11 @@ function v2Rows(ctx, reel, rows, y, t, k, bottom = V2_BOTTOM) {
     T.roundRect(ctx, SAFE.left, ry, w, rowH, 30);
     ctx.fill();
     ctx.shadowColor = 'transparent';
+    if (reel.features?.blueprint) {
+      blueprintRow(ctx, reel, row, m, i, SAFE.left, ry, w, rowH, markW);
+      ctx.restore();
+      return;
+    }
     // The mark, shrunk until it fits its column with `pad` on each side.
     let size = sizeFor(m);
     ctx.font = `900 ${size}px ${head}`;
@@ -1814,6 +1920,69 @@ function v2Rows(ctx, reel, rows, y, t, k, bottom = V2_BOTTOM) {
     ctx.restore();
   });
   return y + rows.length * (rowH + gap) - gap;
+}
+
+/**
+ * One Blueprint row (WPSimplified Studio's numbered list): the row's colour on its edge and in a circle with
+ * the mark (a number, else the row's icon) — or a chip for a time — then the words.
+ */
+function blueprintRow(ctx, reel, row, m, i, x, y, w, h, markW) {
+  const c = blueprintColors(reel.pal, T);
+  const { head, text } = T.fonts();
+  const tone = c.tones[i % c.tones.length];
+  ctx.save();
+  ctx.strokeStyle = T.alpha(tone, 0.5);
+  ctx.lineWidth = 3;
+  T.roundRect(ctx, x + 1.5, y + 1.5, w - 3, h - 3, 30);
+  ctx.stroke();
+  const pad = 26;
+  let lead;
+  if (m.sub) {
+    // A time: "10:00 AM" on one chip.
+    const label = `${m.main} ${m.sub}`;
+    ctx.font = `800 34px ${text}`;
+    lead = ctx.measureText(label).width + 44;
+    const ch = 68;
+    ctx.fillStyle = tone;
+    T.roundRect(ctx, x + pad, y + (h - ch) / 2, lead, ch, ch / 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'left';
+    ctx.fillText(label, x + pad + 22, y + h / 2 + 12);
+  } else {
+    const d = Math.min(96, h - 32);
+    lead = d;
+    const cx = x + pad + d / 2;
+    const cy = y + h / 2;
+    ctx.fillStyle = tone;
+    ctx.beginPath();
+    ctx.arc(cx, cy, d / 2, 0, Math.PI * 2);
+    ctx.fill();
+    if (/^\d{1,2}$/.test(m.main)) {
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `900 ${Math.round(d * 0.52)}px ${head}`;
+      ctx.textAlign = 'center';
+      ctx.fillText(m.main, cx, cy + d * 0.19);
+    } else strokeIcon(ctx, row.icon || iconFor(`${row.title} ${row.meta ?? ''}`), cx, cy, d * 0.5, '#ffffff', 2.2);
+  }
+  const tx = x + pad + lead + 24;
+  const tw = w - (tx - x) - pad;
+  const title = fitAll(ctx, row.title, tw, 40, 34, row.meta && h < 200 ? 2 : 3, 700, text);
+  let meta = row.meta ? fitAll(ctx, row.meta, tw, 34, 34, 1, 600, text) : null;
+  if (meta && meta.lines.length > 1) meta = fitAll(ctx, row.meta, tw, 34, 34, 4, 600, text);
+  const metaH = meta ? meta.size * (1.4 + (meta.lines.length - 1) * 1.25) : 0;
+  let ty = y + (h - (title.lines.length * title.size * 1.2 + metaH)) / 2;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = c.ink;
+  ctx.font = `700 ${title.size}px ${text}`;
+  title.lines.forEach((l, j) => ctx.fillText(l, tx, ty + (j + 0.85) * title.size * 1.2));
+  ty += title.lines.length * title.size * 1.2;
+  if (meta) {
+    ctx.fillStyle = c.muted;
+    ctx.font = `600 ${meta.size}px ${text}`;
+    meta.lines.forEach((l, j) => ctx.fillText(l, tx, ty + meta.size * (1.1 + j * 1.25)));
+  }
+  ctx.restore();
 }
 
 /** Faces in a grid, each in a ring, with the whole name (shrunk, never cut) and an optional line. */
@@ -2035,7 +2204,7 @@ function v2Fact({ step, ground = 'paper', kicker, headline, line, body = null, b
         const blockH = (kicker ? 64 : 0) + blockHeight(ctx, headline, line, { size: 112, min: 56, lines: 4 }) + 30 + (share ? 100 : 0);
         y = Math.max(y, y + (V2_BOTTOM - y - blockH) * 0.42);
       }
-      if (kicker) {
+      if (kicker && !reel.features?.blueprint) {
         const p = ease(span(t, cue(reel, 0), 0.4));
         ctx.save();
         ctx.globalAlpha *= p;
@@ -2142,9 +2311,10 @@ function v2End(content, call = null) {
         ctx.globalAlpha *= clamp(p);
         ctx.translate(W / 2, y + (h + 40) / 2);
         ctx.scale(0.7 + 0.3 * p, 0.7 + 0.3 * p);
-        ctx.fillStyle = T.mix(pal.paper, '#ffffff', 0.7);
+        ctx.fillStyle = reel.features?.blueprint ? '#ffffff' : T.mix(pal.paper, '#ffffff', 0.7);
         T.roundRect(ctx, -(w + 80) / 2, -(h + 40) / 2, w + 80, h + 40, (h + 40) / 2);
         ctx.fill();
+        if (reel.features?.blueprint) edge(ctx, reel, -(w + 80) / 2, -(h + 40) / 2, w + 80, h + 40, (h + 40) / 2);
         ctx.drawImage(img, -w / 2, -h / 2, w, h);
         ctx.restore();
         return y + h + 40;
@@ -2425,10 +2595,15 @@ function v2Scenes(reel, spec) {
 // The brand's five reel templates (§9), in the order neighbouring reels take them; Pulse stays a pick in the studio.
 const OWN_TEMPLATES = ['daylight', 'stage', 'poster', 'photo', 'minimal'];
 
-/** The template a reel uses: the studio's pick, else its own of the five by its place in the list (neighbours differ). */
+/**
+ * The template a reel uses: the studio's pick, else Blueprint (1 Dec 2026, owner's pick: WPSimplified Studio's
+ * CampBuddy look on every reel; each reel still its own cells, glows and music). OWN_TEMPLATES stays the
+ * rotation for `rotate: true` (a studio option kept for the other five).
+ */
 function v2TemplateOf(item, seed) {
   if (item.template && REEL_TEMPLATES[item.template]) return item.template;
-  return OWN_TEMPLATES[((item.variant ?? 0) + ((Number(seed) >>> 0) % OWN_TEMPLATES.length)) % OWN_TEMPLATES.length];
+  if (item.rotate) return OWN_TEMPLATES[((item.variant ?? 0) + ((Number(seed) >>> 0) % OWN_TEMPLATES.length)) % OWN_TEMPLATES.length];
+  return 'blueprint';
 }
 
 /**
@@ -2714,7 +2889,7 @@ async function prepare(item, kit, colors, style) {
   const spec = item.build(style, colors);
   // The event's colours, deepened until they read (§8 rule 1: never below 4.5:1 on their ground).
   const pal = T.paletteOf(T.readable(colors));
-  const reel = { item, kit, colors, pal, scenes: [], photos: new Map(), art: {}, dots: [], look: lookFor(item.variant ?? 0, kit.event.seed), daylight: !style || style === 'daylight' };
+  const reel = { item, kit, colors, pal, scenes: [], photos: new Map(), art: {}, dots: [], look: lookFor(item.variant ?? 0, kit.event.seed), daylight: !style || style === 'daylight' || style === 'blueprint' };
 
   const [logo, campbuddy, wps] = await Promise.all([
     T.loadRemote(kit, kit.event.logo || kit.event.mark),
@@ -2810,7 +2985,9 @@ async function prepare(item, kit, colors, style) {
   const beatNow = 60 / reelBpm(MOODS[item.mood] ?? MOODS.bright, reel.look);
   for (const sc of reel.scenes) {
     if (!sc.count) continue;
-    const need = Math.ceil((0.3 * sc.count + 0.5) / beatNow - 1e-6);
+    // Blueprint's pill also says where the scene stands ("· 2/7"), and a scene with no kicker shows its step there.
+    const pill = reel.features?.blueprint && sc.step ? 1 + (sc.words?.kicker ? 0 : wordCount(sc.step)) : 0;
+    const need = Math.ceil((0.3 * (sc.count + pill) + 0.5) / beatNow - 1e-6);
     sc.beats = sc.hook ? Math.min(Math.max(sc.beats, need), Math.floor(3 / beatNow)) : Math.max(sc.beats, need);
   }
 

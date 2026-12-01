@@ -180,7 +180,7 @@ test('each reel keeps its own tempo, still on a steady beat', () => {
   assert.ok(_internals.PROGRESSIONS.every((p) => p.length === 4));
 });
 
-test('neighbouring reels take different templates of the five; Pulse stays a pick, without ghosts or a cross-fade', () => {
+test('reels take Blueprint unless the studio picks; rotating gives neighbours different templates of the five; Pulse stays a pick', () => {
   const { REEL_TEMPLATES, v2TemplateOf, topicIconFor } = _internals;
   assert.ok(REEL_TEMPLATES.pulse, 'Pulse template exists');
   assert.equal(REEL_TEMPLATES.pulse.label, 'Pulse');
@@ -190,15 +190,26 @@ test('neighbouring reels take different templates of the five; Pulse stays a pic
   assert.deepEqual(REEL_TEMPLATES.pulse.features, { karaoke: true, markerWave: true, countUp: true, ghostReveal: false, loopEnd: false });
   assert.equal(REEL_TEMPLATES.pulse.effects.motif, false);
 
-  // Nothing chosen in the studio: each reel its own of the brand's five (§9), never the same as its neighbour.
+  // Nothing chosen in the studio: Blueprint, WPSimplified Studio's CampBuddy look (owner, 1 Dec 2026).
+  assert.equal(REEL_TEMPLATES.blueprint.label, 'Blueprint');
+  assert.equal(REEL_TEMPLATES.blueprint.align, 'center');
+  assert.equal(REEL_TEMPLATES.blueprint.ground('ink', 0), 'blueprint', 'every scene on the light blueprint ground');
+  assert.equal(REEL_TEMPLATES.blueprint.ground('gradient', 5), 'blueprint-plain', 'the end card and big numbers without the grid');
+  assert.ok(REEL_TEMPLATES.blueprint.features.blueprint && REEL_TEMPLATES.blueprint.features.swash);
+  for (const seed of [0, 123, 456]) {
+    assert.deepEqual(Array.from({ length: 6 }, (_, variant) => v2TemplateOf({ variant }, seed)), Array(6).fill('blueprint'));
+  }
+
+  // Asked to rotate: each reel its own of the brand's five (§9), never the same as its neighbour.
   const five = ['daylight', 'stage', 'poster', 'photo', 'minimal'];
   for (const seed of [0, 123, 456]) {
-    const picks = Array.from({ length: 12 }, (_, variant) => v2TemplateOf({ variant }, seed));
+    const picks = Array.from({ length: 12 }, (_, variant) => v2TemplateOf({ variant, rotate: true }, seed));
     assert.ok(picks.every((t) => five.includes(t)), picks.join());
     picks.slice(1).forEach((t, i) => assert.notEqual(t, picks[i], `reels ${i + 1} and ${i + 2}`));
     assert.equal(new Set(picks.slice(0, 5)).size, 5, 'five reels in a row, five templates');
   }
   assert.equal(v2TemplateOf({ variant: 3 }, 7), v2TemplateOf({ variant: 3, template: null }, 7), 'the same reel, the same pick');
+  assert.equal(v2TemplateOf({ template: 'blueprint', rotate: true }, 0), 'blueprint', 'a pick wins over rotating');
   assert.equal(v2TemplateOf({ template: 'pulse' }, 0), 'pulse', 'Pulse is still a pick');
 
   // Explicit studio pick is respected
