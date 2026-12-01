@@ -127,6 +127,62 @@
             </x-slot:meta>
         </x-attendee.page-head>
 
+        {{-- The guide as a game (guide-play.js): a stamp per chapter, a level, the words quiz and the
+             packing list. Hidden until the script runs; everything stays on this device. --}}
+        @php
+            $guideChapters = [
+                ['what', 'guide-what', 'compass', 'What is it?'],
+                ['day', 'guide-day', 'calendar', 'Your day'],
+                ['words', 'guide-words', 'message-circle', 'Words'],
+                ['tips', 'guide-tips', 'lightbulb', 'Tips'],
+                ['students', 'guide-students', 'graduation-cap', 'Students'],
+                ['bring', 'guide-bring', 'briefcase', 'What to bring'],
+                ['offline', 'offline', 'wifi', 'Offline'],
+                ['faq', 'guide-faq', 'help-circle', 'FAQ'],
+            ];
+        @endphp
+        <section class="guide-passport" data-guide-passport hidden aria-labelledby="guide-passport-title">
+            <div class="guide-passport__head">
+                <div class="guide-passport__titles">
+                    <span class="guide-passport__level" data-guide-level>Newcomer</span>
+                    <h2 id="guide-passport-title" class="guide-passport__title">Your WordCamp passport</h2>
+                    <p class="guide-passport__hint">Read a chapter to stamp it. Stamp all {{ count($guideChapters) }} and you're WordCamp-ready.</p>
+                </div>
+                <ul class="guide-passport__meters" role="list">
+                    <li><strong data-guide-count="stamps">0</strong><span>/{{ count($guideChapters) }} stamps</span></li>
+                    <li><strong data-guide-count="words">0</strong><span>/{{ count(FirstTimerGuide::glossary()) }} words</span></li>
+                    <li><strong data-guide-count="bag">0</strong><span>/{{ count(FirstTimerGuide::bring()) }} packed</span></li>
+                </ul>
+            </div>
+
+            <ol class="guide-passport__stamps" role="list">
+                @foreach ($guideChapters as [$key, $anchor, $icon, $label])
+                    <li>
+                        <a class="guide-stamp" href="#{{ $anchor }}" data-guide-stamp="{{ $key }}">
+                            <span class="guide-stamp__seal" aria-hidden="true"><x-attendee.line-icon :name="$icon" /></span>
+                            <span class="guide-stamp__label">{{ $label }}</span>
+                        </a>
+                    </li>
+                @endforeach
+            </ol>
+
+            <div class="guide-passport__done" data-guide-done hidden>
+                <span class="guide-passport__badge" aria-hidden="true"><x-attendee.line-icon name="award" /></span>
+                <p class="guide-passport__done-text"><strong>You're WordCamp-ready.</strong> Every chapter is stamped.</p>
+                @if ($event)
+                    <a class="btn btn--primary btn--compact" href="{{ route('event.my-day', $event) }}">Open My Day <span aria-hidden="true">&rarr;</span></a>
+                @else
+                    <a class="btn btn--primary btn--compact" href="{{ route('home') }}#find-your-camp">Find your WordCamp <span aria-hidden="true">&rarr;</span></a>
+                @endif
+            </div>
+
+            <p class="guide-passport__foot">
+                Saved on this device only.
+                <button type="button" class="link-button" data-guide-reset>Start over</button>
+            </p>
+            <p class="u-visually-hidden" aria-live="polite" data-guide-live></p>
+        </section>
+
 
 @if ($event && ($practical || $cocUrl))
     <section id="guide-here" class="guide-section" data-track-section-view="here" aria-labelledby="guide-here-heading">
@@ -201,7 +257,7 @@
     </div>
 </section>
 
-<section id="guide-what" class="guide-section" data-track-section-view="what" aria-labelledby="guide-what-heading">
+<section id="guide-what" class="guide-section" data-guide-chapter="what" data-guide-chapter-label="What is it?" data-track-section-view="what" aria-labelledby="guide-what-heading">
     <div class="section-head">
         <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="compass" /></span>
         <span class="u-eyebrow"><x-attendee.line-icon name="compass" /> Overview</span>
@@ -221,7 +277,7 @@
     </div>
 </section>
 
-<section id="guide-day" class="guide-section" data-track-section-view="day" aria-labelledby="guide-day-heading">
+<section id="guide-day" class="guide-section" data-guide-chapter="day" data-guide-chapter-label="Your day" data-track-section-view="day" aria-labelledby="guide-day-heading">
     <div class="section-head">
         <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="calendar" /></span>
         <span class="u-eyebrow"><x-attendee.line-icon name="clock" /> Conference Timeline</span>
@@ -248,14 +304,14 @@
     </ol>
 </section>
 
-<section id="guide-words" class="guide-section" data-track-section-view="words" aria-labelledby="guide-words-heading">
+<section id="guide-words" class="guide-section" data-guide-chapter="words" data-guide-chapter-label="Words" data-track-section-view="words" aria-labelledby="guide-words-heading">
     <div class="section-head">
         <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="message-circle" /></span>
         <span class="u-eyebrow"><x-attendee.line-icon name="book-open" /> Community Glossary</span>
         <h2 id="guide-words-heading" class="guide-section__title">Words you'll hear</h2>
         <span class="section-head__desc">Tap any word to see what it means in plain English</span>
     </div>
-    <div class="guide-accordion">
+    <div class="guide-accordion guide-accordion--terms" data-guide-words>
         @foreach (FirstTimerGuide::glossary() as $entry)
             <details class="guide-accordion__item" data-track-open="glossary_open" data-track-term="{{ $entry['term'] }}">
                 <summary>{{ $entry['term'] }}</summary>
@@ -265,7 +321,7 @@
     </div>
 </section>
 
-<section id="guide-tips" class="guide-section" data-track-section-view="tips" aria-labelledby="guide-tips-heading">
+<section id="guide-tips" class="guide-section" data-guide-chapter="tips" data-guide-chapter-label="Tips" data-track-section-view="tips" aria-labelledby="guide-tips-heading">
     <div class="section-head">
         <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="lightbulb" /></span>
         <span class="u-eyebrow"><x-attendee.line-icon name="sparkles" /> Hallway Wisdom</span>
@@ -285,7 +341,7 @@
     </div>
 </section>
 
-<section id="guide-students" class="guide-section" data-track-section-view="students" aria-labelledby="guide-students-heading">
+<section id="guide-students" class="guide-section" data-guide-chapter="students" data-guide-chapter-label="Students" data-track-section-view="students" aria-labelledby="guide-students-heading">
     <div class="section-head">
         <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="graduation-cap" /></span>
         <h2 id="guide-students-heading" class="guide-section__title">For college students</h2>
@@ -309,23 +365,23 @@
     </div>
 </section>
 
-<section id="guide-bring" class="guide-section" data-track-section-view="bring" aria-labelledby="guide-bring-heading">
+<section id="guide-bring" class="guide-section" data-guide-chapter="bring" data-guide-chapter-label="What to bring" data-track-section-view="bring" aria-labelledby="guide-bring-heading">
     <div class="section-head">
         <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="briefcase" /></span>
         <span class="u-eyebrow"><x-attendee.line-icon name="check-square" /> Packing Checklist</span>
         <h2 id="guide-bring-heading" class="guide-section__title">What to bring</h2>
         <span class="section-head__desc">Essentials to keep in your conference day bag</span>
     </div>
-    <ul class="card guide-bring">
+    <ul class="card guide-bring" data-guide-bag>
         @foreach (FirstTimerGuide::bring() as $item)
-            <li>{{ $item }}</li>
+            <li><label class="guide-bag__item"><input type="checkbox" data-guide-bag-item="{{ $item }}"> <span>{{ $item }}</span></label></li>
         @endforeach
     </ul>
 </section>
 
 @include('attendee.partials.offline-explainer')
 
-<section id="guide-faq" class="guide-section" data-track-section-view="faq" aria-labelledby="guide-faq-heading">
+<section id="guide-faq" class="guide-section" data-guide-chapter="faq" data-guide-chapter-label="FAQ" data-track-section-view="faq" aria-labelledby="guide-faq-heading">
     <div class="section-head">
         <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="help-circle" /></span>
         <span class="u-eyebrow"><x-attendee.line-icon name="help-circle" /> Common Concerns</span>

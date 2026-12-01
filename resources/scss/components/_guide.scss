@@ -1315,3 +1315,447 @@
     line-height: v.$line-height-body;
     color: var(--muted);
 }
+
+// Check marks for stamped seals, the rail and answered words (navy on gold, white on colour).
+$check-navy: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23182235' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+$check-white: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+$check-vermilion: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c22d13' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+
+// ==========================================================================
+// The guide as a game (guide-play.js; owner-approved 1 Dec 2026)
+// A WordCamp passport (the Midnight Hall board, panel tier) with an ink stamp per
+// chapter, a level, and three meters; the glossary as a words quiz; the packing
+// list as a checklist. Motion only behind prefers-reduced-motion: no-preference.
+// ==========================================================================
+.guide-passport {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: v.$space-5;
+    padding: v.$space-5;
+    border-radius: v.$radius-sheet;
+    background: linear-gradient(180deg, var(--navy) 0%, #0f172a 100%);
+    border: 1px solid #2b384e;
+    color: #f8fafc;
+    box-shadow: v.$shadow-md;
+
+    &[hidden] {
+        display: none;
+    }
+
+    // The brand's dot grid, faint, in the top-right corner.
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0 0 45% 55%;
+        z-index: -1;
+        pointer-events: none;
+        background: #ffffff;
+        opacity: 0.07;
+        mask: v.$art-dots 0 0 / 22px 22px repeat;
+        -webkit-mask: v.$art-dots 0 0 / 22px 22px repeat;
+    }
+
+    @media (min-width: v.$bp-tablet) {
+        padding: v.$space-6;
+    }
+}
+
+.guide-passport__head {
+    display: flex;
+    flex-direction: column;
+    gap: v.$space-4;
+
+    @media (min-width: v.$bp-tablet) {
+        flex-direction: row;
+        align-items: flex-end;
+        justify-content: space-between;
+    }
+}
+
+.guide-passport__titles {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: v.$space-1;
+    min-width: 0;
+}
+
+// The level: the passport's rank, not a kicker — it changes as you read.
+.guide-passport__level {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: v.$radius-full;
+    background: rgba(251, 191, 36, 0.16);
+    border: 1px solid rgba(251, 191, 36, 0.4);
+    font-size: 0.75rem;
+    font-weight: v.$font-weight-bold;
+    color: #fbbf24;
+
+    .guide-passport[data-level='wordcamp-ready'] & {
+        background: var(--brand-primary);
+        border-color: var(--brand-primary);
+        color: #ffffff;
+    }
+}
+
+.guide-passport__title {
+    margin: v.$space-1 0 0;
+    font-family: v.$font-display;
+    font-size: clamp(1.375rem, 1.15rem + 0.9vw, 1.75rem);
+    font-weight: v.$font-weight-black;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    color: #ffffff;
+}
+
+.guide-passport__hint {
+    margin: 0;
+    max-width: 46ch;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: #cbd5e1;
+}
+
+.guide-passport__meters {
+    display: flex;
+    gap: v.$space-2;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-width: 76px;
+        padding: v.$space-2 v.$space-3;
+        border-radius: v.$radius-row;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        font-variant-numeric: tabular-nums;
+    }
+
+    strong {
+        font-family: v.$font-display;
+        font-size: 1.5rem;
+        font-weight: v.$font-weight-black;
+        line-height: 1.1;
+        color: #ffffff;
+    }
+
+    span {
+        font-size: 0.72rem;
+        color: #cbd5e1;
+        white-space: nowrap;
+    }
+}
+
+// The stamps: four a row on a phone, all eight on wide screens.
+.guide-passport__stamps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: v.$space-3 v.$space-2;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    @media (min-width: v.$bp-desktop) {
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+}
+
+.guide-stamp {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 2px;
+    border-radius: v.$radius-row;
+    text-align: center;
+    text-decoration: none;
+    color: #cbd5e1;
+
+    &:focus-visible {
+        @include m.focus-ring;
+    }
+
+    @include m.hover {
+        color: #ffffff;
+
+        .guide-stamp__seal {
+            border-color: rgba(255, 255, 255, 0.6);
+        }
+    }
+}
+
+// An empty stamp is a dashed ring; a stamped one is a vermilion ink seal, a little askew.
+.guide-stamp__seal {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 2px dashed rgba(255, 255, 255, 0.28);
+    color: rgba(255, 255, 255, 0.55);
+    transition: transform v.$duration-normal v.$ease-out, background-color v.$duration-fast ease, border-color v.$duration-fast ease;
+
+    svg {
+        width: 22px;
+        height: 22px;
+    }
+
+    .is-stamped & {
+        border: 2px solid #ffffff;
+        background: var(--brand-primary);
+        color: #ffffff;
+        box-shadow: 0 0 0 3px var(--brand-primary);
+        transform: rotate(-10deg);
+    }
+
+    // A check in the corner of a stamped seal.
+    .is-stamped &::after {
+        content: '';
+        position: absolute;
+        right: -4px;
+        bottom: -2px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #fbbf24 $check-navy center / 12px no-repeat;
+        border: 2px solid var(--navy);
+    }
+}
+
+.guide-stamp__label {
+    font-size: 0.72rem;
+    font-weight: v.$font-weight-medium;
+    line-height: 1.2;
+
+    .is-stamped & {
+        color: #ffffff;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .guide-stamp.is-fresh .guide-stamp__seal {
+        animation: guide-stamp-in 0.55s v.$ease-out both;
+    }
+
+    @keyframes guide-stamp-in {
+        0% {
+            transform: scale(1.6) rotate(-22deg);
+            opacity: 0;
+        }
+
+        60% {
+            transform: scale(0.92) rotate(-8deg);
+            opacity: 1;
+        }
+
+        100% {
+            transform: scale(1) rotate(-10deg);
+        }
+    }
+}
+
+.guide-passport__done {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: v.$space-3;
+    padding: v.$space-3 v.$space-4;
+    border-radius: v.$radius-row;
+    background: rgba(251, 191, 36, 0.12);
+    border: 1px solid rgba(251, 191, 36, 0.35);
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.guide-passport__badge {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #fbbf24;
+    color: var(--navy);
+
+    svg {
+        width: 22px;
+        height: 22px;
+    }
+}
+
+.guide-passport__done-text {
+    flex: 1 1 200px;
+    margin: 0;
+    font-size: 0.9rem;
+    color: #f8fafc;
+}
+
+.guide-passport__foot {
+    margin: 0;
+    font-size: 0.78rem;
+    color: #94a3b8;
+
+    // A quiet text link on the dark passport, not a pill.
+    .link-button {
+        position: relative;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: #fbbf24;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+
+        &::after {
+            content: '';
+            position: absolute;
+            inset: -12px -6px;
+        }
+    }
+}
+
+// The chapter rail shows which chapters are stamped: a check at the chip's end. It is the
+// chip's ::before moved last in its flex row (::after is the tap area; the chip's own
+// background rules are left alone).
+.guide-jump .chip.is-stamped::before {
+    content: '';
+    order: 99;
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin-left: 2px;
+    background: $check-vermilion center / 14px no-repeat;
+}
+
+.guide-jump .chip.is-stamped.is-active::before {
+    background-image: $check-white;
+}
+
+// --- The words quiz: the glossary as cards ----------------------------------------
+.guide-accordion--terms {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: v.$space-2;
+
+    @media (min-width: v.$bp-tablet) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+    }
+
+    .guide-accordion__item {
+        background: var(--surface-card);
+    }
+
+    // The answer, on the term itself.
+    .guide-accordion__item[data-guide-word] summary::before {
+        content: '';
+        flex: none;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: var(--success) $check-white center / 12px no-repeat;
+    }
+
+    .guide-accordion__item[data-guide-word='new'] summary::before {
+        background-color: var(--gold);
+    }
+
+    summary {
+        justify-content: flex-start;
+
+        &::after {
+            margin-left: auto;
+        }
+    }
+}
+
+.guide-term__answer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: v.$space-2;
+    padding: 0 v.$space-4 v.$space-4;
+}
+
+.guide-term__ask {
+    flex: 1 1 100%;
+    font-size: 0.78rem;
+    font-weight: v.$font-weight-medium;
+    color: var(--muted);
+}
+
+.guide-term__btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 6px 14px;
+    border-radius: v.$radius-full;
+    border: 1px solid var(--line);
+    background: var(--surface-card);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: v.$font-weight-medium;
+    color: var(--ink);
+    cursor: pointer;
+
+    @include m.hover {
+        border-color: var(--brand-primary);
+        color: var(--brand-text);
+    }
+
+    &:focus-visible {
+        @include m.focus-ring;
+    }
+
+    [data-guide-word='knew'] &[data-answer='knew'],
+    [data-guide-word='new'] &[data-answer='new'] {
+        background: var(--brand-text);
+        border-color: var(--brand-text);
+        color: #ffffff;
+    }
+}
+
+// --- The packing checklist ------------------------------------------------------------
+// The checkbox is the mark now: no printed tick, and the row starts at the box.
+.guide-bring[data-guide-bag] {
+    li {
+        list-style: none;
+        padding-left: 0;
+
+        &::before {
+            content: none;
+        }
+    }
+}
+
+.guide-bag__item {
+    display: flex;
+    align-items: center;
+    gap: v.$space-3;
+    min-height: 44px;
+    cursor: pointer;
+
+    input {
+        flex: none;
+        width: 22px;
+        height: 22px;
+        margin: 0;
+        accent-color: var(--brand-primary);
+        cursor: pointer;
+    }
+
+    input:checked + span {
+        color: var(--muted);
+        text-decoration: line-through;
+        text-decoration-color: var(--brand-primary);
+    }
+}

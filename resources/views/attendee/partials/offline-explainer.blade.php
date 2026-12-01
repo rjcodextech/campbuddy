@@ -4,7 +4,7 @@
     page links here. Keep it true: each line matches a test (tests/browser/offline.e2e.mjs, tests/js/*,
     native OfflineRepositoryTest). Styles: components/_guide.scss (.offline-explainer).
 --}}
-<section id="offline" class="guide-section offline-explainer" data-track-section-view="offline" aria-labelledby="offline-heading">
+<section id="offline" class="guide-section offline-explainer" data-guide-chapter="offline" data-guide-chapter-label="Offline" data-track-section-view="offline" aria-labelledby="offline-heading">
     <div class="section-head">
         <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="wifi" /></span>
         <h2 id="offline-heading" class="guide-section__title">What works offline, and what needs internet</h2>

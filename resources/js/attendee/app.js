@@ -132,6 +132,8 @@ async function init() {
   if (document.getElementById('guide-data') || document.querySelector('.guide-jump')) {
     const { renderGuide } = await import('./guide.js');
     renderGuide();
+    // The guide as a game: passport stamps, levels, the words quiz, the packing list (guide-play.js).
+    import('./guide-play.js').then(({ initGuidePlay }) => initGuidePlay()).catch(() => {});
   }
 
   const root = document.getElementById('app');
