@@ -25,6 +25,19 @@
     {{-- Who the event is, where it stands, and the tabs to its other pages. --}}
     <x-admin.event-nav :event="$event" current="details" />
 
+    {{-- What the event holds at a glance (each tile opens its page or tab), and the day's quick actions. --}}
+    @php($infoFilled = collect(['venue', 'wifi', 'contributor_day_location', 'code_of_conduct_url', 'registration_info', 'emergency_contact', 'social_event_info', 'nearby_venue_info', 'important_links'])->filter(fn ($field) => filled($info[$field] ?? null))->count())
+    @php($shown = fn ($n) => $n === null ? '—' : number_format($n))
+    <x-event-overview class="mb-6" :link="url('/event/'.$event->slug)" :tiles="[
+        ['Schedule', $shown($dataCounts['Sessions'] ?? null), $shown($dataCounts['Speakers'] ?? null).' speakers', 'calendar', '#data'],
+        ['Attendees', $shown($dataCounts['Attendees'] ?? null), 'Roster, badges & roles', 'users', route('admin.events.roster.index', $event)],
+        ['Organizers & Sponsors', $shown($dataCounts['Organizers'] ?? null).' / '.$shown($dataCounts['Sponsors'] ?? null), 'Open the social media studio', 'megaphone', route('admin.events.social', $event)],
+        ['Event info', $infoFilled.' / 9', 'Venue, Wi-Fi, tickets & contacts', 'information-circle', '#info'],
+    ]">
+        <x-button :href="route('admin.events.delay', $event)" variant="secondary" size="sm" icon="clock">Running late</x-button>
+        <x-button :href="route('admin.events.notifications', $event)" variant="secondary" size="sm" icon="bell">Notifications</x-button>
+    </x-event-overview>
+
     {{-- The page in four tabs, one at a time, so nothing needs a long scroll: Basics (the core form and
          delete), Event info, Data & refresh, Branding. The open tab is kept for this event (also across a
          save, which reloads the page) and #basics / #info / #data / #branding open one directly. A form
@@ -41,7 +54,7 @@
                 this.tab = @js($errorTab) || (this.tabs.includes(hash) ? hash : null) || (this.tabs.includes(saved) ? saved : 'basics');
                 this.$watch('tab', (t) => { try { sessionStorage.setItem(this.key, t); history.replaceState(null, '', '#' + t); } catch (e) {} });
             },
-        }" class="space-y-6">
+        }" x-on:hashchange.window="const h = location.hash.slice(1); if (tabs.includes(h)) { tab = h; $el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }" class="scroll-mt-6 space-y-6">
         <nav class="flex gap-1 overflow-x-auto rounded-full border border-line bg-white p-1 shadow-xs" role="tablist" aria-label="Event details">
             @foreach (['basics' => 'Basics', 'info' => 'Event info', 'data' => 'Data & refresh', 'branding' => 'Branding'] as $key => $label)
                 <button type="button" role="tab" @click="tab = '{{ $key }}'" :aria-selected="(tab === '{{ $key }}').toString()"

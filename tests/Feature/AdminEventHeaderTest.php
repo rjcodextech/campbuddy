@@ -94,7 +94,8 @@ class AdminEventHeaderTest extends TestCase
 
         // Read each tab's count out of its link.
         $counts = [];
-        preg_match_all('#<a href="([^"]+)"[^>]*>\s*([^<]+?)\s*<span[^>]*>([\d,]+)</span>#', $html, $m, PREG_SET_ORDER);
+        // (Each tab starts with its icon, then its name, then the count.)
+        preg_match_all('#<a href="([^"]+)"[^>]*>\s*(?:<svg\b.*?</svg>\s*)?([^<]+?)\s*<span[^>]*>([\d,]+)</span>#s', $html, $m, PREG_SET_ORDER);
         foreach ($m as [, , $label, $count]) {
             $counts[html_entity_decode(trim($label))] = (int) str_replace(',', '', $count);
         }
