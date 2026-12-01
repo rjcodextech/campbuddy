@@ -283,13 +283,28 @@
             {{-- Optional Quick Onboarding --}}
             <section id="onboarding-welcome" class="ob" aria-labelledby="onboarding-welcome-heading" hidden>
                 <div class="onboarding-card">
+                    {{-- A boarding pass (Platform Signs): the stub says what it costs, the body what you get. --}}
                     <div class="ob__intro" data-ob-intro>
-                        <p class="onboarding-card__badge">Optional · 30 seconds</p>
-                        <h2 class="form-group__title" id="onboarding-welcome-heading">Make CampBuddy yours</h2>
-                        <p class="form-group__desc">Five quick taps and CampBuddy points you to the right talks and people. It all stays on this phone.</p>
-                        <div class="onboarding-card__actions">
-                            <button type="button" class="btn btn--outline" data-action="skip-all">Not now</button>
-                            <button type="button" class="btn btn--primary" data-action="start">Let's go <x-attendee.line-icon name="arrow-right" /></button>
+                        <div class="ob__stub" aria-hidden="true">
+                            <span class="ob__stub-label">Optional</span>
+                            <span class="ob__stub-big">5</span>
+                            <span class="ob__stub-unit">quick taps</span>
+                            <span class="ob__stub-pips"><i></i><i></i><i></i><i></i><i></i></span>
+                            <span class="ob__stub-label">~30 sec</span>
+                        </div>
+                        <div class="ob__intro-body">
+                            <h2 class="form-group__title" id="onboarding-welcome-heading">Make CampBuddy yours</h2>
+                            <p class="form-group__desc"><span class="u-visually-hidden">Optional, about 30 seconds. </span>Five quick taps and CampBuddy points you to the right talks and people. It all stays on this phone.</p>
+                            <ul class="ob__perks" role="list">
+                                <li><x-attendee.line-icon name="calendar" /> Talks picked for you</li>
+                                <li><x-attendee.line-icon name="users" /> People to meet</li>
+                                <li><x-attendee.line-icon name="wrench" /> Contributor Day teams</li>
+                                <li><x-attendee.line-icon name="id-card" /> Camp Card filled in</li>
+                            </ul>
+                            <div class="onboarding-card__actions">
+                                <button type="button" class="btn btn--outline" data-action="skip-all">Not now</button>
+                                <button type="button" class="btn btn--primary" data-action="start">Let's go <x-attendee.line-icon name="arrow-right" /></button>
+                            </div>
                         </div>
                     </div>
 

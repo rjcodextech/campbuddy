@@ -4,6 +4,22 @@
       $part = 'more'   — WPS Banner, FAQ
 --}}
 @if ($part === 'steps')
+    {{-- The CampBuddy Line: nine tools as stations on one route (Platform Signs). The station strip is the
+         slider's index (usp-slider.js: .usp-slider__dot[data-index], .usp-slide); each slide shows today's
+         app on a phone (public/media/usps/v2, captured from the live UI). --}}
+    @php
+        $tools = [
+        ['station' => 'Guide', 'icon' => 'book-open', 'title' => 'First-Timer Guide', 'hook' => 'First WordCamp? You’re in good hands.', 'desc' => 'Quick event overview, community glossary, and simple icebreakers so day one feels easy.', 'img' => '/media/usps/v2/guide.webp', 'alt' => 'The First-Timer Guide for WordCamp Delhi 2026 in CampBuddy', 'chips' => [['help-circle', 'Jargon Dictionary'], ['graduation-cap', 'College Fresher Tips'], ['coffee', 'Hallway Icebreakers']]],
+        ['station' => 'Schedule', 'icon' => 'calendar', 'title' => 'Schedule & My Day', 'hook' => 'Never miss your favorite session.', 'desc' => 'Star talks across parallel rooms, see what is live now, and get 10-minute alerts.', 'img' => '/media/usps/v2/myday.webp', 'alt' => 'My Day: saved talks, alerts and the multi-track schedule', 'chips' => [['star', '1-Tap Star Bookmarks'], ['clock', '10-Min Hall Reminders'], ['calendar', 'Calendar Sync']]],
+        ['station' => 'People', 'icon' => 'users', 'title' => 'Attendee Discovery', 'hook' => 'Find your tribe in the crowd.', 'desc' => 'Filter peers by shared interests and send mutual private waves with zero spam.', 'img' => '/media/usps/v2/people-discovery.webp', 'alt' => 'Explore: find people who match your interests', 'chips' => [['sparkles', 'Mutual Private Wave'], ['users', 'Interest Matching'], ['lock', 'Privacy-First']]],
+        ['station' => 'Camp Card', 'icon' => 'camera', 'title' => 'Digital Camp Card', 'hook' => 'Ditch paper cards for one instant QR.', 'desc' => 'Share your QR badge from any phone camera with seven custom theme styles.', 'img' => '/media/usps/v2/camp-card.webp', 'alt' => 'A Camp Card in the Ticket style, ready to share by QR', 'chips' => [['camera', 'Native Camera Scan'], ['link', 'Direct Profile Link'], ['sparkles', '7 Card Themes']]],
+        ['station' => 'Contribute', 'icon' => 'wrench', 'title' => 'Contributor Day', 'hook' => 'No coding experience? You belong here.', 'desc' => 'Find the right Contributor table in two quick taps — no coding required.', 'img' => '/media/usps/v2/contribute.webp', 'alt' => 'Contribute: find the Contributor Day table that fits you', 'chips' => [['compass', 'Team Matcher'], ['users', 'Table Locations'], ['sprout', 'Beginner Friendly']]],
+        ['station' => 'Offline', 'icon' => 'zap', 'title' => '100% Offline & PWA', 'hook' => 'Venue Wi-Fi down? It keeps running.', 'desc' => 'Open once online so your schedule, guide, and Camp Card work without Wi-Fi.', 'img' => '/media/usps/v2/offline-ready.webp', 'alt' => 'The guide listing what works offline', 'chips' => [['lock', 'No Login Needed'], ['zap', 'Works Offline'], ['download', 'Installable PWA']]],
+        ['station' => 'Memories', 'icon' => 'download', 'title' => 'Post-Event Memories', 'hook' => 'Event memories in a keepsake PDF.', 'desc' => 'Export attended talks, contacts, and notes as a single keepsake PDF after camp.', 'img' => '/media/usps/v2/thanks.webp', 'alt' => 'The Memories page for WordCamp Delhi 2026', 'chips' => [['download', '1-Click PDF Summary'], ['camera', 'Official Photos'], ['play', 'WordPress.tv Links']]],
+        ['station' => 'Organizers', 'icon' => 'heart', 'title' => 'Zero-Setup Event Sync', 'hook' => 'A ready-to-deploy companion for organizers.', 'desc' => 'Automatically syncs schedules, speakers, and branding from WordCamp Central — free forever.', 'img' => '/media/usps/v2/for-organizers.webp', 'alt' => 'An event home, synced from the WordCamp’s own site', 'chips' => [['compass', 'WordCamp Central Sync'], ['clock', 'Auto Updates'], ['sparkles', 'Zero Setup']]],
+        ['station' => 'Running late', 'icon' => 'clock', 'title' => 'Running Late Alerts', 'hook' => 'Sessions running 20 minutes late? Update in one tap.', 'desc' => 'Shift session times and send urgent notices to attendees’ phones in one tap.', 'img' => '/media/usps/v2/running-late.webp', 'alt' => 'My Day with a Running late notice', 'chips' => [['clock', '1-Tap Time Shift'], ['zap', 'Live Reminders'], ['sparkles', 'Push Notices']]],
+    ];
+    @endphp
     <section class="landing-usp hide-in-pwa" aria-labelledby="usp-heading">
         <div class="section-head">
             <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="compass" /></span>
@@ -12,303 +28,48 @@
         </div>
 
         <div class="usp-slider" id="usp-slider-root">
-            <div class="usp-track" id="usp-slider-track" role="region" aria-label="CampBuddy superpowers slider" tabindex="0">
-                {{-- USP Slide 1: First-Timer Guide (r01) --}}
-                <div class="usp-slide" id="usp-slide-1" data-index="0">
-                    <div class="usp-card usp-card--hero">
-                        <div class="usp-card__media">
-                            <span class="usp-card__hook">First WordCamp? You're in Good Hands</span>
-                            <div class="usp-card__mockup">
-                                <img src="/media/usps/guide.png" alt="WordCamp Guide preview" loading="lazy" width="280" height="360">
-                            </div>
-                        </div>
-                        <div class="usp-card__content">
-                            <div class="usp-card__badge-row">
-                                <span class="usp-card__category">
-                                    <x-attendee.line-icon name="book-open" />
-                                    <span>5-Min Newcomer Primer</span>
-                                </span>
-                                <span class="usp-card__num">01 / 09</span>
-                            </div>
-                            <h3 class="usp-card__title">1. First-Timer Guide</h3>
-                            <p class="usp-card__desc">
-                                Quick event overview, community glossary, and simple icebreakers so day one feels easy.
-                            </p>
-                            <div class="usp-card__chips">
-                                <span class="usp-chip"><x-attendee.line-icon name="help-circle" /> Jargon Dictionary</span>
-                                <span class="usp-chip"><x-attendee.line-icon name="graduation-cap" /> College Fresher Tips</span>
-                                <span class="usp-chip"><x-attendee.line-icon name="coffee" /> Hallway Icebreakers</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- USP Slide 2: Schedule & My Day (r02) --}}
-                <div class="usp-slide" id="usp-slide-2" data-index="1">
-                    <div class="usp-card usp-card--hero">
-                        <div class="usp-card__media">
-                            <span class="usp-card__hook">Never Miss Your Favorite Session</span>
-                            <div class="usp-card__mockup">
-                                <img src="/media/usps/myday.png" alt="Multi-Track Schedule preview" loading="lazy" width="280" height="360">
-                            </div>
-                        </div>
-                        <div class="usp-card__content">
-                            <div class="usp-card__badge-row">
-                                <span class="usp-card__category">
-                                    <x-attendee.line-icon name="calendar" />
-                                    <span>Multi-Track Schedule</span>
-                                </span>
-                                <span class="usp-card__num">02 / 09</span>
-                            </div>
-                            <h3 class="usp-card__title">2. Schedule &amp; My Day</h3>
-                            <p class="usp-card__desc">
-                                Star talks across parallel rooms, see what is live now, and get 10-minute alerts.
-                            </p>
-                            <div class="usp-card__chips">
-                                <span class="usp-chip"><x-attendee.line-icon name="star" /> 1-Tap Star Bookmarks</span>
-                                <span class="usp-chip"><x-attendee.line-icon name="clock" /> 10-Min Hall Reminders</span>
-                                <span class="usp-chip"><x-attendee.line-icon name="calendar" /> Calendar Sync</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- USP Slide 3: Attendee Discovery & Networking (r03) --}}
-                <div class="usp-slide" id="usp-slide-3" data-index="2">
-                    <div class="usp-card usp-card--hero">
-                        <div class="usp-card__media">
-                            <span class="usp-card__hook">Find Your Tribe in the Crowd</span>
-                            <div class="usp-card__mockup">
-                                <img src="/media/usps/people-discovery.png" alt="Attendee Discovery preview" loading="lazy" width="280" height="360">
-                            </div>
-                        </div>
-                        <div class="usp-card__content">
-                            <div class="usp-card__badge-row">
-                                <span class="usp-card__category">
-                                    <x-attendee.line-icon name="users" />
-                                    <span>Attendee Discovery</span>
-                                </span>
-                                <span class="usp-card__num">03 / 09</span>
-                            </div>
-                            <h3 class="usp-card__title">3. Attendee Discovery</h3>
-                            <p class="usp-card__desc">
-                                Filter peers by shared interests and send mutual private waves with zero spam.
-                            </p>
-                            <div class="usp-card__chips">
-                                <span class="usp-chip"><x-attendee.line-icon name="sparkles" /> Mutual Private Wave</span>
-                                <span class="usp-chip"><x-attendee.line-icon name="users" /> Interest Matching</span>
-                                <span class="usp-chip"><x-attendee.line-icon name="lock" /> Privacy-First</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- USP Slide 4: Digital Camp Card (r04) --}}
-                <div class="usp-slide" id="usp-slide-4" data-index="3">
-                    <div class="usp-card usp-card--hero">
-                        <div class="usp-card__media">
-                            <span class="usp-card__hook">Ditch Paper Cards for One Instant QR</span>
-                            <div class="usp-card__mockup">
-                                <img src="/media/usps/camp-card.png" alt="Digital Camp Card preview" loading="lazy" width="280" height="360">
-                            </div>
-                        </div>
-                        <div class="usp-card__content">
-                            <div class="usp-card__badge-row">
-                                <span class="usp-card__category">
-                                    <x-attendee.line-icon name="camera" />
-                                    <span>Paperless Networking</span>
-                                </span>
-                                <span class="usp-card__num">04 / 09</span>
-                            </div>
-                            <h3 class="usp-card__title">4. Digital Camp Card</h3>
-                            <p class="usp-card__desc">
-                                Share your QR badge from any phone camera with seven custom theme styles.
-                            </p>
-                            <div class="usp-card__chips">
-                                <span class="usp-chip"><x-attendee.line-icon name="camera" /> Native Camera Scan</span>
-                                <span class="usp-chip"><x-attendee.line-icon name="link" /> Direct Profile Link</span>
-                                <span class="usp-chip"><x-attendee.line-icon name="sparkles" /> 7 Card Themes</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- USP Slide 5: Contributor Day (r05) --}}
-                <div class="usp-slide" id="usp-slide-5" data-index="4">
-                    <div class="usp-card usp-card--hero">
-                        <div class="usp-card__media">
-                            <span class="usp-card__hook">No Coding Experience? You Belong Here</span>
-                            <div class="usp-card__mockup">
-                                <img src="/media/usps/contribute.png" alt="Contributor Day Matchmaker preview" loading="lazy" width="280" height="360">
-                            </div>
-                        </div>
-                        <div class="usp-card__content">
-                            <div class="usp-card__badge-row">
-                                <span class="usp-card__category">
-                                    <x-attendee.line-icon name="wrench" />
-                                    <span>Open Source Contribution</span>
-                                </span>
-                                <span class="usp-card__num">05 / 09</span>
-                            </div>
-                            <h3 class="usp-card__title">5. Contributor Day</h3>
-                            <p class="usp-card__desc">
-                                Find the right Contributor table in two quick taps &mdash; no coding required.
-                            </p>
-                            <div class="usp-card__chips">
-                                <span class="usp-chip"><x-attendee.line-icon name="compass" /> Team Matcher</span>
-                                <span class="usp-chip"><x-attendee.line-icon name="users" /> Table Locations</span>
-                                <span class="usp-chip"><x-attendee.line-icon name="sprout" /> Beginner Friendly</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- USP Slide 6: 100% Offline & PWA (r06) --}}
-                <div class="usp-slide" id="usp-slide-6" data-index="5">
-                    <div class="usp-card usp-card--hero">
-                        <div class="usp-card__media">
-                            <span class="usp-card__hook">Venue Wi-Fi Down? It Keeps Running</span>
-                            <div class="usp-card__mockup">
-                                <img src="/media/usps/offline-ready.png" alt="100% Offline and PWA preview" loading="lazy" width="280" height="360">
-                            </div>
-                        </div>
-                        <div class="usp-card__content">
-                            <div class="usp-card__badge-row">
-                                <span class="usp-card__category">
-                                    <x-attendee.line-icon name="zap" />
-                                    <span>Offline Reliability</span>
-                                </span>
-                                <span class="usp-card__num">06 / 09</span>
-                            </div>
-                            <h3 class="usp-card__title">6. 100% Offline &amp; PWA</h3>
-                            <p class="usp-card__desc">
-                                Open once online so your schedule, guide, and Camp Card work without Wi-Fi.
-                            </p>
-                            <div class="usp-card__chips">
-                                <span class="usp-chip"><x-attendee.line-icon name="lock" /> No Login Needed</span>
-                                <span class="usp-chip"><x-attendee.line-icon name="zap" /> Works Offline</span>
-                                <span class="usp-chip"><x-attendee.line-icon name="download" /> Installable PWA</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- USP Slide 7: Post-Event PDF Memories (r07) --}}
-                <div class="usp-slide" id="usp-slide-7" data-index="6">
-                    <div class="usp-card usp-card--hero">
-                        <div class="usp-card__media">
-                            <span class="usp-card__hook">Event Memories in a Keepsake PDF</span>
-                            <div class="usp-card__mockup">
-                                <img src="/media/usps/thanks.png" alt="Post-Event Memories and PDF Export preview" loading="lazy" width="280" height="360">
-                            </div>
-                        </div>
-                        <div class="usp-card__content">
-                            <div class="usp-card__badge-row">
-                                <span class="usp-card__category">
-                                    <x-attendee.line-icon name="download" />
-                                    <span>Event Memories</span>
-                                </span>
-                                <span class="usp-card__num">07 / 09</span>
-                            </div>
-                            <h3 class="usp-card__title">7. Post-Event Memories</h3>
-                            <p class="usp-card__desc">
-                                Export attended talks, contacts, and notes as a single keepsake PDF after camp.
-                            </p>
-                            <div class="usp-card__chips">
-                                <span class="usp-chip"><x-attendee.line-icon name="download" /> 1-Click PDF Summary</span>
-                                <span class="usp-chip"><x-attendee.line-icon name="camera" /> Official Photos</span>
-                                <span class="usp-chip"><x-attendee.line-icon name="play" /> WordPress.tv Links</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- USP Slide 8: For Organizers (r08) --}}
-                <div class="usp-slide" id="usp-slide-8" data-index="7">
-                    <div class="usp-card usp-card--hero">
-                        <div class="usp-card__media">
-                            <span class="usp-card__hook">Ready-to-Deploy Companion for Organizers</span>
-                            <div class="usp-card__mockup">
-                                <img src="/media/usps/for-organizers.png" alt="For Organizers preview" loading="lazy" width="280" height="360">
-                            </div>
-                        </div>
-                        <div class="usp-card__content">
-                            <div class="usp-card__badge-row">
-                                <span class="usp-card__category">
-                                    <x-attendee.line-icon name="heart" />
-                                    <span>For Organizers</span>
-                                </span>
-                                <span class="usp-card__num">08 / 09</span>
-                            </div>
-                            <h3 class="usp-card__title">8. Zero-Setup Event Sync</h3>
-                            <p class="usp-card__desc">
-                                Automatically syncs schedules, speakers, and branding from WordCamp Central &mdash; free forever.
-                            </p>
-                            <div class="usp-card__chips">
-                                <span class="usp-chip"><x-attendee.line-icon name="compass" /> WordCamp Central Sync</span>
-                                <span class="usp-chip"><x-attendee.line-icon name="clock" /> Auto Updates</span>
-                                <span class="usp-chip"><x-attendee.line-icon name="sparkles" /> Zero Setup</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- USP Slide 9: Running Late & Live Updates (r09) --}}
-                <div class="usp-slide" id="usp-slide-9" data-index="8">
-                    <div class="usp-card usp-card--hero">
-                        <div class="usp-card__media">
-                            <span class="usp-card__hook">Sessions Running 20 Mins Late? Update in One Tap</span>
-                            <div class="usp-card__mockup">
-                                <img src="/media/usps/running-late.png" alt="Running Late Schedule Delay preview" loading="lazy" width="280" height="360">
-                            </div>
-                        </div>
-                        <div class="usp-card__content">
-                            <div class="usp-card__badge-row">
-                                <span class="usp-card__category">
-                                    <x-attendee.line-icon name="clock" />
-                                    <span>Live Delay Updates</span>
-                                </span>
-                                <span class="usp-card__num">09 / 09</span>
-                            </div>
-                            <h3 class="usp-card__title">9. Running Late Alerts</h3>
-                            <p class="usp-card__desc">
-                                Shift session times and send urgent notices to attendees' phones in one tap.
-                            </p>
-                            <div class="usp-card__chips">
-                                <span class="usp-chip"><x-attendee.line-icon name="clock" /> 1-Tap Time Shift</span>
-                                <span class="usp-chip"><x-attendee.line-icon name="zap" /> Live Reminders</span>
-                                <span class="usp-chip"><x-attendee.line-icon name="sparkles" /> Push Notices</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {{-- Numbered Field Manual Index Controls --}}
             <div class="usp-slider__controls">
                 <button type="button" class="usp-slider__arrow usp-slider__arrow--prev" id="usp-slider-prev" aria-label="Previous tool">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M15 18l-6-6 6-6"/>
-                    </svg>
+                    <x-attendee.line-icon name="chevron-left" />
                 </button>
 
-                <div class="usp-slider__dots" id="usp-slider-dots" role="tablist" aria-label="CampBuddy field tools index">
-                    <button type="button" class="usp-slider__dot is-active" data-index="0" aria-label="Tool 1: First-Timer Guide" role="tab" aria-selected="true">01</button>
-                    <button type="button" class="usp-slider__dot" data-index="1" aria-label="Tool 2: Multi-Track Schedule" role="tab" aria-selected="false">02</button>
-                    <button type="button" class="usp-slider__dot" data-index="2" aria-label="Tool 3: Attendee Discovery" role="tab" aria-selected="false">03</button>
-                    <button type="button" class="usp-slider__dot" data-index="3" aria-label="Tool 4: Digital Camp Card" role="tab" aria-selected="false">04</button>
-                    <button type="button" class="usp-slider__dot" data-index="4" aria-label="Tool 5: Contributor Day Matchmaker" role="tab" aria-selected="false">05</button>
-                    <button type="button" class="usp-slider__dot" data-index="5" aria-label="Tool 6: 100% Offline & PWA" role="tab" aria-selected="false">06</button>
-                    <button type="button" class="usp-slider__dot" data-index="6" aria-label="Tool 7: PDF Memories" role="tab" aria-selected="false">07</button>
-                    <button type="button" class="usp-slider__dot" data-index="7" aria-label="Tool 8: For Organizers" role="tab" aria-selected="false">08</button>
-                    <button type="button" class="usp-slider__dot" data-index="8" aria-label="Tool 9: Running Late Alerts" role="tab" aria-selected="false">09</button>
+                <div class="usp-slider__dots usp-line" id="usp-slider-dots" role="tablist" aria-label="CampBuddy tools">
+                    @foreach ($tools as $i => $tool)
+                        <button type="button" @class(['usp-slider__dot', 'is-active' => $i === 0]) data-index="{{ $i }}" role="tab" aria-selected="{{ $i === 0 ? 'true' : 'false' }}" aria-controls="usp-slide-{{ $i + 1 }}" aria-label="{{ $tool['title'] }}">
+                            <span class="usp-line__stop" aria-hidden="true"></span>
+                            <span class="usp-line__name">{{ $tool['station'] }}</span>
+                        </button>
+                    @endforeach
                 </div>
 
                 <button type="button" class="usp-slider__arrow usp-slider__arrow--next" id="usp-slider-next" aria-label="Next tool">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M9 18l6-6-6-6"/>
-                    </svg>
+                    <x-attendee.line-icon name="chevron-right" />
                 </button>
+            </div>
+
+            <div class="usp-track" id="usp-slider-track" role="region" aria-label="CampBuddy tools" tabindex="0">
+                @foreach ($tools as $i => $tool)
+                    <div class="usp-slide" id="usp-slide-{{ $i + 1 }}" data-index="{{ $i }}">
+                        <article class="usp-card">
+                            <div class="usp-card__media">
+                                <div class="usp-card__phone">
+                                    <img src="{{ $tool['img'] }}" alt="{{ $tool['alt'] }}" loading="lazy" decoding="async" width="280" height="360">
+                                </div>
+                            </div>
+                            <div class="usp-card__content">
+                                <span class="usp-card__icon" aria-hidden="true"><x-attendee.line-icon :name="$tool['icon']" /></span>
+                                <h3 class="usp-card__title">{{ $tool['title'] }}</h3>
+                                <p class="usp-card__hook">{{ $tool['hook'] }}</p>
+                                <p class="usp-card__desc">{{ $tool['desc'] }}</p>
+                                <ul class="usp-card__chips" role="list">
+                                    @foreach ($tool['chips'] as [$chipIcon, $chipLabel])
+                                        <li class="usp-chip"><x-attendee.line-icon :name="$chipIcon" /> {{ $chipLabel }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        </article>
+                    </div>
+                @endforeach
             </div>
         </div>
     </section>

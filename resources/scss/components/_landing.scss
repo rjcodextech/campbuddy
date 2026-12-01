@@ -648,243 +648,47 @@
     }
 }
 
-// --- Field Manual Capability Ledger (about-campbuddy.blade.php) ------------
-.landing-usp {
-    margin: v.$space-10 0;
-
-    @media (min-width: v.$bp-tablet) {
-        margin: v.$space-16 0;
-    }
-}
-
+// --- The CampBuddy Line (about-campbuddy.blade.php, part "steps") ---------------
+// Nine tools as stations on one route: the station strip is the slider's index
+// (usp-slider.js toggles .is-active / aria-selected), and each slide shows today's
+// app on a phone beside what the tool does. Panel tier for the slide (24px).
 .usp-slider {
     position: relative;
-    width: 100%;
-    margin-top: v.$space-4;
-}
-
-.usp-track {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-behavior: smooth;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    gap: 0;
-    width: 100%;
-
-    &::-webkit-scrollbar {
-        display: none;
-    }
-}
-
-.usp-slide {
-    flex: 0 0 100%;
-    min-width: 100%;
-    width: 100%;
-    max-width: 100%;
-    box-sizing: border-box;
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
-}
-
-.usp-card--hero {
-    position: relative;
-    background: var(--surface-card);
-    border: 1px solid var(--line);
-    border-radius: v.$radius-card;
-    overflow: hidden;
     display: flex;
     flex-direction: column;
-    box-shadow: v.$shadow-sm;
-
-    @media (min-width: v.$bp-tablet) {
-        display: grid;
-        grid-template-columns: minmax(280px, 360px) 1fr;
-        min-height: 390px;
-    }
-}
-
-.usp-card__media {
-    position: relative;
-    background: var(--paper-soft);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-end;
-    padding: v.$space-5 v.$space-4 0;
-    overflow: hidden;
-
-    @media (min-width: v.$bp-tablet) {
-        border-right: 1px solid var(--line);
-    }
-
-    @media (max-width: #{v.$bp-tablet - 1px}) {
-        border-bottom: 1px solid var(--line);
-    }
-}
-
-.usp-card__hook {
-    position: relative;
-    align-self: flex-start;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 5px 11px;
-    margin-bottom: v.$space-3;
-    border-radius: v.$radius-chip;
-    background: var(--navy);
-    color: #ffffff;
-    font-family: v.$font-mono;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.03em;
-}
-
-.usp-card__mockup {
+    gap: v.$space-4;
     width: 100%;
-    max-width: 248px;
-    display: flex;
-    justify-content: center;
-
-    img {
-        width: 100%;
-        height: auto;
-        max-height: 300px;
-        object-fit: cover;
-        object-position: top;
-        display: block;
-        border-radius: v.$radius-row v.$radius-row 0 0;
-        border: 1px solid var(--line);
-        border-bottom: 0;
-        box-shadow: v.$shadow-md;
-    }
 }
 
-.usp-card__content {
-    padding: clamp(v.$space-5, 3.5vw, v.$space-8);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: v.$space-3;
-}
-
-.usp-card__badge-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: v.$space-2;
-    padding-bottom: v.$space-2;
-    border-bottom: 1px solid var(--line);
-}
-
-.usp-card__category {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    font-family: v.$font-mono;
-    font-size: 0.76rem;
-    font-weight: 700;
-    color: var(--brand-text);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-
-    svg {
-        width: 15px;
-        height: 15px;
-        stroke-width: 2.2;
-    }
-}
-
-.usp-card__num {
-    font-family: v.$font-mono;
-    font-size: 0.78rem;
-    font-weight: 700;
-    color: var(--ink);
-    font-variant-numeric: tabular-nums;
-    background: var(--paper-soft);
-    padding: 3px 9px;
-    border-radius: v.$radius-chip;
-    border: 1px solid var(--line);
-}
-
-.usp-card__title {
-    margin: 0;
-    font-family: v.$font-display;
-    font-size: clamp(1.38rem, 2.6vw, 1.95rem);
-    font-weight: 800;
-    line-height: 1.2;
-    letter-spacing: -0.02em;
-    color: var(--ink);
-}
-
-.usp-card__desc {
-    margin: 0;
-    font-size: 1rem;
-    line-height: 1.65;
-    color: var(--muted);
-    max-width: 56ch;
-}
-
-.usp-card__chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: v.$space-2;
-    padding-top: v.$space-3;
-    border-top: 1px solid var(--line);
-}
-
-.usp-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.78rem;
-    font-weight: 600;
-    padding: 5px 11px;
-    border-radius: v.$radius-chip;
-    background: var(--paper);
-    border: 1px solid var(--line);
-    color: var(--ink);
-
-    svg {
-        width: 14px;
-        height: 14px;
-        color: var(--brand-text);
-    }
-}
-
+// The route: arrows at either end, the line of stations between.
 .usp-slider__controls {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: v.$space-3;
-    margin-top: v.$space-4;
-    padding-top: v.$space-3;
-    border-top: 1px solid var(--line);
+    gap: v.$space-2;
 }
 
 .usp-slider__arrow {
-    width: 42px;
-    height: 42px;
-    border-radius: v.$radius-input;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
     background: var(--surface-card);
     border: 1px solid var(--line);
     color: var(--ink);
-    display: flex;
-    align-items: center;
-    justify-content: center;
     cursor: pointer;
-    flex-shrink: 0;
-    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    transition: border-color v.$duration-fast ease, color v.$duration-fast ease;
+
+    svg {
+        width: 18px;
+        height: 18px;
+    }
 
     @include m.hover {
         &:not(:disabled) {
-            border-color: var(--ink);
+            border-color: var(--brand-primary);
             color: var(--brand-text);
-            background: var(--paper-soft);
         }
     }
 
@@ -894,13 +698,18 @@
     }
 }
 
-.usp-slider__dots {
+.usp-line {
+    position: relative;
+    flex: 1;
     display: flex;
-    align-items: center;
-    gap: 6px;
+    align-items: flex-start;
+    gap: 0;
     overflow-x: auto;
+    padding: 2px 2px 4px;
+    scroll-snap-type: x proximity;
     scrollbar-width: none;
-    padding: 2px;
+    // The track the stations sit on, through the middle of their stops.
+    background: linear-gradient(var(--line), var(--line)) no-repeat left 13px / 100% 2px;
 
     &::-webkit-scrollbar {
         display: none;
@@ -909,36 +718,244 @@
 
 .usp-slider__dot {
     position: relative;
-    min-width: 36px;
-    height: 36px;
-    padding: 0 8px;
-    border-radius: v.$radius-chip;
-    background: var(--paper);
-    border: 1px solid var(--line);
+    flex: 1 0 auto;
+    min-width: 78px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px;
+    border: 0;
+    background: none;
+    font: inherit;
     color: var(--muted);
-    font-family: v.$font-mono;
-    font-size: 0.74rem;
-    font-weight: 700;
     cursor: pointer;
-    transition: all 0.15s ease;
+    scroll-snap-align: center;
 
-    &::after {
-        content: '';
-        position: absolute;
-        inset: -4px 0;
+    @include m.hover {
+        color: var(--ink);
+
+        .usp-line__stop {
+            border-color: var(--brand-primary);
+        }
+    }
+
+    &:focus-visible {
+        @include m.focus-ring;
+        border-radius: v.$radius-row;
+    }
+
+    // Stations already passed: a filled ring.
+    &:has(~ .is-active) .usp-line__stop {
+        border-color: var(--brand-primary);
+        background: var(--peach);
     }
 
     &.is-active {
-        background: var(--ink);
-        border-color: var(--ink);
-        color: #ffffff;
+        color: var(--ink);
+
+        .usp-line__stop {
+            background: var(--brand-primary);
+            border-color: var(--brand-primary);
+            box-shadow: 0 0 0 4px var(--peach);
+        }
+
+        .usp-line__name {
+            font-weight: v.$font-weight-bold;
+            color: var(--brand-text-dark);
+        }
+    }
+}
+
+.usp-line__stop {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--surface-card);
+    border: 2px solid color-mix(in srgb, var(--line), var(--ink) 25%);
+    transition: background-color v.$duration-fast ease, border-color v.$duration-fast ease, box-shadow v.$duration-fast ease;
+}
+
+.usp-line__name {
+    font-size: 0.75rem;
+    font-weight: v.$font-weight-medium;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+// The slides: one at a time, snapping.
+.usp-track {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    border-radius: v.$radius-sheet;
+
+    &::-webkit-scrollbar {
+        display: none;
     }
 
-    @include m.hover {
-        &:not(.is-active) {
-            border-color: var(--ink);
-            color: var(--ink);
-        }
+    &:focus-visible {
+        @include m.focus-ring;
+    }
+}
+
+.usp-slide {
+    flex: 0 0 100%;
+    min-width: 100%;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+}
+
+.usp-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    height: 100%;
+    overflow: hidden;
+    background: var(--surface-card);
+    border: 1px solid var(--line);
+    border-radius: v.$radius-sheet;
+
+    // Tall enough for most of the phone's screen to show beside the words.
+    @media (min-width: v.$bp-tablet) {
+        grid-template-columns: minmax(240px, 0.9fr) minmax(0, 1.1fr);
+        min-height: 380px;
+    }
+}
+
+// Today's app, on a phone, over the brand's dot grid.
+.usp-card__media {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: end center;
+    padding: v.$space-6 v.$space-6 0;
+    overflow: hidden;
+    background: var(--paper-soft);
+
+    &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: var(--brand-primary);
+        opacity: 0.1;
+        mask: v.$art-dots 0 0 / 22px 22px repeat;
+        -webkit-mask: v.$art-dots 0 0 / 22px 22px repeat;
+    }
+
+    @media (min-width: v.$bp-tablet) {
+        padding: v.$space-8 v.$space-8 0;
+    }
+}
+
+.usp-card__phone {
+    width: min(100%, 236px);
+    padding: 8px 8px 0;
+    border-radius: v.$radius-sheet v.$radius-sheet 0 0;
+    background: var(--ink);
+    box-shadow: v.$shadow-lg;
+
+    img {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 7 / 9;
+        object-fit: cover;
+        object-position: top;
+        border-radius: 16px 16px 0 0;
+        background: var(--paper);
+    }
+
+    @media (min-width: v.$bp-desktop) {
+        width: 260px;
+    }
+}
+
+.usp-card__content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: v.$space-3;
+    padding: v.$space-5 v.$space-5 v.$space-6;
+
+    @media (min-width: v.$bp-tablet) {
+        justify-content: center;
+        padding: v.$space-8;
+    }
+}
+
+.usp-card__icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: v.$radius-row;
+    background: var(--peach);
+    border: 1px solid rgba(194, 45, 19, 0.18);
+    color: var(--brand-text);
+
+    svg {
+        width: 22px;
+        height: 22px;
+    }
+}
+
+.usp-card__title {
+    margin: 0;
+    font-family: v.$font-display;
+    font-size: clamp(1.375rem, 1.15rem + 0.9vw, 1.75rem);
+    font-weight: v.$font-weight-black;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+}
+
+.usp-card__hook {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: v.$font-weight-medium;
+    line-height: 1.45;
+    color: var(--brand-text-dark);
+}
+
+.usp-card__desc {
+    margin: 0;
+    max-width: 52ch;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: var(--muted);
+}
+
+.usp-card__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: v.$space-2;
+    margin: v.$space-1 0 0;
+    padding: v.$space-3 0 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+    align-self: stretch;
+}
+
+.usp-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: v.$radius-chip;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    font-size: 0.8rem;
+    font-weight: v.$font-weight-medium;
+    color: var(--ink);
+
+    svg {
+        width: 14px;
+        height: 14px;
+        color: var(--brand-text);
     }
 }
 
