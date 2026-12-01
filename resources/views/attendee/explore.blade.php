@@ -182,11 +182,18 @@
         <div data-explore-panel="info" hidden>
             @include('attendee.partials.event-info')
 
-            <div id="data-controls" class="event-section">
-                @include('attendee.partials.data-controls')
+            {{-- What this phone keeps, and the choices made on it, side by side on wide screens. --}}
+            <div class="section-head info-you-head">
+                <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="shield-check" /></span>
+                <h2 class="section-head__title">Your data on this phone</h2>
             </div>
-            <div id="your-choices" class="event-section">
-                @include('attendee.partials.notification-choices')
+            <div class="info-you">
+                <div id="data-controls" class="event-section">
+                    @include('attendee.partials.data-controls')
+                </div>
+                <div id="your-choices" class="event-section">
+                    @include('attendee.partials.notification-choices')
+                </div>
             </div>
         </div>
     </main>

@@ -665,70 +665,231 @@ dialog.steal-sheet {
     color: var(--muted);
 }
 
-// Explore → Info (attendee/partials/event-info.blade.php): the event's name
-// and dates, then its details in titled groups, each a card of rows. The rows
-// are .useful-link (shared with the WordCamp 101 guide, left as it is there);
-// everything Info-only is scoped under .info-group.
-.info-head {
+// Explore → Info (attendee/partials/event-info.blade.php), Platform Signs:
+// the WordCamp as a ticket (date stub, name, dates, venue, Open in Maps / Copy Wi-Fi),
+// then its details in groups that each open with a platform-sign head, as cards of rows
+// (two columns on wide screens). The rows are .useful-link (shared with the guide);
+// everything Info-only is scoped under .info-*.
+.info-ticket {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    overflow: hidden;
+    margin-bottom: var(--section-gap);
+    background: var(--surface-card);
+    border: 1px solid var(--line);
+    border-radius: v.$radius-card;
+    box-shadow: v.$shadow-sm;
+
+    @media (min-width: v.$bp-desktop) {
+        grid-template-columns: 104px minmax(0, 1fr);
+    }
+}
+
+.info-ticket__stub {
+    position: relative;
+    display: grid;
+    place-items: center;
+    padding: v.$space-4 v.$space-1;
+    background: var(--peach);
+    border-right: 1.5px dashed color-mix(in srgb, var(--line), var(--ink) 18%);
+    text-align: center;
+
+    &::before,
+    &::after {
+        content: '';
+        position: absolute;
+        right: -8px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--paper);
+        border: 1px solid var(--line);
+    }
+
+    &::before {
+        top: -8px;
+    }
+
+    &::after {
+        bottom: -8px;
+    }
+}
+
+.info-ticket__when {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.info-ticket__month {
+    font-family: v.$font-mono;
+    font-size: 0.72rem;
+    font-weight: v.$font-weight-bold;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--brand-text);
+}
+
+.info-ticket__days {
+    font-family: v.$font-display;
+    font-size: 1.75rem;
+    font-weight: v.$font-weight-black;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+    color: var(--ink);
+}
+
+.info-ticket__year {
+    font-size: 0.75rem;
+    font-weight: v.$font-weight-medium;
+    color: var(--muted);
+}
+
+.info-ticket__stub-icon {
+    width: 24px;
+    height: 24px;
+    color: var(--brand-text);
+}
+
+.info-ticket__main {
+    display: flex;
+    flex-direction: column;
+    gap: v.$space-2;
+    min-width: 0;
+    padding: v.$space-4 v.$space-4 v.$space-4 v.$space-5;
+}
+
+.info-ticket__head {
     display: flex;
     align-items: center;
     gap: v.$space-3;
-    margin-bottom: v.$space-4;
-}
-
-.info-head__logo {
-    flex-shrink: 0;
-    width: 48px;
-    height: 48px;
-    padding: 4px;
-    border: 1px solid var(--line);
-    border-radius: v.$radius-sm;
-    background: #fff;
-    object-fit: contain;
-}
-
-.info-head__text {
     min-width: 0;
 }
 
-.info-head__name {
-    margin: 0;
-    font-weight: v.$font-weight-bold;
-    line-height: v.$line-height-tight;
-    color: var(--ink);
-    overflow-wrap: anywhere;
+.info-ticket__logo {
+    flex: 0 0 44px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--surface-card);
+    border: 1px solid var(--line);
+    overflow: hidden;
+
+    img {
+        width: 36px;
+        height: 36px;
+        object-fit: contain;
+    }
 }
 
-.info-head__dates {
-    margin: 2px 0 0;
-    font-size: v.$font-size-sm;
+.info-ticket__name {
+    margin: 0;
+    min-width: 0;
+    font-family: v.$font-display;
+    font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+    font-weight: v.$font-weight-black;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+    color: var(--ink);
+}
+
+.info-ticket__dates,
+.info-ticket__venue {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.45;
     color: var(--muted);
+
+    svg {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        margin-top: 2px;
+        color: var(--brand-text);
+    }
+}
+
+.info-ticket__dates {
+    font-weight: v.$font-weight-medium;
+    color: var(--ink);
+}
+
+.info-ticket__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: v.$space-2;
+    margin-top: v.$space-2;
+}
+
+.info-empty {
+    margin: 0;
+    padding: v.$space-4;
+    border: 1px dashed var(--line);
+    border-radius: v.$radius-card;
+    color: var(--muted);
+}
+
+// The groups: one column on a phone, two on wide screens.
+.info-board,
+.info-you {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: v.$space-8;
+    align-items: start;
+
+    @media (min-width: v.$bp-desktop) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: v.$space-6;
+    }
+}
+
+.info-you {
+    gap: v.$space-4;
+
+    > .event-section {
+        margin: 0;
+    }
+
+    .card {
+        height: 100%;
+        margin: 0;
+    }
+}
+
+.info-you-head {
+    margin-top: var(--section-gap);
 }
 
 .info-group {
-    margin-bottom: v.$space-4;
-}
+    min-width: 0;
 
-.info-group__title {
-    margin: 0 0 v.$space-2;
-    font-size: v.$font-size-xs;
-    font-weight: v.$font-weight-bold;
-    text-transform: uppercase;
-    letter-spacing: v.$letter-spacing-caps;
-    color: var(--muted);
+    .section-head {
+        margin-bottom: v.$space-4;
+    }
 }
 
 .info-group__body {
-    padding: 0 v.$space-4;
+    overflow: hidden;
+    background: var(--surface-card);
     border: 1px solid var(--line);
-    border-radius: v.$radius-md;
-    background: var(--paper);
+    border-radius: v.$radius-card;
 
     > .useful-link {
         align-items: flex-start;
-        min-height: 56px;
+        gap: v.$space-3;
+        min-height: 60px;
+        padding: v.$space-3 v.$space-4;
         color: inherit;
         text-decoration: none;
+        transition: background-color v.$duration-fast ease;
     }
 
     > .useful-link:not(:last-child) {
@@ -739,8 +900,32 @@ dialog.steal-sheet {
         border-bottom: none;
     }
 
+    > a.useful-link {
+        @include m.hover {
+            background: var(--paper);
+
+            .useful-link__title {
+                color: var(--brand-text);
+            }
+        }
+    }
+
+    // Each row's icon on a small tile, like the station markers.
     .useful-link__icon {
-        margin-top: 2px;
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 36px;
+        height: 36px;
+        margin-top: 0;
+        border-radius: v.$radius-row;
+        background: var(--peach);
+        color: var(--brand-text);
+
+        svg {
+            width: 18px;
+            height: 18px;
+        }
     }
 }
 
@@ -751,6 +936,7 @@ dialog.steal-sheet {
     align-items: flex-start;
     gap: 2px;
     min-width: 0;
+    padding-top: 2px;
     overflow-wrap: anywhere;
 }
 
@@ -774,9 +960,23 @@ dialog.steal-sheet {
     font-size: 1.1rem;
 }
 
-// Emergency contact: the one row someone may need in a hurry.
-.info-row--alert .useful-link__icon {
-    color: var(--danger);
+// Emergency contact: the one row someone may need in a hurry — a crimson band.
+.info-group__body > .info-row--alert {
+    background: color-mix(in srgb, var(--danger) 7%, var(--surface-card));
+
+    .useful-link__icon {
+        background: var(--danger);
+        color: #ffffff;
+    }
+
+    .useful-link__title {
+        color: var(--danger-text);
+    }
+
+    .useful-link__desc {
+        font-weight: v.$font-weight-medium;
+        color: var(--ink);
+    }
 }
 
 .social-chip {
