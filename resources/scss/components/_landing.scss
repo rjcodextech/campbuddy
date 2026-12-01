@@ -1443,7 +1443,197 @@
     }
 }
 
-.desktop-sync-card__toggle-btn {
-    white-space: nowrap;
-    flex-shrink: 0;
+// The filter and "Move from another device" on the right of "Find your WordCamp".
+.directory-bar__tools {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: v.$space-2;
+
+    @media (min-width: v.$bp-tablet) {
+        align-items: flex-end;
+    }
+}
+
+.move-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 6px 12px;
+    border-radius: v.$radius-full;
+    background: var(--surface-card);
+    border: 1px solid var(--line);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: v.$font-weight-medium;
+    color: var(--ink);
+    cursor: pointer;
+    transition: border-color v.$duration-fast ease, color v.$duration-fast ease;
+
+    svg {
+        width: 15px;
+        height: 15px;
+        color: var(--brand-text);
+    }
+
+    @include m.hover {
+        border-color: var(--brand-primary);
+        color: var(--brand-text);
+    }
+
+    &:focus-visible {
+        @include m.focus-ring;
+    }
+}
+
+// How moving works, in a native popover: centred on wide screens, a sheet near the
+// bottom of a phone. Panel tier (24px).
+.move-sheet {
+    width: min(480px, calc(100vw - 32px));
+    max-height: calc(100dvh - 48px);
+    overflow: auto;
+    margin: auto;
+    padding: v.$space-6;
+    border: 1px solid var(--line);
+    border-radius: v.$radius-sheet;
+    background: var(--surface-card);
+    color: var(--ink);
+    box-shadow: v.$shadow-xl;
+
+    &::backdrop {
+        background: rgba(17, 24, 39, 0.45);
+    }
+
+    @media (max-width: 559px) {
+        margin: auto auto v.$space-4;
+        padding: v.$space-5;
+    }
+}
+
+.move-sheet__head {
+    display: flex;
+    align-items: center;
+    gap: v.$space-3;
+    margin-bottom: v.$space-3;
+}
+
+.move-sheet__marker {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: v.$radius-row;
+    background: var(--peach);
+    border: 1px solid rgba(194, 45, 19, 0.18);
+    color: var(--brand-text);
+
+    svg {
+        width: 22px;
+        height: 22px;
+    }
+}
+
+.move-sheet__title {
+    flex: 1;
+    margin: 0;
+    font-family: v.$font-display;
+    font-size: 1.25rem;
+    font-weight: v.$font-weight-black;
+    line-height: 1.2;
+}
+
+.move-sheet__close {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--paper);
+    color: var(--ink);
+    cursor: pointer;
+
+    svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    @include m.hover {
+        background: var(--paper-soft);
+    }
+
+    &:focus-visible {
+        @include m.focus-ring;
+    }
+}
+
+.move-sheet__lead {
+    margin: 0 0 v.$space-4;
+    font-size: 0.95rem;
+    line-height: 1.55;
+    color: var(--muted);
+}
+
+// The four steps as stops on a short route.
+.move-sheet__steps {
+    counter-reset: move-step;
+    display: flex;
+    flex-direction: column;
+    gap: v.$space-3;
+    margin: 0 0 v.$space-4;
+    padding: 0;
+    list-style: none;
+
+    li {
+        counter-increment: move-step;
+        position: relative;
+        padding-left: 40px;
+        font-size: 0.9rem;
+        line-height: 1.5;
+        color: var(--muted);
+
+        &::before {
+            content: counter(move-step);
+            position: absolute;
+            left: 0;
+            top: -1px;
+            display: grid;
+            place-items: center;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: var(--brand-primary);
+            color: #ffffff;
+            font-size: 0.78rem;
+            font-weight: v.$font-weight-bold;
+        }
+
+        // The route between the stops.
+        &:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            left: 12px;
+            top: 27px;
+            bottom: calc(-1 * #{v.$space-3});
+            width: 2px;
+            background: var(--peach);
+        }
+
+        strong {
+            display: block;
+            color: var(--ink);
+        }
+    }
+}
+
+.move-sheet__note {
+    margin: 0;
+    padding: v.$space-3;
+    border-radius: v.$radius-row;
+    background: var(--paper);
+    font-size: 0.82rem;
+    color: var(--muted);
 }

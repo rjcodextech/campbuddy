@@ -205,46 +205,43 @@
                         <span class="section-head__desc">Focused to your region automatically — switch country or view all anytime.</span>
                     </div>
 
-                    @if (($events ?? collect())->isNotEmpty())
-                        <div class="picker-filter" data-picker-filter hidden>
-                            <div class="picker-filter__row">
-                                <label class="u-visually-hidden" for="picker-country">Country</label>
-                                <span class="picker-filter__select">
-                                    <x-attendee.line-icon name="map-pin" class="picker-filter__icon" />
-                                    <select id="picker-country" data-picker-country></select>
-                                </span>
-                                <button type="button" class="picker-filter__toggle" data-picker-toggle hidden></button>
+                    <div class="directory-bar__tools">
+                        @if (($events ?? collect())->isNotEmpty())
+                            <div class="picker-filter" data-picker-filter hidden>
+                                <div class="picker-filter__row">
+                                    <label class="u-visually-hidden" for="picker-country">Country</label>
+                                    <span class="picker-filter__select">
+                                        <x-attendee.line-icon name="map-pin" class="picker-filter__icon" />
+                                        <select id="picker-country" data-picker-country></select>
+                                    </span>
+                                    <button type="button" class="picker-filter__toggle" data-picker-toggle hidden></button>
+                                </div>
+                                <p class="picker-filter__status" data-picker-status aria-live="polite"></p>
                             </div>
-                            <p class="picker-filter__status" data-picker-status aria-live="polite"></p>
-                        </div>
-                    @endif
+                        @endif
+
+                        {{-- Moving from a laptop or another phone happens inside a WordCamp (Explore → People,
+                             device-transfer.js); this says how, in a native popover (no script). --}}
+                        <button type="button" class="move-chip" popovertarget="move-device">
+                            <x-attendee.line-icon name="refresh" /> Move from another device
+                        </button>
+                    </div>
                 </div>
 
-                {{-- Move data from laptop / PC sync card --}}
-                <div class="desktop-sync-card" id="desktop-sync-card">
-                    <div class="desktop-sync-card__header" id="desktop-sync-toggle" role="button" tabindex="0" aria-expanded="false">
-                        <div class="desktop-sync-card__left">
-                            <div class="desktop-sync-card__icon-box">
-                                <x-attendee.line-icon name="refresh" />
-                            </div>
-                            <div>
-                                <h3 class="desktop-sync-card__title">Sync from laptop / PC</h3>
-                                <p class="desktop-sync-card__subtitle">Enter a 6-digit code to sync your saved schedule &amp; Camp Card</p>
-                            </div>
-                        </div>
-                        <button type="button" class="desktop-sync-card__toggle-btn" id="desktop-sync-btn">Sync PIN</button>
+                <div id="move-device" class="move-sheet" popover role="dialog" aria-labelledby="move-device-title">
+                    <div class="move-sheet__head">
+                        <span class="move-sheet__marker" aria-hidden="true"><x-attendee.line-icon name="refresh" /></span>
+                        <h3 id="move-device-title" class="move-sheet__title">Move CampBuddy from another device</h3>
+                        <button type="button" class="move-sheet__close" popovertarget="move-device" popovertargetaction="hide" aria-label="Close"><x-attendee.line-icon name="x" /></button>
                     </div>
-
-                    <div class="desktop-sync-card__body" id="desktop-sync-body" hidden>
-                        <p class="desktop-sync-card__desc">
-                            Enter the 6-digit code shown on your computer to transfer bookmarks and Camp Card.
-                        </p>
-                        <div class="desktop-sync-card__input-row">
-                            <input type="text" id="desktop-sync-input" class="desktop-sync-card__input" placeholder="123 456" maxlength="7" autocomplete="off" enterkeyhint="go" aria-label="6-digit sync code">
-                            <button type="button" class="desktop-sync-card__apply-btn" id="desktop-sync-apply">Apply</button>
-                        </div>
-                        <p class="desktop-sync-card__msg" id="desktop-sync-msg" hidden></p>
-                    </div>
+                    <p class="move-sheet__lead">Your Camp Card, discovery profile, saved sessions, quests and people to meet can move to this device.</p>
+                    <ol class="move-sheet__steps">
+                        <li><strong>Open your WordCamp here</strong> and go to Explore → People.</li>
+                        <li><strong>Join attendee discovery and pick your name.</strong> It needs to be the name you linked on your other device.</li>
+                        <li><strong>Tap “Bring it here”.</strong> CampBuddy shows a 6-digit code.</li>
+                        <li><strong>Type the code on your other device.</strong> With CampBuddy open there, the request shows up within half a minute.</li>
+                    </ol>
+                    <p class="move-sheet__note">Everything moves here and is cleared from the other device.</p>
                 </div>
 
                 @if (($events ?? collect())->isEmpty())

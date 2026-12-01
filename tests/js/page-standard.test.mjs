@@ -62,7 +62,6 @@ const RADIUS_DEBT = {
   'resources/scss/components/_sponsor.scss 14px': 3,
   'resources/scss/components/_sponsor.scss 3px': 1,
   'resources/scss/components/_sponsor.scss 6px': 1,
-  'resources/scss/components/_tactile-dashboard.scss 10px': 2,
   'resources/scss/components/_tactile-dashboard.scss 14px': 2,
   'resources/scss/components/_thank-you.scss 10px': 1,
   'resources/scss/components/_thank-you.scss 14px': 2,
