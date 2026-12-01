@@ -63,7 +63,7 @@ $perf: color-mix(in srgb, var(--line), var(--ink) 18%);
     }
 
     // Narrow tickets (a phone, or two columns on a tablet): a slimmer stub and a tighter
-    // footer, so "Schedule syncing" and "Open Workspace →" share one line.
+    // footer, so "Schedule syncing" and "Explore Event →" share one line.
     @media (max-width: 479px), (min-width: v.$bp-tablet) and (max-width: #{v.$bp-desktop - 1px}) {
         --stub: 76px;
 

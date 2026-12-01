@@ -115,7 +115,7 @@
                         Schedule syncing
                     @endif
                 </span>
-                <span class="event-card__cta">Open Workspace <span aria-hidden="true">&rarr;</span></span>
+                <span class="event-card__cta">Explore Event <span aria-hidden="true">&rarr;</span></span>
             @endif
         </div>
     </div>
