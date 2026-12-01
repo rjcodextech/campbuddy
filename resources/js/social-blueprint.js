@@ -293,7 +293,8 @@ export function cardTitle(content) {
 export function cardRows(content, kit) {
   const body = content.body ?? { type: 'none' };
   const row = (it) => (typeof it === 'string' ? { icon: iconFor(it), title: it } : { icon: it.icon || iconFor(`${it.title} ${it.meta ?? ''}`), title: it.title, meta: it.meta || null });
-  if (body.type === 'features') return (body.items ?? []).map(row);
+  // The post's own rows (an icon, the words, a line under them), else its points.
+  if (body.type === 'features') return (body.rows?.length ? body.rows : body.items ?? []).map(row);
   if (body.type === 'list') return (body.items ?? []).map((it) => ({ time: it.time, title: it.title, meta: it.meta || null }));
   if (body.type === 'tables') {
     return (body.tables ?? []).map((t) => ({ icon: 'laptop', title: t.name, meta: t.place || (t.leads?.length ? `Led by ${t.leads.join(', ')}` : null) }));
@@ -671,7 +672,7 @@ function bodyRoom(ctx, content, g, T, need = 0) {
 /** Rows a card holds at most, by size and kind. */
 function rowsPerCard(g, type) {
   if (g.short) return 2;
-  if (g.square) return 3;
+  if (g.square) return 4;
   if (g.tall) return type === 'features' ? 5 : 6;
   return 4;
 }

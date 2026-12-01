@@ -1593,7 +1593,7 @@ function edge(ctx, reel, x, y, w, h, r) {
 }
 
 /** Blueprint's pill: the scene's words (its kicker, else its step) and where it stands ("2/7"), centred. */
-function blueprintPill(ctx, reel, t, label, y) {
+function blueprintPill(ctx, reel, t, labels, y) {
   const c = blueprintColors(reel.pal, T);
   const { text } = T.fonts();
   const p = back(span(t, 0, 0.35));
@@ -1602,7 +1602,9 @@ function blueprintPill(ctx, reel, t, label, y) {
   ctx.globalAlpha *= clamp(p);
   try { ctx.letterSpacing = '0.12em'; } catch { /* no tracking */ }
   ctx.font = `700 34px ${text}`;
-  const words = label.toUpperCase();
+  // The first of the labels that fits at 34 px, never squeezed (a long tagline gives way to the step's name).
+  const forms = labels.filter(Boolean).map((l) => String(l).toUpperCase());
+  const words = forms.find((l) => ctx.measureText(l).width <= TEXT_W - 80) ?? forms[forms.length - 1];
   const tw = Math.min(TEXT_W - 80, ctx.measureText(words).width);
   const w = tw + 80;
   const x = (W - w) / 2;
@@ -1627,7 +1629,10 @@ function v2Header(ctx, reel, t, scene) {
   const steps = reel.scenes.filter((s) => s.step);
   const index = steps.indexOf(scene);
   if (index < 0) return V2_TOP;
-  if (reel.features?.blueprint) return blueprintPill(ctx, reel, t, `${scene.words?.kicker || scene.step} · ${index + 1}/${steps.length}`, V2_TOP + 6);
+  if (reel.features?.blueprint) {
+    const at = `${index + 1}/${steps.length}`;
+    return blueprintPill(ctx, reel, t, [scene.words?.kicker ? `${scene.words.kicker} · ${at}` : null, `${scene.step} · ${at}`, at], V2_TOP + 6);
+  }
   const { text } = T.fonts();
   const light = v2Ink(reel).light;
   const w = SAFE.right - SAFE.left;
@@ -2409,9 +2414,11 @@ function v2Points(base, items) {
   return items.map((it, i) => v2Fact({
     ...base,
     ground: i % 2 ? 'ink' : 'paper',
-    line: null,
-    headline: typeof it === 'string' ? it : it.title ?? String(it),
-    body: { type: 'number', value: String(i + 1).padStart(2, '0') },
+    // A post's row says one more thing under its words ("Sat 12 Dec · from 8:00 AM"); a day's row ("Day 2 ·
+    // Talks") is its number and its words, not the number twice.
+    line: typeof it === 'string' ? null : it.meta ?? null,
+    headline: typeof it === 'string' ? it : String(it.title ?? it).replace(/^Day \d+ · /, ''),
+    body: { type: 'number', value: (typeof it !== 'string' && String(it.title ?? '').match(/^Day (\d+) · /)?.[1]) || String(i + 1).padStart(2, '0') },
     beats: 4,
   }));
 }
@@ -2458,7 +2465,7 @@ function v2PostTopic(reel, content, label) {
   if (body.type === 'features') {
     // The venue's points are its place and dates; after the event a date slide says nothing new.
     const when = ['venue', 'thank-you'].includes(content.key) ? null : 'last';
-    return { when, scenes: [...v2Points(base, body.items), ...(content.key === 'schedule' ? v2Talks(reel, label) : [])] };
+    return { when, scenes: [...v2Points(base, body.rows?.length ? body.rows : body.items), ...(content.key === 'schedule' ? v2Talks(reel, label) : [])] };
   }
   if (body.type === 'photos') {
     const total = (kit.speakers ?? []).length;
@@ -2496,7 +2503,14 @@ function v2PostTopic(reel, content, label) {
       when: 'last',
       scenes: [
         ...(tables.length > 3 ? [v2Count(label, tables.length, `${count(tables.length, 'table', 'tables')} to give back`, base.line)] : []),
-        ...chunk(tables.slice(0, 4), 1).map((rows) => v2Fact({ ...base, line: null, ground: 'paper', body: { type: 'rows', rows: rows.map((tb) => ({ title: tb.name, meta: (tb.leads ?? []).slice(0, 2).join(', ') || null })) } })),
+        // One table a cut, by its name: what it does there (the site's note) and who leads it.
+        ...tables.slice(0, 4).map((tb, i) => v2Fact({
+          ...base,
+          headline: `The *${tb.name}* table`,
+          line: tb.place || null,
+          ground: 'paper',
+          body: { type: 'rows', rows: [{ mark: String(i + 1), title: tb.note || 'Every table welcomes first-timers', meta: (tb.leads ?? []).length ? `Led by ${(tb.leads ?? []).slice(0, 2).join(', ')}` : null }] },
+        })),
       ],
     };
   }

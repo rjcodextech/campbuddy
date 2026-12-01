@@ -79,6 +79,11 @@ test('the posts take their body from the kit', () => {
   assert.equal(postContent({ key: 'app' }, f, kit).body.type, 'features');
   assert.equal(postContent({ key: 'contributor' }, f, kit).body.type, 'features', 'no tables: what people do on Contributor Day, never an empty card');
   assert.deepEqual(postContent({ key: 'venue', body: 'points', points: ['A', 'B'] }, f, kit).body, { type: 'features', items: ['A', 'B'] }, 'the newer posts list their own points');
+  // Their rows (an icon, the words, a line under them) go with them, for Blueprint; the card's title too.
+  const rows = [{ icon: 'map-pin', title: 'A', meta: 'Metro' }, { icon: 'clock', title: 'B' }];
+  const venue = postContent({ key: 'venue', body: 'points', points: ['A', 'B'], rows, card: 'Getting there' }, f, kit);
+  assert.deepEqual(venue.body, { type: 'features', items: ['A', 'B'], rows });
+  assert.equal(venue.card, 'Getting there');
   const spot = postContent({ key: 'spotlight' }, { headline: '', line: '', caption: '' }, kit, 2);
   assert.equal(spot.headline, 'Blocks');
   assert.equal(spot.line, '10:00 AM · Track 1');

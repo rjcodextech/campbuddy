@@ -225,6 +225,20 @@ function postsFor(s) {
     { key: 'wpsimplified', label: 'Learn with WPSimplified', kicker: pick('wps-kicker', ['Get WordCamp-ready', 'Before you go', 'Learn first']), headline: pick('wps-head', [`Brush up on WordPress before *${short}*`, 'Learn WordPress, then *meet the people* behind it', `Come to ${short} *ready to learn*`]), line: 'Free tutorials by WPSimplified, in Hindi and English', body: 'points', points: ['Step-by-step video tutorials', 'Podcasts with the community', 'Shorts: one tip in a minute'] },
     { key: 'moments', label: 'Share your moments', kicker: hashtag || 'Share it', headline: pick('mom-head', [`Share your *${short}* moments`, 'Your photos make the day *last*', 'Post it, tag it, *keep it*']), line: `${hashtag ? `Tag ${hashtag} · ` : ''}Your day stays in CampBuddy Memories`, body: 'points', points: [hashtag ? `Post with ${hashtag}` : 'Post your photos', 'Add #CampBuddy and #WPSimplified', 'Save your day in CampBuddy Memories'] },
   ];
+  // Since 1 Dec 2026 the posts say the event's own facts (App\Support\SocialFacts): each day of the schedule,
+  // the venue. The sample's days and venue as card rows on the two posts that show them first.
+  const dayKeys = [...new Set(s.sessions.map((x) => x.day))].sort();
+  const dayLabel = (d) => new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`)).replace(',', '');
+  const dayRows = dayKeys.map((d, i) => {
+    const list = s.sessions.filter((x) => x.day === d);
+    return { icon: 'mic', title: `${dayKeys.length > 1 ? `Day ${i + 1} · ` : ''}Talks`, meta: `${dayLabel(d)} · ${list.length} ${list.length === 1 ? 'session' : 'sessions'} · from ${list[0].time}` };
+  });
+  const venueRow = place ? { icon: 'map-pin', title: placeShort, meta: place.split(',').slice(1).join(',').trim() || null } : null;
+  const factRows = { 'save-the-date': [...dayRows.slice(0, 2), venueRow].filter(Boolean), venue: [venueRow, dayRows[0] ? { icon: 'clock', title: `Doors open ${s.sessions.find((x) => x.day === dayKeys[0]).time}`, meta: dayLabel(dayKeys[0]) } : null].filter(Boolean) };
+  for (const post of posts) {
+    const rows = factRows[post.key];
+    if (rows?.length) Object.assign(post, { body: 'points', points: rows.map((r) => r.title), rows });
+  }
   // The sample's own words where it tests them (the shortest, the longest, Devanagari, Hinglish).
   for (const post of posts) Object.assign(post, s.override?.[post.key] ?? {});
   const order = ['save-the-date', 'venue', 'speakers', 'sponsors', 'schedule', 'first-timer', 'contributor', 'wpsimplified', 'app', 'meet', 'countdown', 'today', 'spotlight', 'moments', 'thank-you'];

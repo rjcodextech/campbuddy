@@ -189,3 +189,29 @@ studio's pick, else `blueprint`; `rotate: true` still rotates the brand's five).
 - **Checked:** `tools/audit-social.mjs --harness` (Blueprint is now in its default list): 24 findings, all on the
   stress samples' longest names at 1200 × 627, against ~1,470 for Daylight in the same run; `tools/audit-reels.mjs`:
   no safe-box, overlap or contrast issue; tests `tests/js/social-blueprint.test.mjs`, `social-reels.test.mjs`.
+
+## The posts and reels say the event's own facts (1 Dec 2026, owner confirmed twice)
+
+`App\Support\SocialFacts::for($event)` reads what the event's own data says: each day of the schedule (Contributor
+Day when most of its sessions name it in their title, track or category; else talks), its first session's time and
+its session count; talks (`session_type` session), workshops ("workshop"/"hands-on"), tracks; speakers, sponsors,
+organizers, volunteers and attendees (the list, said as "210+"); the venue's name and the first way there
+(`info.nearest_transit` before " / "); the Contributor Day place; the cheapest ticket in `info.registration_info`
+("Tickets from ₹949"); the tagline. A fact it doesn't have is left out, never guessed.
+
+`SocialKit::posts()` uses them: Save the date (pill "12–13 Dec 2026 · Delhi", the tagline as the line, rows Day 1 ·
+Contributor Day / Day 2 · Talks with dates, session counts and first times, the venue with its metro), Venue (address
+line; venue + transit, doors open, the ticket), Schedule ("*19 sessions* to pick from", tracks · speakers · workshops),
+Speakers ("*11 speakers* at …", sessions · tracks · talk day), Sponsors (count, "Visit their booths on Sun 13 Dec"),
+Contributor Day ("*8 tables* to give back", its day, time and place; the tables named in the caption), Meet ("Meet
+*210+ WordPress people*", organizers · volunteers · speakers), First-timer (doors open, Contributor Day needs no coding,
+people to meet), Countdown (the headline says what it counts to, never the number — the card shows it), Thank you
+(sessions · speakers · volunteers). Each point post carries `rows` ({icon, title, meta}; `points` stays their titles
+for the other designs and the native app) and `card` (its info card's title). Captions add the days and the venue
+in a sentence (`extra`). CampBuddy speaks only in the call to action and the caption's closing lines.
+
+Reels follow: a point reel's cut takes the row's words and its line ("2 · Talks · Sun 13 Dec · 12 sessions"); the
+Contributor Day reel gives each table its own cut ("The *Polyglots* table", its room, the site's note, who leads it).
+Tests: `SocialMediaTest::test_posts_say_the_events_own_facts`, `tests/js/social-kit.test.mjs` (rows and card
+reach the drawing). The studio harness's fixtures (`tools/social-harness/fixtures.js`) give Save the date and Venue
+their day and venue rows too.

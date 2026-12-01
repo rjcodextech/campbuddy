@@ -994,9 +994,9 @@ export function daysToGo(kit, now = new Date()) {
 
 /** The drawable content of a post: kicker, headline, line, and a body. */
 export function postContent(post, fields, kit, pick) {
-  const base = { key: post.key, kicker: post.kicker ?? '', headline: fields.headline, line: fields.line, body: { type: 'none' } };
-  // The newer posts (venue, first WordCamp, WPSimplified, moments) list their own points, drawn like the app's features.
-  if (post.body === 'points') return { ...base, body: post.points?.length ? { type: 'features', items: post.points } : { type: 'none' } };
+  const base = { key: post.key, kicker: post.kicker ?? '', headline: fields.headline, line: fields.line, card: post.card ?? null, body: { type: 'none' } };
+  // Posts that list their own points, drawn like the app's features; `rows` (icon, words, a line under them) for Blueprint.
+  if (post.body === 'points') return { ...base, body: post.points?.length ? { type: 'features', items: post.points, ...(post.rows?.length ? { rows: post.rows } : {}) } : { type: 'none' } };
 
   switch (post.key) {
     case 'countdown': {
@@ -1004,7 +1004,7 @@ export function postContent(post, fields, kit, pick) {
       return { ...base, body: days ? { type: 'countdown', days } : { type: 'none' } };
     }
     case 'app':
-      return { ...base, body: { type: 'features', items: FEATURES } };
+      return { ...base, body: { type: 'features', items: FEATURES, ...(post.rows?.length ? { rows: post.rows } : {}) } };
     case 'speakers':
       return { ...base, body: { type: 'photos', people: kit.speakers.filter((p) => p.photo) } };
     case 'sponsors':

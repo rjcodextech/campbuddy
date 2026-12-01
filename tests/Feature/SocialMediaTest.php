@@ -8,6 +8,7 @@ use App\Models\EventManager;
 use App\Models\EventManagerChange;
 use App\Models\User;
 use App\Support\EventData;
+use App\Support\SocialFacts;
 use App\Support\SocialKit;
 use App\Support\SocialPublisher;
 use Carbon\CarbonImmutable;
@@ -51,9 +52,11 @@ class SocialMediaTest extends TestCase
         $this->assertSame('#WordCamp #WordPress #WCRajasthan #WCRajasthan2026', SocialKit::hashtags($this->event));
 
         $posts = collect(SocialKit::posts($this->event, CarbonImmutable::parse('2026-09-21 10:00', 'Asia/Kolkata')))->keyBy('key');
-        $this->assertStringContainsString('12', $posts['countdown']['headline']);
+        // The card shows the big number; the headline says what it counts to, never the number (it changes daily).
+        $this->assertSame(12, $posts['countdown']['days']);
+        $this->assertDoesNotMatchRegularExpression('/\d/', $posts['countdown']['headline']);
         $this->assertStringContainsString('12 days to go until WordCamp Rajasthan 2026.', $posts['countdown']['caption']);
-        $this->assertSame('2 sessions · 1 speakers', $posts['schedule']['line']);
+        $this->assertSame('1 speaker', $posts['schedule']['line']);
         $this->assertFalse($posts->has('today'), 'sessions without times: no empty day card');
         $this->assertFalse($posts->has('spotlight'));
         foreach ($posts as $key => $post) {
@@ -112,9 +115,59 @@ class SocialMediaTest extends TestCase
 
         $this->event->forceFill(['site_theme' => ['colors' => [], 'fonts' => [], 'art' => [], 'tagline' => 'Padharo mhare des', 'fetched_at' => now()->toIso8601String()]])->save();
         $posts = collect(SocialKit::posts($this->event->fresh()))->keyBy('key');
-        $this->assertSame('Padharo mhare des', $posts['save-the-date']['kicker']);
+        // The pill says when and where; the site's tagline is the line under the headline.
+        $this->assertSame('3–4 Oct 2026 · '.SocialKit::place($this->event), $posts['save-the-date']['kicker']);
+        $this->assertSame('Padharo mhare des', $posts['save-the-date']['line']);
         $this->assertStringStartsWith("Padharo mhare des.\n\n", $posts['save-the-date']['caption']);
         $this->assertStringStartsWith("Padharo mhare des.\n\n", $posts['thank-you']['caption']);
+    }
+
+    public function test_posts_say_the_events_own_facts(): void
+    {
+        // WordCamp Delhi 2026's shape: Contributor Day, then a day of talks in two tracks with a workshop.
+        $this->event->forceFill(['info' => [
+            'venue' => 'Dr. Ambedkar International Centre (DAIC), 15 Janpath Rd, New Delhi',
+            'nearest_transit' => 'Janpath Metro (Violet Line, Exit 2 · 4 min walk) / Patel Chowk Metro (Yellow Line)',
+            'registration_info' => 'Regular Tickets (₹ 949.00, 55 left) · Pro Ticket – Microsponsor (₹ 5,999.00, 11 left).',
+        ]])->save();
+        EventData::put($this->event->id, 'sessions', [
+            ['id' => 1, 'title' => 'Registration', 'starts_at' => '2026-10-03T02:30:00+00:00', 'session_type' => 'custom', 'track_names' => ['Contributor Day']],
+            ['id' => 2, 'title' => 'Contributor Day starts', 'starts_at' => '2026-10-03T03:30:00+00:00', 'session_type' => 'custom', 'track_names' => ['Contributor Day']],
+            ['id' => 3, 'title' => 'Keynote', 'starts_at' => '2026-10-04T03:30:00+00:00', 'session_type' => 'session', 'track_names' => ['Hall A']],
+            ['id' => 4, 'title' => 'Block themes, a hands-on workshop', 'starts_at' => '2026-10-04T05:00:00+00:00', 'session_type' => 'session', 'track_names' => ['Hall B']],
+            ['id' => 5, 'title' => 'Performance', 'starts_at' => '2026-10-04T06:00:00+00:00', 'session_type' => 'session', 'track_names' => ['Hall A']],
+        ]);
+        EventData::put($this->event->id, 'speakers', [['id' => 1, 'name' => 'Rahul Sharma'], ['id' => 2, 'name' => 'Asha Rao']]);
+        EventData::put($this->event->id, 'organizers', [['id' => 9, 'name' => 'Gautam Garg']]);
+        foreach (range(1, 46) as $i) {
+            AttendeeRoster::create(['event_id' => $this->event->id, 'name' => "Person {$i}", 'links' => [], 'content_hash' => "p{$i}", 'is_suppressed' => false]);
+        }
+
+        $facts = SocialFacts::for($this->event->fresh());
+        $this->assertSame(['contributor', 'talks'], array_column($facts['days'], 'kind'), 'day 1 is Contributor Day by its sessions');
+        $this->assertSame([3, 1, 2], [$facts['sessions'], $facts['workshops'], $facts['tracks']], 'talks only; one workshop; two tracks');
+        $this->assertSame('Janpath Metro (Violet Line, Exit 2 · 4 min walk)', $facts['transit'], 'the first way there');
+        $this->assertSame(['price' => '₹949', 'left' => 55], $facts['ticket'], 'the cheapest ticket');
+
+        $posts = collect(SocialKit::posts($this->event->fresh(), CarbonImmutable::parse('2026-09-21 10:00', 'Asia/Kolkata')))->keyBy('key');
+        $rows = fn (string $key) => array_map(fn ($r) => $r['title'].($r['meta'] ?? null ? ' — '.$r['meta'] : ''), $posts[$key]['rows']);
+        $this->assertSame([
+            'Day 1 · Contributor Day — Sat 3 Oct · from 8:00 AM',
+            'Day 2 · Talks & workshops — Sun 4 Oct · 3 sessions · from 9:00 AM',
+            'Dr. Ambedkar International Centre (DAIC) — Janpath Metro (Violet Line, Exit 2 · 4 min walk)',
+        ], $rows('save-the-date'));
+        $this->assertContains('Tickets from ₹949 — On the official WordCamp site', $rows('venue'));
+        $this->assertSame('15 Janpath Rd, New Delhi', $posts['venue']['line']);
+        $this->assertSame('Getting there', $posts['venue']['card']);
+        $this->assertSame('2 tracks · 2 speakers · 1 workshop', $posts['schedule']['line']);
+        $this->assertStringContainsString('40+', $posts['meet']['headline'], '46 people, said as 40+');
+        $this->assertSame('1 organizer · 2 speakers', $posts['meet']['line']);
+        $this->assertSame('Contributor Day · Sat 3 Oct', $posts['contributor']['kicker']);
+        $this->assertStringContainsString('Day 1 (Sat 3 Oct) is Contributor Day; day 2 (Sun 4 Oct) has 3 sessions.', $posts['save-the-date']['captions']['linkedin']);
+        // Every post's points are its rows' words, for the designs that show points only.
+        foreach ($posts->filter(fn ($p) => isset($p['rows'], $p['points'])) as $key => $post) {
+            $this->assertSame(array_column($post['rows'], 'title'), $post['points'], $key);
+        }
     }
 
     public function test_more_posts_get_the_schedule_speakers_sponsors_and_tables(): void
