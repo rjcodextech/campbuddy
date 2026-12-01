@@ -16,35 +16,6 @@
 
 $perf-color: color-mix(in srgb, var(--line), var(--ink) 18%);
 
-// A ticket perforation along the top edge: a dashed hairline with a
-// half-circle bitten out of each side. The card clips the outer halves
-// (overflow: hidden), so they read as notches.
-@mixin perforation-top {
-    position: relative;
-    border-top: 1.5px dashed $perf-color;
-
-    &::before,
-    &::after {
-        content: '';
-        position: absolute;
-        top: -8px;
-        width: 14px;
-        height: 14px;
-        border-radius: 50%;
-        background: var(--paper);
-        border: 1px solid var(--line);
-        pointer-events: none;
-    }
-
-    &::before {
-        left: -8px;
-    }
-
-    &::after {
-        right: -8px;
-    }
-}
-
 // --- The stage (the two home pages) ------------------------------------------
 // The page head and the status board in one padded panel, so nothing runs
 // edge to edge. The page head inside drops its own rules: the panel frames it.
@@ -119,11 +90,8 @@ $perf-color: color-mix(in srgb, var(--line), var(--ink) 18%);
 }
 
 // --- Tickets ------------------------------------------------------------------------
-// Cards that lead somewhere tear off at their action line.
-.event-card__footer {
-    @include perforation-top;
-    background: var(--surface-card);
-}
+// Cards that lead somewhere tear off at their action line. (Event cards tear at their date
+// stub instead: components/_event-card.scss.)
 
 .about-bento-card {
     --card-pad: clamp(#{v.$space-4}, 3vw, #{v.$space-6});
@@ -132,7 +100,7 @@ $perf-color: color-mix(in srgb, var(--line), var(--ink) 18%);
 }
 
 .about-bento-card__chips {
-    @include perforation-top;
+    @include m.ticket-perforation-top;
     margin: auto calc(var(--card-pad) * -1) calc(var(--card-pad) * -1);
     padding: v.$space-3 var(--card-pad) var(--card-pad);
     border-top-color: $perf-color;

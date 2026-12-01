@@ -55,7 +55,6 @@ const RADIUS_DEBT = {
   'resources/scss/components/_about.scss 14px': 3,
   'resources/scss/components/_about.scss 34px': 1,
   'resources/scss/components/_desktop-notice.scss 10px': 1,
-  'resources/scss/components/_event-card.scss 18px': 1,
   'resources/scss/components/_legal.scss 10px': 2,
   'resources/scss/components/_legal.scss 20px': 1,
   'resources/scss/components/_misc.scss 6px': 1,

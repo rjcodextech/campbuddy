@@ -1,21 +1,46 @@
 @use '../abstracts/variables' as v;
 @use '../abstracts/mixins' as m;
 
-// Meetup-inspired event card (components/attendee/event-card.blade.php)
-// — richer than the plain .card (components/_card.scss): media/avatar
-// on the left (.event-card__main), structured metadata pacing on the
-// right, and a full-width footer below for a "View event" CTA / QR /
-// branding. Built entirely from this app's own tokens
-// (--ink/--paper/--brand-primary, v.$space-*, v.$radius-lg capped at
-// 5px like every other component) — no new palette introduced
-// alongside it.
+// ==========================================================================
+// The picker's WordCamps as departure tickets (components/attendee/event-card.blade.php)
+// Platform Signs (DESIGN.md → The Ticket Rule): a date stub on the left — what you
+// scan a departure board by — torn from the ticket along a dashed perforation with a
+// notch top and bottom; the body holds the logo, the name, the venue and the way in.
+// A finished WordCamp is the same ticket with a quieter stub and its keepsakes in a
+// torn-off row underneath. Corners: card tier (16px); the grid keeps rows level.
+// ==========================================================================
+
+$perf: color-mix(in srgb, var(--line), var(--ink) 18%);
+
+.card-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: v.$space-3;
+
+    @media (min-width: v.$bp-tablet) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: v.$space-4;
+    }
+
+    @media (min-width: v.$bp-desktop) {
+        .landing-main & {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: v.$space-5;
+        }
+    }
+}
+
+// --- The ticket --------------------------------------------------------------------
 .event-card {
-    display: flex;
-    flex-direction: column;
+    --stub: 84px;
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--stub) minmax(0, 1fr);
     height: 100%;
+    min-height: 152px;
     overflow: hidden;
-    text-decoration: none;
     color: var(--ink);
+    text-decoration: none;
     background: var(--surface-card);
     border: 1px solid var(--line);
     border-radius: v.$radius-card;
@@ -24,240 +49,254 @@
 
     @include m.pressable-subtle;
 
-    // Hover elevation only for real pointer devices
-    @media (hover: hover) and (pointer: fine) {
-        &:hover {
-            transform: translateY(-2px);
-            box-shadow: v.$shadow-md;
-            border-color: var(--brand-primary);
+    @include m.hover {
+        border-color: var(--brand-primary);
+        box-shadow: v.$shadow-md;
 
-            .event-card__media--avatar img {
-                transform: scale(1.04);
-            }
-
-            .event-card__cta {
-                background: var(--brand-text);
-                color: #ffffff;
-
-                span {
-                    transform: translateX(3px);
-                }
-            }
+        .event-card__cta span {
+            transform: translateX(3px);
         }
     }
 
-    @media (prefers-reduced-motion: reduce) {
-        transition: none;
+    @media (min-width: v.$bp-desktop) {
+        --stub: 92px;
+    }
+
+    // Narrow tickets (a phone, or two columns on a tablet): a slimmer stub and a tighter
+    // footer, so "Schedule syncing" and "Open Workspace →" share one line.
+    @media (max-width: 479px), (min-width: v.$bp-tablet) and (max-width: #{v.$bp-desktop - 1px}) {
+        --stub: 76px;
+
+        .event-card__main {
+            padding: v.$space-3 14px;
+        }
+
+        .event-card__days {
+            font-size: 1.5rem;
+        }
+
+        .event-card__sessions-count {
+            font-size: 0.75rem;
+            white-space: nowrap;
+        }
+
+        .event-card__cta {
+            font-size: 0.8rem;
+        }
     }
 }
 
-// Media (left) + body (right), side by side — the footer below is a
-// separate full-width sibling, not part of this row.
-.event-card__main {
-    display: flex;
-    align-items: flex-start;
-    gap: v.$space-3;
-    padding: v.$space-4;
-}
-
-.event-card__media {
+// The stub: the dates, set like a departure board, and the country.
+.event-card__stub {
     position: relative;
-    flex-shrink: 0;
-    background: var(--paper-soft);
-    overflow: hidden;
-
-    img {
-        display: block;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-    }
-
-    &--banner {
-        width: 120px;
-        aspect-ratio: 16 / 9;
-        border-radius: v.$radius-sm;
-    }
-
-    // No banner photos exist for events today — this is the shape
-    // actually used for a small square logo/favicon so it doesn't get
-    // stretched into a 16:9 frame it was never meant to fill.
-    &--avatar {
-        aspect-ratio: auto;
-        background: none;
-
-        img {
-            width: 56px;
-            height: 56px;
-            border-radius: v.$radius-full;
-            object-fit: contain;
-            background: #fff;
-            border: 1px solid rgba(15, 23, 42, 0.08);
-            padding: 4px;
-            box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.08);
-            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-    }
-}
-
-.event-card__category {
-    position: absolute;
-    top: v.$space-3;
-    left: v.$space-3;
-    padding: v.$space-1 v.$space-3;
-    border-radius: v.$radius-full;
-    background: var(--brand-text);
-    color: #fff;
-    font-size: v.$font-size-xs;
-    font-weight: v.$font-weight-bold;
-    text-transform: uppercase;
-    letter-spacing: v.$letter-spacing-caps;
-}
-
-.event-card__body {
     display: flex;
-    flex: 1;
     flex-direction: column;
-    gap: v.$space-1;
-    min-width: 0; // lets the title/location truncate instead of overflowing the row
-}
-
-.event-card__date {
-    display: inline-flex;
     align-items: center;
-    gap: v.$space-1;
-    font-size: v.$font-size-xs;
-    font-weight: v.$font-weight-bold;
-    text-transform: uppercase;
-    letter-spacing: v.$letter-spacing-caps;
-    color: var(--brand-text);
-    background: rgba(255, 77, 45, 0.08);
-    padding: 3px v.$space-2;
-    border-radius: v.$radius-full;
-    width: fit-content;
+    justify-content: center;
+    gap: v.$space-2;
+    padding: v.$space-4 v.$space-1;
+    text-align: center;
+    background: var(--peach);
+    border-right: 1.5px dashed $perf;
+
+    // The perforation's notches, bitten out where it meets the ticket's edges.
+    &::before,
+    &::after {
+        content: '';
+        position: absolute;
+        right: -8px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        pointer-events: none;
+    }
+
+    &::before {
+        top: -8px;
+    }
+
+    &::after {
+        bottom: -8px;
+    }
 }
 
-.event-card__title {
-    margin: 2px 0 0;
+.event-card__when {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.event-card__month {
+    font-family: v.$font-mono;
+    font-size: 0.72rem;
+    font-weight: v.$font-weight-bold;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--brand-text);
+}
+
+.event-card__days {
     font-family: v.$font-display;
-    font-size: clamp(1.15rem, 1rem + 0.5vw, 1.34rem);
-    line-height: v.$line-height-tight;
+    font-size: 1.75rem;
     font-weight: v.$font-weight-black;
-    letter-spacing: v.$letter-spacing-tight;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
     color: var(--ink);
 }
 
-.event-card__subtitle,
-.event-card__location {
-    margin: 0;
-    font-size: v.$font-size-sm;
+.event-card__year {
+    font-size: 0.75rem;
+    font-weight: v.$font-weight-medium;
     color: var(--muted);
 }
 
-// Location on its own full-width row, under the media + date/title row
-// (the home page's picker: locationLayout="row"). Starts at the card's
-// left edge, icon and text top-aligned so a long address wraps neatly.
-.event-card--location-row .event-card__main {
-    align-items: center;
+.event-card__country {
+    max-width: 100%;
+    padding: 2px 6px;
+    border-radius: v.$radius-chip;
+    background: rgba(255, 255, 255, 0.72);
+    font-size: 0.66rem;
+    font-weight: v.$font-weight-bold;
+    letter-spacing: 0.06em;
+    line-height: 1.3;
+    text-transform: uppercase;
+    color: var(--brand-text-dark);
+    overflow-wrap: anywhere;
 }
 
-.event-card__location--row {
-    display: flex;
-    align-items: flex-start;
-    gap: 6px;
-    padding: 0 v.$space-4 v.$space-4;
-    margin-top: calc(-1 * #{v.$space-1});
+.event-card__stub-icon {
+    width: 24px;
+    height: 24px;
+    color: var(--brand-text);
+}
 
-    .event-card__location-icon {
-        flex-shrink: 0;
-        margin-top: 0.2em;
+// --- The body -------------------------------------------------------------------------
+.event-card__main {
+    display: flex;
+    flex-direction: column;
+    gap: v.$space-2;
+    min-width: 0;
+    padding: v.$space-4 v.$space-4 v.$space-3;
+}
+
+.event-card__head {
+    display: flex;
+    align-items: center;
+    gap: v.$space-3;
+    min-width: 0;
+}
+
+.event-card__media {
+    flex: 0 0 40px;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--surface-card);
+    border: 1px solid var(--line);
+    overflow: hidden;
+
+    img {
+        width: 32px;
+        height: 32px;
+        object-fit: contain;
     }
+}
+
+.event-card__title {
+    margin: 0;
+    min-width: 0;
+    font-family: v.$font-display;
+    font-size: 1.125rem;
+    font-weight: v.$font-weight-black;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    color: var(--ink);
+}
+
+.event-card__subtitle {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--muted);
 }
 
 .event-card__tags {
     display: flex;
     flex-wrap: wrap;
     gap: v.$space-1;
-    margin-top: v.$space-2;
 }
 
 .event-card__tag {
-    padding: v.$space-1 v.$space-2;
-    border-radius: v.$radius-full;
-    background: var(--peach);
-    color: var(--ink);
-    font-size: v.$font-size-xs;
+    padding: 2px 8px;
+    border-radius: v.$radius-chip;
+    background: var(--paper-soft);
+    font-size: 0.72rem;
     font-weight: v.$font-weight-medium;
+}
+
+// The venue's name, two lines at most, so a row of tickets stays level.
+.event-card__location {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.45;
+    color: var(--muted);
+
+    > span {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        overflow: hidden;
+    }
+}
+
+.event-card__location-icon {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    margin-top: 2px;
+    color: var(--brand-text);
 }
 
 .event-card__footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: v.$space-3;
-    padding: v.$space-3 v.$space-4;
-    background: linear-gradient(180deg, rgba(250, 250, 253, 0.4) 0%, rgba(250, 250, 253, 0.95) 100%);
-    border-top: 1px solid rgba(15, 23, 42, 0.06);
+    gap: v.$space-2;
+    margin-top: auto;
+    padding-top: v.$space-3;
+    border-top: 1px solid var(--line);
+}
+
+.event-card__sessions-count {
+    font-size: 0.8rem;
+    font-weight: v.$font-weight-bold;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
 }
 
 .event-card__cta {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    font-size: v.$font-size-sm;
+    gap: 4px;
+    font-size: 0.85rem;
     font-weight: v.$font-weight-bold;
+    white-space: nowrap;
     color: var(--brand-text);
-    padding: 5px v.$space-3;
-    border-radius: v.$radius-full;
-    background: rgba(255, 77, 45, 0.08);
-    transition: background v.$duration-fast ease, color v.$duration-fast ease, transform v.$duration-fast ease;
 
     span {
         display: inline-block;
-        transition: transform v.$duration-fast var(--ease-spring);
-    }
-}
-
-// Responsive grid helper — uniform card alignment across viewport
-// widths. Inside the landing page's own narrow frame (layout/_landing.scss
-// caps it well under 2×minmax) this renders as a single column, same as
-// the list it replaced; it's written generally so any wider, un-framed
-// context (e.g. a future desktop events index) gets real multi-column
-// layout for free.
-.card-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: v.$space-4;
-
-    @media (min-width: v.$bp-tablet) {
-        grid-template-columns: repeat(2, 1fr);
-        gap: v.$space-5;
-    }
-
-    @media (min-width: 1024px) {
-        .landing-main & {
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-        }
-    }
-}
-
-// Completed WordCamp cards: same crisp white surface as active cards, with subtle status badge
-.event-card--completed {
-    background: #ffffff;
-    border-color: rgba(15, 23, 42, 0.08);
-
-    .event-card__footer {
-        border-top-color: rgba(15, 23, 42, 0.06);
-    }
-
-    .event-card__cta {
-        color: var(--brand-text);
-        font-weight: 700;
-
-        span {
-            display: inline-block;
-            transition: transform 0.2s ease;
-        }
+        transition: transform v.$duration-fast v.$ease-out;
     }
 }
 
@@ -266,14 +305,13 @@
     align-items: center;
     gap: 0.35em;
     padding: 3px 10px;
-    border-radius: 999px;
-    background: rgba(15, 23, 42, 0.05);
-    color: var(--muted);
-    border: 1px solid rgba(15, 23, 42, 0.07);
+    border-radius: v.$radius-full;
+    background: var(--paper-soft);
+    border: 1px solid var(--line);
     font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.01em;
+    font-weight: v.$font-weight-medium;
     white-space: nowrap;
+    color: var(--muted);
 
     svg {
         width: 13px;
@@ -282,92 +320,110 @@
     }
 }
 
-// A finished WordCamp wrapper on the picker: houses the card link, memory links, and export action as ONE cohesive card
+// --- A finished WordCamp -----------------------------------------------------------
+// The same ticket, its stub in stone (the "Completed" label says it in words too).
+.event-card--completed {
+    .event-card__stub {
+        background: var(--paper-soft);
+    }
+
+    .event-card__month {
+        color: var(--muted);
+    }
+
+    .event-card__days {
+        color: var(--muted);
+    }
+
+    .event-card__country {
+        color: var(--muted);
+    }
+}
+
+// The wrapper is the card: the ticket, then its keepsakes torn off underneath.
 .event-card-wrap {
     display: flex;
     flex-direction: column;
     height: 100%;
-    background: #ffffff;
-    border: 1px solid rgba(15, 23, 42, 0.08);
-    border-radius: 18px;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 6px 16px -4px rgba(15, 23, 42, 0.04);
     overflow: hidden;
-    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+    background: var(--surface-card);
+    border: 1px solid var(--line);
+    border-radius: v.$radius-card;
+    box-shadow: v.$shadow-sm;
+    transition: transform v.$duration-fast v.$ease-out, box-shadow v.$duration-fast v.$ease-out, border-color v.$duration-fast ease;
 
     &[hidden] {
         display: none;
     }
 
-    // Hover effect lifts the ENTIRE wrapper together
-    @media (hover: hover) and (pointer: fine) {
-        &:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.1), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
-            border-color: rgba(255, 77, 45, 0.35);
-
-            .event-card__cta span {
-                transform: translateX(3px);
-            }
-        }
+    @include m.hover {
+        border-color: var(--brand-primary);
+        box-shadow: v.$shadow-md;
     }
 
-    // The inner link card inherits background and does not lift independently
+    // The ticket inside doesn't frame or lift itself.
     .event-card {
-        border: none;
+        flex: 1 1 auto;
+        height: auto;
+        border: 0;
         border-radius: 0;
         box-shadow: none;
         background: transparent;
         transform: none !important;
-        flex: 1 1 auto;
-        height: auto;
 
-        &:hover {
-            transform: none !important;
-            box-shadow: none;
+        @include m.hover {
             border-color: transparent;
+            box-shadow: none;
         }
+    }
+
+    // Its stub runs into the keepsakes row: no bottom notch there.
+    .event-card__stub::after {
+        content: none;
     }
 }
 
+.event-card__extras {
+    @include m.ticket-perforation-top;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: v.$space-2;
+    padding: v.$space-3;
+}
+
+.event-card__memories {
+    display: contents;
+}
+
+.event-card__memories a,
 .event-card__export {
     @include m.pressable-subtle;
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    justify-content: center;
-    gap: v.$space-2;
-    width: 100%;
-    min-height: 46px;
-    padding: 12px 18px;
-    border: none;
-    border-top: 1px solid rgba(15, 23, 42, 0.08);
-    border-radius: 0;
-    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-    color: #ffffff;
+    gap: 6px;
+    min-height: 36px;
+    padding: 6px 12px;
+    border-radius: v.$radius-full;
+    background: var(--surface-card);
+    border: 1px solid var(--line);
     font: inherit;
-    font-size: 0.84rem;
-    font-weight: 600;
+    font-size: 0.8rem;
+    font-weight: v.$font-weight-medium;
+    color: var(--ink);
+    text-decoration: none;
     cursor: pointer;
-    transition: background 0.2s ease, color 0.2s ease;
+    transition: border-color v.$duration-fast ease, color v.$duration-fast ease;
 
     svg {
-        width: 15px;
-        height: 15px;
-        color: #ffffff;
-        transition: transform 0.2s ease;
+        width: 14px;
+        height: 14px;
+        color: var(--brand-text);
     }
 
-    &:hover {
-        background: var(--gradient-button);
-        color: #ffffff;
-
-        svg {
-            transform: translateY(1.5px);
-        }
-    }
-
-    &:disabled {
-        opacity: 0.65;
-        cursor: progress;
+    @include m.hover {
+        border-color: var(--brand-primary);
+        color: var(--brand-text);
     }
 
     &:focus-visible {
@@ -375,112 +431,12 @@
     }
 }
 
-// A finished WordCamp's photos and talks (EventMemories), between its card and its Save button.
-.event-card__memories {
-    display: flex;
-    flex-wrap: wrap;
-    border: none;
-    border-top: 1px solid rgba(15, 23, 42, 0.06);
-    background: rgba(248, 250, 252, 0.85);
+// Saving your data is the row's own action: last, and on the far side.
+.event-card__export {
+    margin-left: auto;
 
-    a {
-        display: flex;
-        flex: 1 1 50%;
-        align-items: center;
-        justify-content: center;
-        gap: v.$space-2;
-        min-height: 42px;
-        padding: 8px 14px;
-        color: var(--ink);
-        font-size: 0.8125rem;
-        font-weight: 600;
-        text-decoration: none;
-        transition: color 0.15s ease, background 0.15s ease;
-
-        svg {
-            width: 14px;
-            height: 14px;
-            color: var(--brand-text);
-        }
-
-        &:hover {
-            color: var(--brand-text);
-            background: rgba(255, 77, 45, 0.06);
-        }
-
-        + a {
-            border-left: 1px solid rgba(15, 23, 42, 0.06);
-        }
+    &:disabled {
+        opacity: 0.65;
+        cursor: progress;
     }
-}
-
-
-// --- Transit Directory Card Top Banner & Metadata Pills ---
-.event-card__banner {
-    position: relative;
-    padding: 12px v.$space-4 28px;
-    background: linear-gradient(155deg, var(--navy) 0%, #0f172a 100%);
-    color: #ffffff;
-
-    &--completed {
-        background: linear-gradient(155deg, #273244 0%, #384457 100%);
-    }
-}
-
-.event-card__banner-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: v.$space-2;
-    flex-wrap: wrap;
-}
-
-.event-card__country-pill {
-    display: inline-flex;
-    align-items: center;
-    padding: 3px 9px;
-    border-radius: v.$radius-full;
-    background: rgba(255, 77, 45, 0.88);
-    color: #ffffff;
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-}
-
-.event-card__date-pill {
-    display: inline-flex;
-    align-items: center;
-    padding: 3px 9px;
-    border-radius: v.$radius-full;
-    background: rgba(255, 255, 255, 0.14);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    color: #f1f5f9;
-    font-family: v.$font-mono;
-    font-size: 0.7rem;
-    font-weight: 600;
-}
-
-.event-card .event-card__main {
-    position: relative;
-    padding-top: v.$space-3;
-}
-
-.event-card .event-card__media--avatar {
-    margin-top: -32px;
-    position: relative;
-    z-index: 2;
-
-    img {
-        width: 54px;
-        height: 54px;
-        border: 3px solid #ffffff;
-        box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.24);
-    }
-}
-
-.event-card__sessions-count {
-    font-size: 0.8rem;
-    font-weight: 700;
-    color: var(--ink);
 }
