@@ -176,12 +176,14 @@ class SocialKit
             'venue' => ['where', 'when', 'tickets'],
             'first-timer' => ['when', 'where', 'tickets'],
             'wpsimplified' => ['when', 'talks'],
+            'tickets' => ['tickets', 'when', 'where', 'talks'],
         ];
         // Each post's topic hashtag, after the event's own.
         $topicsFor = [
             'save-the-date' => ['#WordPressCommunity'], 'speakers' => ['#WordPressCommunity'], 'schedule' => ['#WordPressCommunity'],
             'contributor' => ['#ContributorDay'], 'first-timer' => ['#FirstWordCamp'], 'wpsimplified' => ['#LearnWordPress'],
             'meet' => ['#WordPressCommunity'], 'sponsors' => ['#OpenSource'], 'thank-you' => ['#WordPressCommunity'], 'moments' => ['#WordPressCommunity'],
+            'tickets' => ['#WordPressCommunity'],
         ];
         $titles = fn (array $list) => array_map(fn ($r) => $r['title'], $rows($list));
         $first = $f['days'][0] ?? null;
@@ -216,6 +218,13 @@ class SocialKit
             $contrib ? ['icon' => 'laptop', 'title' => 'Contributor Day needs no coding', 'meta' => 'Every table welcomes first-timers'] : null,
             $crowd ? ['icon' => 'users', 'title' => "{$crowd} people to meet"] : ['icon' => 'users', 'title' => 'How to meet people'],
             ['icon' => 'bag', 'title' => "What to bring, words you'll hear", 'meta' => 'In the 5-minute guide'],
+        ]);
+        // What a ticket gets you (the ticket-value post): the days, the talks, the people, the sponsors' booths.
+        $ticketRows = $rows([
+            $dayN ? ['icon' => 'calendar', 'title' => $count($dayN, 'day', 'days').': '.implode(' + ', array_unique(array_map(fn ($d) => $d['kind'] === 'contributor' ? 'Contributor Day' : $talkWords, $f['days']))), 'meta' => $dates] : ($dates !== '' ? ['icon' => 'calendar', 'title' => $dates] : null),
+            $f['sessions'] ? ['icon' => 'mic', 'title' => $count($f['sessions'], 'session', 'sessions').($f['tracks'] > 1 ? " in {$f['tracks']} tracks" : ''), 'meta' => $speakers ? $count($speakers, 'speaker', 'speakers') : null] : null,
+            $crowd ? ['icon' => 'users', 'title' => "{$crowd} people to meet", 'meta' => 'The hallway track'] : null,
+            $f['sponsors'] ? ['icon' => 'gift', 'title' => $count($f['sponsors'], 'sponsor booth', 'sponsor booths'), 'meta' => 'Deals for attendees'] : null,
         ]);
         $people = array_filter([$f['organizers'] ? $count($f['organizers'], 'organizer', 'organizers') : null, $f['volunteers'] ? $count($f['volunteers'], 'volunteer', 'volunteers') : null, $f['speakers'] ? $count($f['speakers'], 'speaker', 'speakers') : null]);
 
@@ -407,6 +416,28 @@ class SocialKit
             ],
         ];
 
+        // What a ticket gets you (owner, 1 Dec 2026; WPSimplified Studio's "What ₹750 gets you" cover): only
+        // when the event's registration info names a price.
+        if ($f['ticket']) {
+            $price = $f['ticket']['price'];
+            $posts[] = [
+                'key' => 'tickets',
+                'label' => 'Ticket value',
+                'kicker' => trim($dates.($city !== '' ? ' · '.$city : ''), ' ·'),
+                'headline' => $pick('tix-head', ["What *{$price}* gets you", "Your *{$price}* ticket gets you", "*{$price}* for all of {$short}"]),
+                'line' => $f['ticketsUrl'] ? 'Tickets on '.preg_replace('~^https?://~', '', rtrim($f['ticketsUrl'], '/')) : "Tickets on the {$short} site",
+                'card' => 'Ticket value',
+                'body' => 'points',
+                'points' => $titles($ticketRows),
+                'rows' => $ticketRows,
+                'parts' => [
+                    'hook' => "What does a {$price} ticket to {$name} get you?",
+                    'body' => 'WordCamp tickets stay affordable thanks to the sponsors and volunteers. Get yours on the WordCamp site, then plan your days in CampBuddy, free and without a sign-up.',
+                    'cta' => 'Plan your days in CampBuddy',
+                ],
+            ];
+        }
+
         $posts = array_merge($posts, [
             [
                 'key' => 'venue',
@@ -491,6 +522,7 @@ class SocialKit
         $plan = [
             'save-the-date' => '6+ weeks before',
             'venue' => '5 weeks before',
+            'tickets' => 'About 4 weeks before',
             'speakers' => '4 weeks before',
             'sponsors' => '3–4 weeks before',
             'schedule' => '3 weeks before',
@@ -903,8 +935,21 @@ class SocialKit
             ],
             'colors' => self::colors($event),
             'colorsSaved' => self::hasSavedColors($event),
-            // The event's fact lines for the captions the browser writes (social-kit.js, social-reels.js).
-            'captionFacts' => self::captionFacts(SocialFacts::for($event)),
+            // The event's fact lines for the captions the browser writes (social-kit.js, social-reels.js),
+            // and the numbers its cards and reels promote it with (a ticket, the days, the sessions…).
+            'captionFacts' => self::captionFacts($facts = SocialFacts::for($event)),
+            'promo' => [
+                'ticket' => $facts['ticket']['price'] ?? null,
+                'tickets' => $facts['ticketsUrl'] ? preg_replace('~^https?://~', '', rtrim($facts['ticketsUrl'], '/')) : null,
+                'venue' => $facts['venueName'],
+                'city' => $facts['city'],
+                'days' => count($facts['days']),
+                'sessions' => $facts['sessions'],
+                'speakers' => $facts['speakers'],
+                'sponsors' => $facts['sponsors'],
+                'tables' => count($facts['tables']),
+                'crowd' => $facts['attendees'] >= 20 ? (int) (floor($facts['attendees'] / 10) * 10).'+' : null,
+            ],
             'posts' => self::posts($event),
             'people' => self::people($event),
             'speakers' => self::speakers($event),

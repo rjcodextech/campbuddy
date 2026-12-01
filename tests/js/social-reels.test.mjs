@@ -50,6 +50,23 @@ test('a group caption names everyone, whole, and credits CampBuddy and WPSimplif
   assert.match(speakers[1].captions().linkedin, /^Meet the speakers of WordCamp Test 2026, 6–7 of 7\./);
 });
 
+test('post reels open on a number from the event’s own data, and its count scene stays out', () => {
+  const { v2Scenes } = _internals;
+  const k = kit([]);
+  k.promo = { days: 2, sessions: 12, city: 'Delhi', speakers: 11, sponsors: 22, tables: 8, crowd: '210+', ticket: '₹949' };
+  const reel = { kit: k, item: { variant: 0 } };
+  const hook = (key, body = { type: 'none' }) => v2Scenes(reel, { kind: 'post', label: key, utm: key, content: { key, headline: 'A headline', body } })[0].words.headline;
+  assert.equal(hook('save-the-date'), '*2 days*. *12 sessions*. Delhi.');
+  assert.equal(hook('contributor', { type: 'tables', tables: Array.from({ length: 8 }, (_, i) => ({ name: `T${i}` })) }), '*8 tables* to give back');
+  assert.equal(hook('tickets'), 'What *₹949* gets you');
+  const contributor = v2Scenes(reel, { kind: 'post', label: 'Contributor Day', utm: 'contributor', content: { key: 'contributor', headline: 'H', body: { type: 'tables', tables: Array.from({ length: 8 }, (_, i) => ({ name: `T${i}` })) } } });
+  assert.equal(contributor.filter((s) => s.kind === 'number').length, 0, 'the hook said the count: no count scene');
+  k.promo = {};
+  const plain = v2Scenes(reel, { kind: 'post', label: 'Contributor Day', utm: 'contributor', content: { key: 'contributor', headline: 'H', body: { type: 'tables', tables: Array.from({ length: 8 }, (_, i) => ({ name: `T${i}` })) } } });
+  assert.equal(plain.filter((s) => s.kind === 'number').length, 1, 'no number hook: the count scene comes back');
+  assert.equal(hook('save-the-date'), 'A headline', 'no numbers: the post’s headline');
+});
+
 test('a post reel takes the post’s captions as they stand, its Instagram one pointing to the reel’s end', () => {
   const list = reelList(kit([]), posts);
   assert.deepEqual(list[0].captions(), { instagram: 'Go: scan the QR at the end of the reel, or open campbuddy.club.', linkedin: 'c1', x: 'c1x' });

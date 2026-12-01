@@ -78,7 +78,7 @@
             @php($remindersUrl ??= null)
             @php($weeks = \App\Support\SocialPlan::calendar($event, $kit['posts']))
             @php($phase = fn (string $key) => match (true) {
-                in_array($key, ['save-the-date', 'venue', 'speakers', 'sponsors', 'schedule'], true) => 'bg-navy/10 text-navy ring-navy/20',
+                in_array($key, ['save-the-date', 'venue', 'tickets', 'speakers', 'sponsors', 'schedule'], true) => 'bg-navy/10 text-navy ring-navy/20',
                 in_array($key, ['first-timer', 'contributor', 'wpsimplified', 'app', 'meet', 'countdown'], true) => 'bg-teal/10 text-teal ring-teal/20',
                 in_array($key, ['today', 'spotlight', 'moments'], true) => 'bg-maroon/10 text-maroon-text ring-maroon/20',
                 default => 'bg-gold/15 text-ink ring-gold/30',

@@ -52,13 +52,20 @@ test("the info card: a post's points with icons, a day's talks with times, Contr
 test('a people card lists their talk with its day and time, their table, then the event; names stay whole', () => {
   const kit = {
     event: { dates: '12–13 Dec 2026', place: 'DAIC' },
+    promo: { venue: 'Dr. Ambedkar International Centre (DAIC)', ticket: '₹949', tickets: 'delhi.wordcamp.org/2026/tickets' },
     schedule: { sessions: [{ title: 'PANEL: AI Said What?!', day: '2026-12-13', time: '4:00 PM', track: 'Bhim Auditorium' }], days: [{ key: '2026-12-13', label: 'Sun 13 Dec' }] },
     tables: [{ name: 'Core', leads: ['Abhay Kulkarni'] }],
   };
   const rows = personRows({ name: 'Abhay Kulkarni', talk: 'PANEL: AI Said What?!' }, kit);
   assert.deepEqual(rows[0], { icon: 'mic', title: '“PANEL: AI Said What?!”', meta: 'Sun 13 Dec · 4:00 PM · Bhim Auditorium' });
   assert.deepEqual(rows[1], { icon: 'laptop', title: 'Core table', meta: 'Contributor Day' });
-  assert.deepEqual(rows.slice(2).map((r) => r.icon), ['calendar', 'map-pin']);
+  // Then the event, to promote it: a speaker's ticket first (their talk says its day), then when and where.
+  assert.deepEqual(rows.slice(2), [
+    { icon: 'ticket', title: 'Tickets from ₹949', meta: 'delhi.wordcamp.org/2026/tickets' },
+    { icon: 'calendar', title: '12–13 Dec 2026', meta: 'Dr. Ambedkar International Centre (DAIC)' },
+  ]);
+  assert.deepEqual(personRows({ name: 'Gautam Garg' }, kit).map((r) => r.icon), ['calendar', 'ticket'], 'anyone else: when and where, then the ticket');
+  assert.deepEqual(personRows({ name: 'Asha Rao' }, { event: { place: 'DAIC' } }).map((r) => r.icon), ['map-pin'], 'no dates, no ticket: the place alone');
 });
 
 test('icons: every keyword maps to a drawn icon; months need a word boundary (a "market" is not March)', () => {

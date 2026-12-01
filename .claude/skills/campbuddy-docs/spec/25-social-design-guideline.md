@@ -259,3 +259,21 @@ Each post picks its facts (`$factsFor` in `SocialKit::posts()`); hooks no longer
 Captions end with the short link (`SocialKit::shortLink()`, /q/{id}/{post}); First WordCamp? keeps the guide's link.
 People: a speaker's first line is their talk with its day, time and room (no second "Talk:" line), then when, where
 and the ticket. The browser's captions (a day's talks, a spotlight, a reel's group) take `kit.captionFacts` the same way.
+
+## Promoting the event (1 Dec 2026, owner confirmed twice)
+
+- **Ticket value post** (`tickets`, "What *₹949* gets you"): only when the event's registration info names a price;
+  rows = the days (Contributor Day + Talks), the talks (sessions in tracks, speakers), the people to meet, the sponsor
+  booths; line = the event's tickets page; caption leads with the ticket line. Posting plan: 30 days before
+  (`SocialPlan::OFFSETS`), "Announce" colour. Its reel ends "Get your ticket, then plan in CampBuddy".
+- **Talks only on talk days:** `SocialFacts` counts sessions, tracks and workshops on the days that aren't Contributor
+  Day (Delhi 2026: 12 sessions, not the 19 that counted Contributor Day's agenda).
+- **QR card calls about the event** (`CTA` in social-kit.js): "Scan: schedule, venue and tickets" (save the date,
+  countdown, tickets), "Scan for the full schedule", "Scan to find your table"…
+- **People cards** promote the event: a speaker's ticket row after their talk, anyone else's dates and venue, then the
+  ticket (`personRows`, `kit.promo`); the photo gives way a little sooner so two rows show.
+- **Reels:** number-led hooks from `SocialKit::data()['promo']` (`PROMO_HOOKS`: "*2 days*. *12 sessions*. Delhi.",
+  "*11 speakers* on stage", "*8 tables* to give back", "*210+ people* to meet", "What *₹949* gets you") — only with
+  real numbers, and the count scene stays out when the hook said it; the date slide adds "Tickets from ₹949";
+  Blueprint's end card has no wipe or pop-in (its CampBuddy plate stands from the first frame); a logo-less sponsor's
+  name counts in the scene's reading time. The harness fixtures carry `promo` too. Audit: 63 reels clean.

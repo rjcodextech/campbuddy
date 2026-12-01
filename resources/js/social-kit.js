@@ -1184,18 +1184,24 @@ function grid(W, H, side = 0) {
 }
 
 /** What scanning the card gets the reader: the line beside the QR. */
+// What scanning a card's QR gets you, said about the event (1 Dec 2026, owner: promote the event, not only the app).
 const CTA = {
-  'save-the-date': 'Plan your WordCamp in CampBuddy',
-  countdown: 'Save your talks before the day',
-  schedule: 'Scan to save your schedule',
-  app: 'Scan to open CampBuddy',
-  speakers: 'Save their talks, get a reminder',
-  sponsors: 'See their deals for attendees',
-  today: 'Save your picks, get reminders',
-  spotlight: 'Get a reminder before it starts',
-  contributor: 'Find your table in 3 questions',
-  meet: 'Find people who share your interests',
-  'thank-you': 'Keep your day as a PDF',
+  'save-the-date': 'Scan: schedule, venue and tickets',
+  countdown: 'Scan: schedule, venue and tickets',
+  tickets: 'Scan: schedule, venue and tickets',
+  venue: 'Scan for the venue details',
+  schedule: 'Scan for the full schedule',
+  app: 'Scan to open the event in CampBuddy',
+  speakers: 'Scan to save their talks',
+  sponsors: 'Scan to see their deals for you',
+  today: "Scan for today's schedule",
+  spotlight: 'Scan to save this talk',
+  contributor: 'Scan to find your table',
+  meet: 'Scan to find your people',
+  'first-timer': 'Scan for the first-timer guide',
+  wpsimplified: 'Scan to plan your WordCamp',
+  moments: 'Scan to keep your day',
+  'thank-you': 'Scan to keep your day as a PDF',
 };
 
 /** Posts that show the site's own photo of the place, when it has one. */

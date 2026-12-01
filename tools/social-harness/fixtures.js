@@ -274,6 +274,19 @@ function kitOf(s) {
     tables: s.tables,
     short: s.short,
     site: { colors: [], fonts: {}, art: [] },
+    // The numbers the cards and reels promote the event with (SocialKit::data()['promo']), from the sample.
+    promo: {
+      ticket: s.dates ? '₹949' : null,
+      tickets: s.dates ? `${slug}.wordcamp.org/2026/tickets` : null,
+      venue: s.place,
+      city: s.short.replace(/^WordCamp\s+/, ''),
+      days: dayKeys.length,
+      sessions: sessions.length,
+      speakers: s.speakerList.length,
+      sponsors: s.sponsors.length,
+      tables: s.tables.length,
+      crowd: s.people.length >= 20 ? `${Math.floor(s.people.length / 10) * 10}+` : null,
+    },
   };
   return kit;
 }

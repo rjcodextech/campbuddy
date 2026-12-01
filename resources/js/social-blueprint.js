@@ -571,10 +571,13 @@ export function paintFoot(ctx, g, c, kit, qrContent, cta, brand, T) {
   ctx.font = `600 ${evSize}px ${fonts.text}`;
   const evText = [[kit.event.name, kit.event.dates].filter(Boolean).join(' · '), [kit.short, kit.event.dates].filter(Boolean).join(' · ')].find((t) => ctx.measureText(t).width <= tw);
   const evLines = evText ? [evText] : [kit.event.name, kit.event.dates].filter(Boolean);
-  const room = lockTop - Math.round(14 * g.k) - top;
-  let ctaFit = T.fitText(ctx, cta, tw, Math.max(28, Math.round(34 * g.k)), 24, 2, 700, fonts.text);
+  // The lockup keeps its clear space: the words end well above it.
+  const room = lockTop - Math.max(30, Math.round(32 * g.k)) - top;
+  // Why scan, on up to three lines at 24 px or more (a long name in a people card's call), never smaller.
+  let ctaFit = T.fitText(ctx, cta, tw, Math.max(28, Math.round(34 * g.k)), 24, 3, 700, fonts.text);
   const stack = () => ctaFit.lines.length * ctaFit.size * 1.14 + 6 + evLines.length * evSize * 1.2;
-  if (stack() > room) ctaFit = T.fitText(ctx, cta, tw, 26, 24, 1, 700, fonts.text);
+  if (stack() > room && evLines.length > 1) evLines.splice(1);
+  if (stack() > room) ctaFit = T.fitText(ctx, cta, tw, 26, 24, 2, 700, fonts.text);
   let ty = top + Math.max(0, (room - stack()) / 2);
   ctx.fillStyle = c.ink;
   ctx.font = `700 ${ctaFit.size}px ${fonts.text}`;
@@ -822,8 +825,11 @@ export function personRows(person, kit) {
   const table = (kit.tables ?? []).find((tb) => (tb.leads ?? []).some((l) => String(l).trim().toLowerCase() === String(person.name ?? '').trim().toLowerCase()));
   if (table) rows.push({ icon: 'laptop', title: `${table.name} table`, meta: 'Contributor Day' });
   if (person.card?.askMeAbout) rows.push({ icon: 'chat', title: `Ask me about ${person.card.askMeAbout}` });
-  if (kit.event.dates) rows.push({ icon: 'calendar', title: kit.event.dates });
-  if (kit.event.place) rows.push({ icon: 'map-pin', title: kit.event.place });
+  // Then the event, to promote it: when and where on one row, and the ticket (the event's own data only). A
+  // speaker's talk already says its day, so their ticket comes first; for anyone else, the dates.
+  const when = kit.event.dates ? { icon: 'calendar', title: kit.event.dates, meta: kit.promo?.venue || kit.event.place || null } : (kit.event.place ? { icon: 'map-pin', title: kit.event.place } : null);
+  const ticket = kit.promo?.ticket ? { icon: 'ticket', title: `Tickets from ${kit.promo.ticket}`, meta: kit.promo.tickets || null } : null;
+  rows.push(...(talk ? [ticket, when] : [when, ticket]).filter(Boolean));
   return rows;
 }
 
@@ -851,7 +857,7 @@ export async function drawBlueprintPerson(ctx, W, H, person, kit, pal, side, T) 
   let cardH = rows.length ? cardHeight(rows, g, title) : 0;
   const gap = Math.round(30 * g.k);
   let r = (g.bottom - g.top - name.h - cardH - 2 * gap) / 2 - 14;
-  while (r < 90 * g.k && rows.length > 1) {
+  while (r < 76 * g.k && rows.length > 1) {
     rows = rowsFor(rows.length - 1);
     cardH = cardHeight(rows, g, title);
     r = (g.bottom - g.top - name.h - cardH - 2 * gap) / 2 - 14;

@@ -2198,7 +2198,7 @@ function v2Fact({ step, ground = 'paper', kicker, headline, line, body = null, b
     words: { kicker, headline, line, names: (body?.people ?? body?.logos ?? []).map((p) => p.full || p.name).filter(Boolean) },
     // Its reading time (prepare): every word it shows — rows, names under faces, a number, the send pill.
     kind: body?.type ?? null,
-    count: wordCount(kicker, headline, line, body?.type === 'number' ? body.value : null, (body?.rows ?? []).map((r, i) => [String(r.mark ?? i + 1), r.title, r.meta]), (body?.people ?? []).map((p) => [p.name, p.meta]), share),
+    count: wordCount(kicker, headline, line, body?.type === 'number' ? body.value : null, (body?.rows ?? []).map((r, i) => [String(r.mark ?? i + 1), r.title, r.meta]), (body?.people ?? []).map((p) => [p.name, p.meta]), (body?.logos ?? []).filter((l) => !l.logo).map((l) => l.name), share),
     draw(ctx, t, dur, reel) {
       leaving(ctx, t, dur);
       const colors = v2Ink(reel);
@@ -2315,7 +2315,8 @@ function v2End(content, call = null) {
       const colors = v2Ink(reel);
       const plate = (img, y, h, k) => {
         if (!img) return y;
-        const p = back(span(t, cue(reel, k), 0.5));
+        // Blueprint's plates stand there from the first frame (a plate fading in left the wordmark on a busy ground).
+        const p = reel.features?.blueprint ? 1 : back(span(t, cue(reel, k), 0.5));
         const w = (img.width / img.height) * h;
         ctx.save();
         ctx.globalAlpha *= clamp(p);
@@ -2409,7 +2410,8 @@ function v2When(reel) {
     ground: 'paper',
     kicker: daysToGo(reel.kit) !== null ? 'Save the date' : 'When & where',
     headline: event.dates ? `*${event.dates}*` : `*${event.name}*`,
-    line: [event.place, event.name].filter(Boolean).join(' · ') || null,
+    // The ticket, when the event's data names one: the date slide is where a viewer decides to go.
+    line: [event.place, reel.kit.promo?.ticket ? `Tickets from ${reel.kit.promo.ticket}` : event.name].filter(Boolean).join(' · ') || null,
     share: SHARE,
   })];
 }
@@ -2479,7 +2481,7 @@ function v2PostTopic(reel, content, label) {
     return {
       when: 'last',
       scenes: [
-        ...(total > 4 ? [v2Count(label, total, `${count(total, 'speaker', 'speakers')} on stage`, base.line)] : []),
+        ...(total > 4 && !reel.numberHook ? [v2Count(label, total, `${count(total, 'speaker', 'speakers')} on stage`, base.line)] : []),
         // Four at a time under a one-line count ("1–4 of 29"), so the faces and whole names get the room.
         ...groups.map((group, i) => v2Fact({ ...base, line: null, headline: groups.length > 1 || total > group.length ? `*${i * 4 + 1}–${i * 4 + group.length}* of ${Math.max(total, group.length)}` : base.headline, ground: i % 2 ? 'paper' : 'ink', body: { type: 'faces', people: group.map((p, j) => ({ key: `topic-${i}-${j}`, name: p.name, photo: p.photo })) } })),
       ],
@@ -2490,7 +2492,7 @@ function v2PostTopic(reel, content, label) {
     return {
       when: 'last',
       scenes: [
-        ...(all.length > 2 ? [v2Count(label, all.length, `${count(all.length, 'sponsor', 'sponsors')} make it happen`, base.line)] : []),
+        ...(all.length > 2 && !reel.numberHook ? [v2Count(label, all.length, `${count(all.length, 'sponsor', 'sponsors')} make it happen`, base.line)] : []),
         ...chunk(all.slice(0, 18), 6).map((group, i) => v2Fact({ ...base, line: null, ground: 'paper', body: { type: 'logos', logos: group.map((s, j) => ({ key: `topic-${i}-${j}`, name: s.name, logo: s.logo })) } })),
       ],
     };
@@ -2507,7 +2509,7 @@ function v2PostTopic(reel, content, label) {
     return {
       when: 'last',
       scenes: [
-        ...(tables.length > 3 ? [v2Count(label, tables.length, `${count(tables.length, 'table', 'tables')} to give back`, base.line)] : []),
+        ...(tables.length > 3 && !reel.numberHook ? [v2Count(label, tables.length, `${count(tables.length, 'table', 'tables')} to give back`, base.line)] : []),
         // One table a cut, by its name: what it does there (the site's note) and who leads it.
         ...tables.slice(0, 4).map((tb, i) => v2Fact({
           ...base,
@@ -2541,9 +2543,21 @@ const V2_CALLS = {
   today: DAY_CALL,
   countdown: DAY_CALL,
   meet: ['Find your people in *CampBuddy*', 'See who shares your interests, and say hi.'],
+  tickets: ['Get your ticket, then plan in *CampBuddy*', 'The schedule, the venue and the people, for the whole event.'],
   'first-timer': ['Read the 5-minute guide in *CampBuddy*', 'How the day runs, what to bring, how to meet people.'],
   moments: ['Keep your day in *CampBuddy*', 'Your talks, notes and the people you met, in Memories.'],
   'thank-you': ['Your day is saved in *CampBuddy*', 'Your talks, notes and the people you met.'],
+};
+
+/** The reels' number-led hooks (1 Dec 2026), from SocialKit::data()['promo']: six words at most, only with real numbers. */
+const PROMO_HOOKS = {
+  'save-the-date': (p) => (p.days > 1 && p.sessions && p.city ? `*${p.days} days*. *${p.sessions} sessions*. ${p.city}.` : null),
+  schedule: (p) => (p.sessions > 1 ? `*${p.sessions} sessions* to pick from` : null),
+  speakers: (p) => (p.speakers > 1 ? `*${p.speakers} speakers* on stage` : null),
+  sponsors: (p) => (p.sponsors > 1 ? `*${p.sponsors} sponsors* make it happen` : null),
+  contributor: (p) => (p.tables > 1 ? `*${p.tables} tables* to give back` : null),
+  meet: (p) => (p.crowd ? `*${p.crowd} people* to meet` : null),
+  tickets: (p) => (p.ticket ? `What *${p.ticket}* gets you` : null),
 };
 
 /** Every scene of a reel: the hook, its own topic, the date and venue, the end card. */
@@ -2581,8 +2595,12 @@ function v2Scenes(reel, spec) {
   if (spec.kind === 'post') {
     const content = spec.content ?? {};
     const headline = (content.headline || spec.label || kit.event.name).trim();
-    // A headline over six words is too long for a 3 s hook: the post's kicker (or its name) opens instead.
-    const words = ownHook || (wordCount(headline) <= 6 ? headline : (content.kicker && wordCount(content.kicker) <= 6 ? content.kicker : spec.label));
+    // A number-led hook (WPSimplified Studio's "9 Open Tables") when the event's data has the number; its count
+    // scene then stays out (the hook already said it). Else a headline over six words is too long for a 3 s hook:
+    // the post's kicker (or its name) opens instead.
+    const promo = ownHook ? null : PROMO_HOOKS[content.key]?.(kit.promo ?? {});
+    reel.numberHook = Boolean(promo);
+    const words = ownHook || promo || (wordCount(headline) <= 6 ? headline : (content.kicker && wordCount(content.kicker) <= 6 ? content.kicker : spec.label));
     const topic = v2PostTopic(reel, content, spec.label);
     const when = topic.when ? v2When(reel) : [];
     // When the date is the news, the hook keeps it back for the next cut.
@@ -2731,7 +2749,8 @@ function v2Frame(ctx, reel, time) {
   } else if (index > 0 && tpl.cut === 'slide') ctx.translate((1 - ease(cutIn)) * 140, 0);
   scene.draw(ctx, t, scene.dur, reel);
   ctx.restore();
-  if (index > 0 && cutIn < 1) {
+  // (Blueprint cuts straight to the end card: a wipe across its CampBuddy plate read as a busy ground.)
+  if (index > 0 && cutIn < 1 && !(scene.end && reel.features?.blueprint)) {
     ctx.save();
     if (tpl.cut === 'flash') {
       ctx.globalAlpha = 0.55 * (1 - cutIn);
@@ -3008,7 +3027,8 @@ async function prepare(item, kit, colors, style) {
   for (const sc of reel.scenes) {
     if (!sc.count) continue;
     // Blueprint's pill also says where the scene stands ("· 2/7"), and a scene with no kicker shows its step there.
-    const pill = reel.features?.blueprint && sc.step ? 1 + (sc.words?.kicker ? 0 : wordCount(sc.step)) : 0;
+    // (When a long kicker doesn't fit, the pill says the step instead: count whichever is longer.)
+    const pill = reel.features?.blueprint && sc.step ? 1 + Math.max(0, wordCount(sc.step) - (sc.words?.kicker ? wordCount(sc.words.kicker) : 0)) : 0;
     const need = Math.ceil((0.3 * (sc.count + pill) + 0.5) / beatNow - 1e-6);
     sc.beats = sc.hook ? Math.min(Math.max(sc.beats, need), Math.floor(3 / beatNow)) : Math.max(sc.beats, need);
   }

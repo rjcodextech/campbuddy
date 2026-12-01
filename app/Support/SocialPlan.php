@@ -20,6 +20,7 @@ class SocialPlan
     public const OFFSETS = [
         'save-the-date' => -42,
         'venue' => -35,
+        'tickets' => -30,
         'speakers' => -28,
         'sponsors' => -24,
         'schedule' => -21,

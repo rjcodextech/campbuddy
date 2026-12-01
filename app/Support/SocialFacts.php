@@ -48,8 +48,10 @@ class SocialFacts
             })->values()->all();
         $contributor = collect($days)->firstWhere('kind', 'contributor');
 
-        $talks = $sessions->filter($isTalk);
-        $workshops = $sessions->filter(fn ($s) => preg_match('/workshop|hands[- ]on/', $words($s)))->count();
+        // The talks: sessions on the days that aren't Contributor Day (its agenda isn't talks).
+        $contribDays = collect($days)->where('kind', 'contributor')->pluck('date')->all();
+        $talks = $sessions->filter($isTalk)->reject(fn ($s) => in_array(CarbonImmutable::parse($s['starts_at'])->setTimezone($zone)->format('Y-m-d'), $contribDays, true));
+        $workshops = $talks->filter(fn ($s) => preg_match('/workshop|hands[- ]on/', $words($s)))->count();
         $tracks = $talks->flatMap(fn ($s) => $s['track_names'] ?? [])->map(fn ($t) => trim((string) $t))->filter()->unique()->count();
 
         $tables = [];
