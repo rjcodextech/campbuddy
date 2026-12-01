@@ -1,18 +1,32 @@
 <x-attendee-layout :event="$event" title="Quest">
     @include('attendee.partials.topbar')
 
+    {{--
+        Quest (styles: components/_quest-card.scss, components/_checklist.scss; quest.js fills it):
+          meter        how many are done, and a bar (quest.js writes #quest-progress-summary and
+                       #quest-progress-bar's width)
+          Things to do the curated quests as ticket cards
+          Checklist    the event's own list, one card of rows
+    --}}
     <main id="main-content" class="event-inner-main" tabindex="-1">
         <x-attendee.page-head :trail="[['label' => $event->short_name ?: $event->display_name, 'url' => route('event.home', $event)], ['label' => 'Hallway Quests']]">
             Quest
-            <x-slot:lead id="quest-progress-summary"></x-slot:lead>
+            <x-slot:lead>Small things to try at the WordCamp, and a checklist to tick off. Your ticks are saved on this phone.</x-slot:lead>
         </x-attendee.page-head>
-        <div class="progress quest-progress-bar">
-            <span class="progress__bar" id="quest-progress-bar" style="width:0%"></span>
-        </div>
 
-        <div id="quest-empty" class="card" hidden style="text-align:center">
-            <p class="mission-big">Your WordCamp adventure starts here</p>
-            <p class="footer-note">Pick your first Quest.</p>
+        @if ($quests->isNotEmpty())
+            <div class="quest-meter">
+                <p class="quest-meter__count" id="quest-progress-summary" aria-live="polite"></p>
+                <div class="quest-meter__track" aria-hidden="true">
+                    <span class="quest-meter__fill" id="quest-progress-bar" style="width:0%"></span>
+                </div>
+            </div>
+        @endif
+
+        <div id="quest-empty" class="quest-empty" hidden>
+            <span class="quest-empty__icon" aria-hidden="true"><x-attendee.line-icon name="target" /></span>
+            <p class="quest-empty__title">Your WordCamp adventure starts here</p>
+            <p class="quest-empty__text">Pick your first Quest.</p>
         </div>
 
         <section id="things-to-do-section" class="event-section" aria-labelledby="things-to-do-heading" hidden>

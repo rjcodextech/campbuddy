@@ -1,91 +1,244 @@
 @use '../abstracts/variables' as v;
 @use '../abstracts/mixins' as m;
 
-// "Things to do" — the curated default quests, given a richer treatment
-// (icon/heading/description/actions) than the plain Checklist rows
-// below them, which stay a simple checkbox list for admin-authored
-// per-event quests.
-// 2-column crisp grid on tablet/desktop so quest cards stay balanced rather than 840px wide
+// ==========================================================================
+// Quest (attendee/quest.blade.php, templates/quest.blade.php; quest.js fills them)
+//
+//   meter         how many are done and a bar, one card under the page head
+//   Things to do  the curated quests as ticket cards: the icon tile and the quest on
+//                 top, the actions torn off at a perforation (DESIGN.md Ticket Rule)
+//   Checklist     the event's own list, one card of rows (components/_checklist.scss)
+//
+// Done is Emerald (DESIGN.md: completed quests), never Cobalt: that one means "now".
+// ==========================================================================
+
+$check-white: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+
+// --- The meter ------------------------------------------------------------------
+.quest-meter {
+    display: flex;
+    flex-direction: column;
+    gap: v.$space-3;
+    margin: 0;
+    padding: v.$space-4 v.$space-5;
+    background: var(--surface-card);
+    border: 1px solid var(--line);
+    border-radius: v.$radius-card;
+    box-shadow: v.$shadow-sm;
+
+    @media (min-width: v.$bp-tablet) {
+        flex-direction: row;
+        align-items: center;
+        gap: v.$space-6;
+    }
+}
+
+// quest.js writes "3/18 complete" here once the saved ticks are read; the line keeps
+// its height until then, so nothing below it jumps.
+.quest-meter__count {
+    flex: none;
+    min-height: 1.25em;
+    margin: 0;
+    font-family: v.$font-display;
+    font-size: v.$font-size-lg;
+    font-weight: v.$font-weight-black;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+}
+
+.quest-meter__track {
+    flex: 1;
+    height: 12px;
+    overflow: hidden;
+    border-radius: v.$radius-full;
+    background: var(--paper-soft);
+    border: 1px solid var(--line);
+}
+
+.quest-meter__fill {
+    display: block;
+    height: 100%;
+    border-radius: v.$radius-full;
+    background: var(--success);
+
+    @media (prefers-reduced-motion: no-preference) {
+        transition: width v.$duration-slow v.$ease-out;
+    }
+}
+
+// --- Nothing to do yet ------------------------------------------------------------
+.quest-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: v.$space-1;
+    padding: v.$space-8 v.$space-5;
+    border: 1.5px dashed var(--line);
+    border-radius: v.$radius-card;
+    text-align: center;
+}
+
+.quest-empty__icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin-bottom: v.$space-2;
+    border-radius: v.$radius-row;
+    background: var(--peach);
+    color: var(--brand-text);
+    font-size: 1.5rem;
+}
+
+.quest-empty__title {
+    margin: 0;
+    font-family: v.$font-display;
+    font-size: v.$font-size-md;
+    font-weight: v.$font-weight-bold;
+    color: var(--ink);
+}
+
+.quest-empty__text {
+    margin: 0;
+    font-size: v.$font-size-sm;
+    color: var(--muted);
+}
+
+// --- Things to do -------------------------------------------------------------------
+// One column on a phone, two from tablets up; the cards in a row share a height and
+// their actions line up along the bottom.
 #things-to-do-list {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: v.$space-3;
 
     @include m.tablet {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .quest-card {
-        margin-bottom: 0;
-        height: 100%;
-        flex-direction: row;
-        align-items: flex-start;
-    }
-
-    .quest-card__body {
-        display: flex;
-        flex-direction: column;
-        height: 100%;
-    }
-
-    .quest-card__actions {
-        margin-top: auto;
-        align-items: center;
+        gap: v.$space-4;
     }
 }
 
 .quest-card {
     @include m.card-surface;
     display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    transition: border-color v.$duration-normal ease, background-color v.$duration-normal ease;
+}
+
+.quest-card__head {
+    display: flex;
+    flex: 1;
+    align-items: flex-start;
     gap: v.$space-3;
     padding: v.$space-4;
-    margin-bottom: v.$space-3;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-
-    &--done {
-        border-color: var(--teal);
-        background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);
-        box-shadow: 0 2px 8px -2px rgba(31, 122, 77, 0.15);
-
-        .quest-card__icon {
-            background: #dcfce7;
-            color: var(--success);
-        }
-    }
 }
 
 .quest-card__icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
     width: 44px;
     height: 44px;
-    flex-shrink: 0;
-    border-radius: v.$radius-md;
+    border-radius: v.$radius-row;
     background: var(--peach);
-    font-size: 1.4rem;
+    color: var(--brand-text);
+    font-size: 1.375rem;
+    transition: background-color v.$duration-normal ease, color v.$duration-normal ease;
 }
 
 .quest-card__body {
     flex: 1;
     min-width: 0;
+    padding-top: 1px;
 }
 
+// Card title: the last type step (Title, DESIGN.md Typography).
 .quest-card__title {
-    font-weight: v.$font-weight-bold;
+    margin: 0 0 v.$space-1;
     font-size: v.$font-size-md;
-    margin: 0 0 2px;
+    font-weight: v.$font-weight-bold;
+    line-height: 1.25;
     color: var(--ink);
 }
 
 .quest-card__desc {
+    margin: 0;
+    max-width: 60ch;
     font-size: v.$font-size-sm;
+    line-height: 1.5;
     color: var(--muted);
-    margin: 0 0 v.$space-3;
 }
 
+// The stub: torn off along the perforation, the toggle always at the right end.
 .quest-card__actions {
+    @include m.ticket-perforation-top(var(--paper));
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
     gap: v.$space-2;
+    padding: v.$space-3 v.$space-4;
+}
+
+.quest-card__nav svg {
+    width: 15px;
+    height: 15px;
+}
+
+// quest.js marks the to-do toggle btn--primary. On a card it is one of nine, so it
+// reads as Secondary (the vermilion tint) and the page keeps one signal.
+.quest-card .quest-card__toggle {
+    min-width: 104px;
+    background: var(--peach);
+    border: 1px solid rgba(194, 45, 19, 0.18);
+    color: var(--brand-text-dark);
+    box-shadow: none;
+
+    @include m.hover {
+        background: var(--brand-text);
+        border-color: var(--brand-text);
+        color: #ffffff;
+        box-shadow: v.$shadow-sm;
+        transform: translateY(-1px);
+    }
+}
+
+// Done: an Emerald hairline and tint, a check on the icon tile, an Emerald "Done ✓".
+.quest-card--done {
+    border-color: color-mix(in srgb, var(--success) 50%, var(--line));
+    background: color-mix(in srgb, var(--success) 4%, var(--surface-card));
+
+    .quest-card__icon {
+        background: color-mix(in srgb, var(--success) 14%, var(--surface-card));
+        color: var(--success-text);
+
+        &::after {
+            content: '';
+            position: absolute;
+            right: -5px;
+            bottom: -5px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid var(--surface-card);
+            background: $check-white center / 12px 12px no-repeat var(--success);
+        }
+    }
+
+    .quest-card__toggle {
+        background: var(--surface-card);
+        border: 1.5px solid var(--success);
+        color: var(--success-text);
+
+        @include m.hover {
+            background: color-mix(in srgb, var(--success) 10%, var(--surface-card));
+            border-color: var(--success-text);
+            color: var(--success-text);
+        }
+    }
 }

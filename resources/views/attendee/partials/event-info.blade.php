@@ -6,7 +6,8 @@
                      Copy Wi-Fi
       At the venue — venue, wifi, Contributor Day, social event, nearby
       Help         — emergency contact (called out), registration (+ Get tickets), Code of Conduct
-      Links        — important links, a bare address named by its last part
+      Links        — important links, a bare address named by its last part, each with an icon
+                     for what it opens ($linkIcon)
 
     Each group opens with a platform-sign section head. Every row keeps the .useful-link markup
     (EventInfoPanelTest, EventManagerSecurityTest), and only real web addresses and real phone
@@ -49,6 +50,33 @@
 
         return \Illuminate\Support\Str::ucfirst(str_replace(['-', '_'], ' ', urldecode($last)));
     };
+
+    // Each link row's icon says what it opens, read from its label and address
+    // ("Tickets" → ticket, ".../venue-and-location/" → map pin); anything else is a link.
+    $linkIcon = function (string $label, ?string $href): string {
+        $text = strtolower($label.' '.($href ? (string) parse_url($href, PHP_URL_PATH) : ''));
+        foreach ([
+            'ticket' => ['ticket', 'registration', 'register'],
+            'calendar' => ['schedule', 'agenda', 'programme', 'program'],
+            'map-pin' => ['venue', 'location', 'travel', 'direction', 'accommodation', 'hotel', 'getting-here'],
+            'mic' => ['speaker', 'call-for-speakers'],
+            'heart' => ['sponsor'],
+            'users' => ['volunteer', 'organi', 'team'],
+            'wrench' => ['contributor'],
+            'shield-check' => ['code-of-conduct', 'code of conduct', 'safety'],
+            'help-circle' => ['faq', 'question'],
+            'mail' => ['contact'],
+            'megaphone' => ['news', 'blog', 'announcement'],
+        ] as $icon => $words) {
+            foreach ($words as $word) {
+                if (str_contains($text, $word)) {
+                    return $icon;
+                }
+            }
+        }
+
+        return $label === 'Event website' ? 'globe' : 'link';
+    };
 @endphp
 
 {{-- The WordCamp at a glance --}}
@@ -78,19 +106,20 @@
         @if ($venueName)
             <p class="info-ticket__venue"><x-attendee.line-icon name="map-pin" /> {{ $venueName }}</p>
         @endif
-
-        @if (filled($info['venue'] ?? null) || filled($info['wifi'] ?? null))
-            <div class="info-ticket__actions">
-                @if (filled($info['venue'] ?? null))
-                    <a class="btn btn--primary btn--compact" href="https://www.google.com/maps/search/?api=1&amp;query={{ rawurlencode($info['venue']) }}"
-                       target="_blank" rel="noopener" data-track="useful_link_click" data-track-link-type="maps"><x-attendee.line-icon name="map" /> Open in Maps</a>
-                @endif
-                @if (filled($info['wifi'] ?? null))
-                    <button type="button" class="btn btn--outline btn--compact" data-copy-code="{{ $info['wifi'] }}" aria-label="Copy the wifi details"><x-attendee.line-icon name="wifi" /> Copy Wi-Fi</button>
-                @endif
-            </div>
-        @endif
     </div>
+
+    {{-- Under the details on a phone; on desktops the ticket's third part, torn off on the right. --}}
+    @if (filled($info['venue'] ?? null) || filled($info['wifi'] ?? null))
+        <div class="info-ticket__actions">
+            @if (filled($info['venue'] ?? null))
+                <a class="btn btn--primary btn--compact" href="https://www.google.com/maps/search/?api=1&amp;query={{ rawurlencode($info['venue']) }}"
+                   target="_blank" rel="noopener" data-track="useful_link_click" data-track-link-type="maps"><x-attendee.line-icon name="map" /> Open in Maps</a>
+            @endif
+            @if (filled($info['wifi'] ?? null))
+                <button type="button" class="btn btn--outline btn--compact" data-copy-code="{{ $info['wifi'] }}" aria-label="Copy the wifi details"><x-attendee.line-icon name="wifi" /> Copy Wi-Fi</button>
+            @endif
+        </div>
+    @endif
 </section>
 
 @if (empty($info))
@@ -164,7 +193,7 @@
         @endif
 
         @if ($links->isNotEmpty())
-            <section class="info-group" aria-labelledby="info-links-title">
+            <section class="info-group info-group--links" aria-labelledby="info-links-title">
                 <div class="section-head">
                     <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="link" /></span>
                     <h2 class="section-head__title" id="info-links-title">Links</h2>
@@ -176,9 +205,9 @@
                         @if ($linkHref)
                             @php($bare = trim($link) === $linkHref)
                             @php($label = $bare ? $linkName($linkHref) : (trim(preg_replace('#\s*:?\s*https?://\S+#i', '', $link)) ?: $linkName($linkHref)))
-                            <a class="useful-link" href="{{ $linkHref }}" target="_blank" rel="noopener" data-track="useful_link_click" data-track-link-type="important"><span class="useful-link__icon" aria-hidden="true"><x-attendee.line-icon name="link" /></span><span class="info-row__main"><span class="useful-link__title">{{ $label }}</span><span class="useful-link__desc">{{ preg_replace('#^https?://(www\.)?#i', '', rtrim($linkHref, '/')) }}</span></span><span class="info-row__chevron" aria-hidden="true"><x-attendee.line-icon name="external" /></span></a>
+                            <a class="useful-link" href="{{ $linkHref }}" target="_blank" rel="noopener" data-track="useful_link_click" data-track-link-type="important"><span class="useful-link__icon" aria-hidden="true"><x-attendee.line-icon :name="$linkIcon($label, $linkHref)" /></span><span class="info-row__main"><span class="useful-link__title">{{ $label }}</span><span class="useful-link__desc">{{ preg_replace('#^https?://(www\.)?#i', '', rtrim($linkHref, '/')) }}</span></span><span class="info-row__chevron" aria-hidden="true"><x-attendee.line-icon name="external" /></span></a>
                         @else
-                            <div class="useful-link"><span class="useful-link__icon" aria-hidden="true"><x-attendee.line-icon name="link" /></span><span class="info-row__main"><span class="useful-link__title">{{ trim($link) }}</span></span></div>
+                            <div class="useful-link"><span class="useful-link__icon" aria-hidden="true"><x-attendee.line-icon :name="$linkIcon(trim($link), null)" /></span><span class="info-row__main"><span class="useful-link__title">{{ trim($link) }}</span></span></div>
                         @endif
                     @endforeach
                 </div>

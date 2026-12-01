@@ -1,40 +1,92 @@
 @use '../abstracts/variables' as v;
 @use '../abstracts/mixins' as m;
 
+// Quest → Checklist (templates/quest.blade.php, tpl-quest-checklist-item): the event's own
+// list as one card of rows, two columns on desktops. A row is the label, so the whole row
+// ticks the box. Done reads as Emerald (DESIGN.md: completed quests): the box fills and the
+// words go quiet and get struck through, still fully legible.
 .checklist {
-    display: flex;
-    flex-direction: column;
-    gap: v.$space-2;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: hidden;
+    background: var(--surface-card);
+    border: 1px solid var(--line);
+    border-radius: v.$radius-card;
+    box-shadow: v.$shadow-sm;
+
+    @media (min-width: v.$bp-desktop) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 .checklist__item {
-    @include m.pressable-subtle;
     display: flex;
     align-items: flex-start;
     gap: v.$space-3;
-    @include m.card-surface;
-    padding: v.$space-3 v.$space-4;
-    transition: transform 0.12s ease, border-color 0.15s ease;
+    min-height: 56px;
+    padding: v.$space-4;
+    cursor: pointer;
+    transition: background-color v.$duration-fast ease;
 
-    // A muted label color reads as "done" without an opacity-fade
-    // dimming the checkbox and card border along with it — the row
-    // stays fully legible, just visually quieted.
+    // Rows are divided by hairlines: under every row but the first (first two on desktops),
+    // and down the middle on desktops.
+    & + & {
+        border-top: 1px solid var(--line);
+    }
+
+    @media (min-width: v.$bp-desktop) {
+        &:nth-child(2) {
+            border-top: 0;
+        }
+
+        &:nth-child(even) {
+            border-left: 1px solid var(--line);
+        }
+    }
+
+    @include m.hover {
+        background: var(--paper);
+    }
+
+    &:has(.checklist__input:focus-visible) {
+        background: var(--paper);
+    }
+
     &--done {
         .checklist__label {
             color: var(--muted);
+            text-decoration: line-through;
+            text-decoration-color: var(--success);
+            text-decoration-thickness: 1.5px;
         }
     }
 }
 
 .checklist__input {
-    margin-top: v.$space-1;
-    width: 18px;
-    height: 18px;
-    accent-color: var(--brand-primary);
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin: 1px 0 0;
+    accent-color: var(--success);
+    cursor: pointer;
+}
+
+.checklist__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
 }
 
 .checklist__label {
     font-weight: v.$font-weight-medium;
+    line-height: 1.45;
     color: var(--ink);
-    transition: color 0.15s ease;
+    transition: color v.$duration-fast ease;
+}
+
+.checklist__desc {
+    font-size: v.$font-size-sm;
+    line-height: 1.45;
+    color: var(--muted);
 }

@@ -666,10 +666,11 @@ dialog.steal-sheet {
 }
 
 // Explore → Info (attendee/partials/event-info.blade.php), Platform Signs:
-// the WordCamp as a ticket (date stub, name, dates, venue, Open in Maps / Copy Wi-Fi),
-// then its details in groups that each open with a platform-sign head, as cards of rows
-// (two columns on wide screens). The rows are .useful-link (shared with the guide);
-// everything Info-only is scoped under .info-*.
+// the WordCamp as a ticket (date stub, name, dates, venue, Open in Maps / Copy Wi-Fi —
+// on desktops torn off as the ticket's right-hand part), then its details in groups that
+// each open with a platform-sign head, as cards of rows (two columns on desktops, filled
+// top to bottom so no group leaves a hole). The rows are .useful-link (shared with the
+// guide); everything Info-only is scoped under .info-*.
 .info-ticket {
     display: grid;
     grid-template-columns: 84px minmax(0, 1fr);
@@ -681,11 +682,12 @@ dialog.steal-sheet {
     box-shadow: v.$shadow-sm;
 
     @media (min-width: v.$bp-desktop) {
-        grid-template-columns: 104px minmax(0, 1fr);
+        grid-template-columns: 104px minmax(0, 1fr) auto;
     }
 }
 
 .info-ticket__stub {
+    grid-row: 1 / span 2;
     position: relative;
     display: grid;
     place-items: center;
@@ -826,7 +828,46 @@ dialog.steal-sheet {
     display: flex;
     flex-wrap: wrap;
     gap: v.$space-2;
-    margin-top: v.$space-2;
+    padding: 0 v.$space-4 v.$space-4 v.$space-5;
+
+    // Desktops: the third part of the ticket, behind a perforation with a notch
+    // bitten out at the top and bottom, the buttons stacked to one width.
+    @media (min-width: v.$bp-desktop) {
+        position: relative;
+        grid-column: 3;
+        grid-row: 1 / span 2;
+        flex-direction: column;
+        flex-wrap: nowrap;
+        justify-content: center;
+        min-width: 216px;
+        padding: v.$space-5 v.$space-6;
+        border-left: 1.5px dashed color-mix(in srgb, var(--line), var(--ink) 18%);
+
+        &::before,
+        &::after {
+            content: '';
+            position: absolute;
+            left: -8px;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--paper);
+            border: 1px solid var(--line);
+            pointer-events: none;
+        }
+
+        &::before {
+            top: -8px;
+        }
+
+        &::after {
+            bottom: -8px;
+        }
+
+        .btn {
+            width: 100%;
+        }
+    }
 }
 
 .info-empty {
@@ -837,22 +878,42 @@ dialog.steal-sheet {
     color: var(--muted);
 }
 
-// The groups: one column on a phone, two on wide screens.
-.info-board,
-.info-you {
+// The groups: one column on a phone. On desktops two balanced columns, each group kept
+// whole and the next one starting right under it, so a short group (At the venue with
+// one row) never leaves a hole beside a long one (Help with the registration text).
+.info-board {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: v.$space-8;
-    align-items: start;
+
+    @media (min-width: v.$bp-desktop) {
+        display: block;
+        columns: 2;
+        column-gap: v.$space-6;
+        // Space under each group is padding, not margin: a column drops a margin at its
+        // end, which would make the gap to the next section change with the balance.
+        // The board then gives that last space back to the section rhythm.
+        margin-bottom: -#{v.$space-8};
+
+        > .info-group {
+            break-inside: avoid;
+            padding-bottom: v.$space-8;
+        }
+    }
+}
+
+// What this phone keeps, and the choices made on it: side by side on desktops, the
+// two cards one height.
+.info-you {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: v.$space-4;
+    align-items: stretch;
 
     @media (min-width: v.$bp-desktop) {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: v.$space-6;
     }
-}
-
-.info-you {
-    gap: v.$space-4;
 
     > .event-section {
         margin: 0;
@@ -938,6 +999,16 @@ dialog.steal-sheet {
     min-width: 0;
     padding-top: 2px;
     overflow-wrap: anywhere;
+}
+
+// A link's address stays on one line and trails off, instead of breaking mid-word
+// ("confere / nce-day-schedule"); its name above already says where it goes.
+.info-group--links a.useful-link .useful-link__desc {
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow-wrap: normal;
 }
 
 .info-row__mono {
