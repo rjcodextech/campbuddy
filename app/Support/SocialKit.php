@@ -129,7 +129,6 @@ class SocialKit
         $timed = $sched['sessions'] !== [];
         $dayCount = count($sched['days']);
         $days = self::daysToGo($event, $now);
-        $link = fn (string $key) => self::link($event, $key);
         // The site's own tagline ("Dil se Dilli, code se community"), as the site says it.
         $tagline = SiteTheme::tagline($event);
         $opening = $tagline !== null ? $tagline.(preg_match('/[.!?]$/u', $tagline) ? '' : '.') : null;
@@ -162,10 +161,28 @@ class SocialKit
         ], $f['days'], array_keys($f['days']));
         $venueRow = $venueName !== '' ? ['icon' => 'map-pin', 'title' => $venueName, 'meta' => $f['transit'] ?? ($venueRest !== '' ? $venueRest : null)] : null;
         $ticketRow = $f['ticket'] ? ['icon' => 'ticket', 'title' => "Tickets from {$f['ticket']['price']}", 'meta' => 'On the official WordCamp site'] : null;
-        // The days in a sentence, for the captions: "Day 1 (Sat 12 Dec) is Contributor Day; day 2 (Sun 13 Dec) has 12 sessions."
-        $daysSentence = $dayN ? implode('; ', array_map(fn ($d, $i) => ($dayN > 1 ? ($i ? 'day ' : 'Day ').($i + 1).' ('.$d['label'].')' : $d['label']).' '.($d['kind'] === 'contributor' ? 'is Contributor Day' : ($d['sessions'] ? 'has '.$count($d['sessions'], 'session', 'sessions') : 'has the talks')), $f['days'], array_keys($f['days']))).'.' : null;
-        $venueSentence = $venueName !== '' ? "At {$venueName}".($f['transit'] ? ', near '.preg_replace('/\s*\(.*$/u', '', $f['transit']) : '').'.' : null;
         $rows = fn (array $list) => array_values(array_filter($list));
+        // The captions' fact lines (SocialCaptions 'facts'), each led by its emoji, and each post's own pick of them.
+        $captionFacts = self::captionFacts($f, $speakers);
+        $factsFor = [
+            'save-the-date' => ['when', 'where', 'tickets'],
+            'countdown' => ['when', 'where', 'tickets'],
+            'schedule' => ['when', 'talks'],
+            'app' => ['when', 'where'],
+            'speakers' => ['talks', 'when', 'tickets'],
+            'sponsors' => ['when', 'where'],
+            'contributor' => ['contributor', 'where'],
+            'meet' => ['people', 'when', 'tickets'],
+            'venue' => ['where', 'when', 'tickets'],
+            'first-timer' => ['when', 'where', 'tickets'],
+            'wpsimplified' => ['when', 'talks'],
+        ];
+        // Each post's topic hashtag, after the event's own.
+        $topicsFor = [
+            'save-the-date' => ['#WordPressCommunity'], 'speakers' => ['#WordPressCommunity'], 'schedule' => ['#WordPressCommunity'],
+            'contributor' => ['#ContributorDay'], 'first-timer' => ['#FirstWordCamp'], 'wpsimplified' => ['#LearnWordPress'],
+            'meet' => ['#WordPressCommunity'], 'sponsors' => ['#OpenSource'], 'thank-you' => ['#WordPressCommunity'], 'moments' => ['#WordPressCommunity'],
+        ];
         $titles = fn (array $list) => array_map(fn ($r) => $r['title'], $rows($list));
         $first = $f['days'][0] ?? null;
 
@@ -214,10 +231,10 @@ class SocialKit
                 'body' => 'points',
                 'points' => $titles($saveRows),
                 'rows' => $saveRows,
-                'parts' => ['opening' => $opening, 'extra' => trim(($daysSentence ?? '').' '.($venueSentence ?? '')) ?: null, 'cta' => 'Plan your days in CampBuddy'] + $pick('std-caption', [
-                    ['hook' => "Save the date: {$name} is on {$dates}{$at}.", 'body' => 'Going? CampBuddy is your free WordCamp companion: the schedule, the people to meet and Contributor Day tips, all in one place. No sign-up, nothing to install.'],
-                    ['hook' => "{$dates}{$at}: that's {$name}. Mark your calendar.", 'body' => 'Planning to go? Save the talks you want, find people who share your interests and keep it all on your phone, even offline. Free, no sign-up.'],
-                    ['hook' => "{$name} is coming: {$dates}{$at}.", 'body' => 'Get ready early with CampBuddy: the full schedule with reminders, people worth meeting and Contributor Day tips. Free, nothing to install.'],
+                'parts' => ['opening' => $opening, 'cta' => 'Plan your days in CampBuddy'] + $pick('std-caption', [
+                    ['hook' => "Save the date: {$name} is on {$dates}.", 'body' => 'Going? CampBuddy is your free WordCamp companion: the schedule, the people to meet and Contributor Day tips, all in one place. No sign-up, nothing to install.'],
+                    ['hook' => "{$dates}: that's {$name}. Mark your calendar.", 'body' => 'Planning to go? Save the talks you want, find people who share your interests and keep it all on your phone, even offline. Free, no sign-up.'],
+                    ['hook' => "{$name} is coming".($city !== '' ? " to {$city}" : '')."! {$dates}.", 'body' => 'Get ready early with CampBuddy: the full schedule with reminders, people worth meeting and Contributor Day tips. Free, nothing to install.'],
                 ]),
             ],
             [
@@ -253,7 +270,6 @@ class SocialKit
                 'rows' => $scheduleRows,
                 'parts' => [
                     'hook' => "The {$name} schedule is in CampBuddy".($sessions ? ': '.$count($sessions, 'session', 'sessions').($speakers ? ' and '.$count($speakers, 'speaker', 'speakers') : '') : '').'.',
-                    'extra' => $daysSentence,
                     'cta' => 'See the full schedule',
                 ] + $pick('sch-caption', [
                     ['body' => 'Save the talks you like and get a reminder before each one, even offline.'],
@@ -402,10 +418,10 @@ class SocialKit
                 'body' => 'points',
                 'points' => $titles($venueRows),
                 'rows' => $venueRows,
-                'parts' => ['cta' => 'Get the venue details in CampBuddy', 'extra' => $f['transit'] ? "Nearest transit: {$f['transit']}." : null] + $pick('ven-caption', [
-                    ['hook' => "{$name} happens{$at} on {$dates}.", 'body' => 'Directions, Wi-Fi, food and everything you need on the day are in CampBuddy, free and without a sign-up.'],
-                    ['hook' => "Where is {$name}?".($place !== '' ? " Right here: {$place}." : ''), 'body' => 'Plan your way in, and find the Wi-Fi, food and help desk in CampBuddy.'],
-                    ['hook' => "Mark the place: {$name}{$at}, {$dates}.", 'body' => 'CampBuddy has the venue details, the schedule and the people to meet, all on your phone.'],
+                'parts' => ['cta' => 'Get the venue details in CampBuddy'] + $pick('ven-caption', [
+                    ['hook' => "Here's how to get to {$name}.", 'body' => 'Directions, Wi-Fi, food and everything you need on the day are in CampBuddy, free and without a sign-up.'],
+                    ['hook' => "Where is {$name}? Right here.", 'body' => 'Plan your way in, and find the Wi-Fi, food and help desk in CampBuddy.'],
+                    ['hook' => "Mark the place for {$name}.", 'body' => 'CampBuddy has the venue details, the schedule and the people to meet, all on your phone.'],
                 ]),
             ],
             [
@@ -504,10 +520,15 @@ class SocialKit
         // LinkedIn one, the fullest, for what takes a single caption (the native app, Publish).
         // The day list and the spotlight write theirs in the browser, from the day or session picked.
         $tags = self::hashtags($event);
-        $posts = array_map(function (array $post) use ($link, $tags) {
+        $posts = array_map(function (array $post) use ($event, $tags, $captionFacts, $factsFor, $topicsFor) {
             $parts = $post['parts'] ?? null;
             unset($post['parts']);
-            $post['captions'] = $parts !== null ? SocialCaptions::make($parts + ['link' => $link($post['key'])], $tags) : ['instagram' => '', 'linkedin' => '', 'x' => ''];
+            $extras = [
+                'facts' => array_values(array_filter(array_map(fn ($k) => $captionFacts[$k] ?? null, $factsFor[$post['key']] ?? []))),
+                'topics' => $topicsFor[$post['key']] ?? [],
+                'link' => self::shortLink($event, $post['key']),
+            ];
+            $post['captions'] = $parts !== null ? SocialCaptions::make($parts + $extras, $tags) : ['instagram' => '', 'linkedin' => '', 'x' => ''];
             $post['caption'] = $post['captions']['linkedin'];
 
             return $post;
@@ -515,6 +536,41 @@ class SocialKit
 
         // A day list or a spotlight needs a schedule with times: without one they'd be empty cards.
         return array_values(array_filter($posts, fn ($post) => $timed || ! in_array($post['key'], ['today', 'spotlight'], true)));
+    }
+
+    /**
+     * The short link (ShortLinkController) a caption ends with: /q/{event id}/{post or role}, which goes on to
+     * the event with the same utm_ tags as link() — shorter to read, the same in Analytics.
+     */
+    public static function shortLink(Event $event, string $content): string
+    {
+        return route('event.short', ['eventId' => $event->id, 'content' => $content]);
+    }
+
+    /**
+     * The event's facts as caption lines, each led by its emoji (SocialCaptions 'facts'): when (each day and
+     * what it is), where (the venue and its nearest transit), tickets (the cheapest and the event's own tickets
+     * page), talks, people, Contributor Day. Only what SocialFacts knows.
+     *
+     * @param  array<string, mixed>  $f  SocialFacts::for()
+     * @return array<string, string>
+     */
+    public static function captionFacts(array $f, ?int $speakers = null): array
+    {
+        $count = fn (int $n, string $one, string $many) => $n.' '.($n === 1 ? $one : $many);
+        $speakers ??= $f['speakers'];
+        $days = implode(' · ', array_map(fn ($d) => $d['label'].': '.($d['kind'] === 'contributor' ? 'Contributor Day' : ($d['sessions'] ? $count($d['sessions'], 'session', 'sessions') : 'talks')), $f['days']));
+        $crowd = $f['attendees'] >= 20 ? (int) (floor($f['attendees'] / 10) * 10).'+' : null;
+        $contrib = $f['contributor'];
+
+        return array_filter([
+            'when' => ($days !== '' ? $days : $f['dates']) !== '' ? '📅 '.($days !== '' ? $days : $f['dates']) : null,
+            'where' => $f['venue'] !== '' ? '📍 '.$f['venue'].($f['transit'] ? ' · '.trim((string) preg_replace('/\s*\(.*$/u', '', $f['transit'])) : '') : null,
+            'tickets' => $f['ticket'] ? '🎟️ Tickets from '.$f['ticket']['price'].($f['ticketsUrl'] ? ": {$f['ticketsUrl']}" : '') : ($f['ticketsUrl'] ? "🎟️ Tickets: {$f['ticketsUrl']}" : null),
+            'talks' => $f['sessions'] ? '🎤 '.implode(' · ', array_filter([$count($f['sessions'], 'session', 'sessions'), $speakers ? $count($speakers, 'speaker', 'speakers') : null, $f['tracks'] > 1 ? "{$f['tracks']} tracks" : null, $f['workshops'] ? $count($f['workshops'], 'workshop', 'workshops') : null])) : null,
+            'people' => $crowd ? "👋 {$crowd} people going" : null,
+            'contributor' => $contrib ? '🛠️ Contributor Day: '.$contrib['label'].', from '.$contrib['first'].(count($f['tables']) > 1 ? ' · '.count($f['tables']).' team tables' : '') : null,
+        ]);
     }
 
     /**
@@ -688,8 +744,25 @@ class SocialKit
 
         // Their captions once their roles are all in (one person, two tickets: both roles).
         // `caption` is the LinkedIn one, for what takes a single caption (the native app).
+        $facts = self::captionFacts(SocialFacts::for($event));
+        $talks = collect(self::schedule($event)['sessions'] ?? [])->keyBy(fn ($s) => mb_strtolower(trim((string) $s['title'])));
         foreach ($people as $i => $person) {
-            $people[$i]['captions'] = SocialCaptions::make(self::personParts($event, $person) + ['link' => $person['link']], $tags);
+            $role = $person['roles'][0] ?? 'camp-card';
+            $talk = $talks->get(mb_strtolower(trim((string) ($person['talk'] ?? ''))));
+            $own = array_filter([
+                $talk ? '🎤 "'.$talk['title'].'" · '.implode(' · ', array_filter([CarbonImmutable::parse($talk['day'])->format('D j M'), $talk['time'], $talk['track']])) : null,
+                $facts['when'] ?? null, $facts['where'] ?? null, $facts['tickets'] ?? null,
+            ]);
+            $parts = self::personParts($event, $person);
+            // Their talk is the first fact line (with its day, time and room): not again as the body.
+            if ($talk !== null && ($role === 'speaker')) {
+                $parts['body'] = null;
+            }
+            $people[$i]['captions'] = SocialCaptions::make($parts + [
+                'facts' => array_values($own),
+                'topics' => ['#WordPressCommunity'],
+                'link' => self::shortLink($event, 'people-'.str_replace('_', '-', $role)),
+            ], $tags);
             $people[$i]['caption'] = $people[$i]['captions']['linkedin'];
         }
 
@@ -830,6 +903,8 @@ class SocialKit
             ],
             'colors' => self::colors($event),
             'colorsSaved' => self::hasSavedColors($event),
+            // The event's fact lines for the captions the browser writes (social-kit.js, social-reels.js).
+            'captionFacts' => self::captionFacts(SocialFacts::for($event)),
             'posts' => self::posts($event),
             'people' => self::people($event),
             'speakers' => self::speakers($event),

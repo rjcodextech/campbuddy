@@ -86,6 +86,9 @@ class SocialFacts
             'attendees' => $event->attendeeRoster()->where('is_suppressed', false)->count(),
             'tables' => $tables,
             'ticket' => self::ticket((string) ($info['registration_info'] ?? '')),
+            // The event's own tickets page, from its important links ("https://delhi.wordcamp.org/2026/tickets/").
+            'ticketsUrl' => collect(preg_split('/\s+/', (string) ($info['important_links'] ?? '')) ?: [])
+                ->first(fn ($u) => SafeUrl::web($u) !== null && preg_match('~/tickets?/?(\?|$)~i', $u)),
             'tagline' => SiteTheme::tagline($event),
         ];
     }

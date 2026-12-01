@@ -2896,9 +2896,12 @@ function groupCaptions(role, kit, group, spec = { first: 0, total: group.length 
   return makeCaptions({
     hook: GROUP_HOOKS[role](group.length, kit.event.name, spec),
     extra: `${names(group.map((p) => p.name))}.`,
+    // The event's facts (SocialKit::captionFacts): when, where, the ticket.
+    facts: [kit.captionFacts?.when, kit.captionFacts?.where, kit.captionFacts?.tickets].filter(Boolean),
+    topics: role === 'table_lead' ? ['#ContributorDay'] : ['#WordPressCommunity'],
     body: GROUP_BODIES[role](short),
     cta: GROUP_CTAS[role] ?? 'Find them in CampBuddy',
-    link: qrLink(kit.event.qr, `people-${role.replace('_', '-')}`),
+    link: T.cardQr(kit, `people-${role.replace('_', '-')}`),
     media: 'reel',
   }, kit.event.hashtags);
 }

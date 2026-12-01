@@ -44,7 +44,8 @@ test('a group caption names everyone, whole, and credits CampBuddy and WPSimplif
   assert.match(instagram, /Person a, Person b and Person c\./);
   assert.match(instagram, /scan the QR at the end of the reel, or open campbuddy\.club\./, 'a reel points to its own end card');
   assert.match(x, /#WCTest #CampBuddy #WPSimplified$/);
-  assert.match(linkedin, /#WCTest #WordCamp #WordPress #CampBuddy #WPSimplified$/);
+  // The group's topic hashtag after the event's own (five in all, so #WordPress gives way).
+  assert.match(linkedin, /#WCTest #WordPressCommunity #WordCamp #CampBuddy #WPSimplified$/);
   const speakers = reelList(kit(Array.from({ length: 7 }, (_, i) => person(`s${i}`, 'speaker'))), []);
   assert.match(speakers[1].captions().linkedin, /^Meet the speakers of WordCamp Test 2026, 6–7 of 7\./);
 });

@@ -61,7 +61,9 @@ class SocialMediaTest extends TestCase
         $this->assertFalse($posts->has('spotlight'));
         foreach ($posts as $key => $post) {
             $this->assertStringContainsString('CampBuddy', $post['caption'], "{$key}: CampBuddy is talking");
-            $this->assertStringContainsString("utm_campaign=wordcamp-rajasthan-2026&utm_content={$key}", $post['caption'], "{$key}: its own tagged link");
+            // Its own short link (ShortLinkController carries the utm_ tags on); First WordCamp? links the guide, tagged.
+            $own = $key === 'first-timer' ? "utm_campaign=wordcamp-rajasthan-2026&utm_content={$key}" : SocialKit::shortLink($this->event, $key);
+            $this->assertStringContainsString($own, $post['caption'], "{$key}: its own tagged link");
         }
     }
 
@@ -96,7 +98,7 @@ class SocialMediaTest extends TestCase
                 $this->assertStringContainsString('#WPSimplified', $text, "{$label} / {$network}");
                 $this->assertStringNotContainsString('…', $text, "{$label} / {$network}: nothing cut");
             }
-            $this->assertStringContainsString('utm_campaign=wordcamp-rajasthan-2026', $item['captions']['x'], "{$label}: X has the tagged link");
+            $this->assertMatchesRegularExpression('~/q/'.$event->id.'/[a-z0-9-]+|utm_campaign=wordcamp-rajasthan-2026~', $item['captions']['x'], "{$label}: X has the tagged link");
             $this->assertStringContainsString('scan the QR on the card, or open campbuddy.club.', $item['captions']['instagram'], "{$label}: Instagram points to the QR");
         }
 
@@ -163,7 +165,12 @@ class SocialMediaTest extends TestCase
         $this->assertStringContainsString('40+', $posts['meet']['headline'], '46 people, said as 40+');
         $this->assertSame('1 organizer · 2 speakers', $posts['meet']['line']);
         $this->assertSame('Contributor Day · Sat 3 Oct', $posts['contributor']['kicker']);
-        $this->assertStringContainsString('Day 1 (Sat 3 Oct) is Contributor Day; day 2 (Sun 4 Oct) has 3 sessions.', $posts['save-the-date']['captions']['linkedin']);
+        // The captions say the facts a line each, under the hook: the days, the venue with its metro, the ticket and its page.
+        $this->assertStringContainsString("📅 Sat 3 Oct: Contributor Day · Sun 4 Oct: 3 sessions
+📍 Dr. Ambedkar International Centre (DAIC), 15 Janpath Rd, New Delhi · Janpath Metro
+🎟️ Tickets from ₹949", $posts['save-the-date']['captions']['linkedin']);
+        $this->assertStringContainsString('#ContributorDay', $posts['contributor']['captions']['instagram'], "the post's topic hashtag");
+        $this->assertStringContainsString('🛠️ Contributor Day: Sat 3 Oct, from 8:00 AM', $posts['contributor']['captions']['linkedin']);
         // Every post's points are its rows' words, for the designs that show points only.
         foreach ($posts->filter(fn ($p) => isset($p['rows'], $p['points'])) as $key => $post) {
             $this->assertSame(array_column($post['rows'], 'title'), $post['points'], $key);

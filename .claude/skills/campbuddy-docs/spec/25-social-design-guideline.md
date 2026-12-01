@@ -244,3 +244,18 @@ colour tint); a busy opaque edge (a photo) → as it is. `logoGround(look, dark,
 `logoTile` (every design's event logo, people cards), the sponsors grid of every post design, Blueprint's logo plate
 (the plate takes the logo's ground; the event's name beside a mark is set to read on it) and sponsor tiles, and the
 reels' event logo and sponsor tiles (a white logo no longer vanishes on a white reel tile).
+
+## Captions: promotion first, the facts a line each (1 Dec 2026, owner confirmed twice)
+
+`SocialCaptions::make()` (and `makeCaptions()` in social-captions.js, kept alike by `tests/Fixtures/social-captions.json`)
+take two more parts: **facts** — the event's facts, one a line under the hook, each led by its emoji (the only emoji a
+caption has): `📅 Sat 12 Dec: Contributor Day · Sun 13 Dec: 12 sessions`, `📍 {venue} · {nearest transit}`,
+`🎟️ Tickets from ₹949: {the event's tickets page}`, `🎤 19 sessions · 11 speakers · 2 tracks`, `👋 210+ people going`,
+`🛠️ Contributor Day: Sat 12 Dec, from 8:00 AM · 8 team tables` (`SocialKit::captionFacts()`, from `SocialFacts`, which
+now also reads the tickets page from `info.important_links`); X keeps as many as fit after its hashtags. **topics** — a
+post's own hashtag (`#ContributorDay`, `#WordPressCommunity`, `#FirstWordCamp`, `#LearnWordPress`, `#OpenSource`)
+after the event's; the five-tag cap keeps the event's, #CampBuddy and #WPSimplified first, so #WordPress gives way.
+Each post picks its facts (`$factsFor` in `SocialKit::posts()`); hooks no longer repeat the venue the 📍 line gives.
+Captions end with the short link (`SocialKit::shortLink()`, /q/{id}/{post}); First WordCamp? keeps the guide's link.
+People: a speaker's first line is their talk with its day, time and room (no second "Talk:" line), then when, where
+and the ticket. The browser's captions (a day's talks, a spotlight, a reel's group) take `kit.captionFacts` the same way.

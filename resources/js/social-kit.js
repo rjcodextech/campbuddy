@@ -1064,9 +1064,12 @@ export function todayCaptions(kit, day, list, media = 'card') {
   return makeCaptions({
     hook: `${label} at ${kit.event.name}:`,
     lines: list.map((s) => `${s.time}  ${s.title}${s.speakers?.length ? ` (${names(s.speakers)})` : ''}`),
+    // The venue and the ticket under the day's talks (SocialKit::captionFacts), when the event has them.
+    facts: [kit.captionFacts?.where, kit.captionFacts?.tickets].filter(Boolean),
+    topics: ['#WordPressCommunity'],
     body: 'Save your picks and get a reminder before each talk, even offline.',
     cta: 'Plan your day in CampBuddy',
-    link: qrLink(kit.event.qr, 'today'),
+    link: cardQr(kit, 'today'),
     media,
   }, kit.event.hashtags);
 }
@@ -1083,8 +1086,10 @@ export function spotlightCaptions(kit, s, media = 'card') {
   return makeCaptions({
     hook,
     xhook: [hook, `"${s.title}"${who}, ${s.time}.`, `Up next: "${s.title}"`],
+    facts: [kit.captionFacts?.where, kit.captionFacts?.tickets].filter(Boolean),
+    topics: ['#WordPressCommunity'],
     cta: 'Save it in CampBuddy and get a reminder before it starts',
-    link: qrLink(kit.event.qr, 'spotlight'),
+    link: cardQr(kit, 'spotlight'),
     media,
   }, kit.event.hashtags);
 }

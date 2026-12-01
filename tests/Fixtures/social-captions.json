@@ -125,5 +125,29 @@
             "linkedin": "WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp 🎉\n\nOpen CampBuddy: https://campbuddy.club/event/wordcamp-test-2026?utm_source=campbuddy&utm_medium=social&utm_campaign=wordcamp-test-2026&utm_content=app\n\n#WordCamp #WordPress #CampBuddy #WPSimplified",
             "x": "WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp WordCamp 🎉\n\nOpen CampBuddy: https://campbuddy.club/event/wordcamp-test-2026?utm_source=campbuddy&utm_medium=social&utm_campaign=wordcamp-test-2026&utm_content=app\n\n#WordCamp #CampBuddy #WPSimplified"
         }
+    },
+    {
+        "name": "facts and topics (a promotion post)",
+        "parts": {
+            "opening": "Dil se Dilli, code se community.",
+            "hook": "Save the date: WordCamp Delhi 2026 is on 12–13 Dec 2026.",
+            "facts": [
+                "📅 Sat 12 Dec: Contributor Day · Sun 13 Dec: 12 sessions",
+                "📍 Dr. Ambedkar International Centre (DAIC), 15 Janpath Rd, New Delhi · Janpath Metro",
+                "🎟️ Tickets from ₹949: https://delhi.wordcamp.org/2026/tickets/"
+            ],
+            "body": "Going? CampBuddy keeps the schedule, the people to meet and Contributor Day tips on your phone, even offline.",
+            "topics": [
+                "#WordPressCommunity"
+            ],
+            "cta": "Plan your days in CampBuddy",
+            "link": "https://campbuddy.club/q/37/save-the-date"
+        },
+        "hashtags": "#WordCamp #WordPress #wcdelhi #wcdelhi2026",
+        "captions": {
+            "instagram": "Dil se Dilli, code se community.\n\nSave the date: WordCamp Delhi 2026 is on 12–13 Dec 2026.\n\n📅 Sat 12 Dec: Contributor Day · Sun 13 Dec: 12 sessions\n📍 Dr. Ambedkar International Centre (DAIC), 15 Janpath Rd, New Delhi · Janpath Metro\n🎟️ Tickets from ₹949: delhi.wordcamp.org/2026/tickets/\n\nGoing? CampBuddy keeps the schedule, the people to meet and Contributor Day tips on your phone, even offline.\n\nPlan your days in CampBuddy: scan the QR on the card, or open campbuddy.club.\n\n#wcdelhi #WordPressCommunity #WordCamp #CampBuddy #WPSimplified",
+            "linkedin": "Dil se Dilli, code se community.\n\nSave the date: WordCamp Delhi 2026 is on 12–13 Dec 2026.\n\n📅 Sat 12 Dec: Contributor Day · Sun 13 Dec: 12 sessions\n📍 Dr. Ambedkar International Centre (DAIC), 15 Janpath Rd, New Delhi · Janpath Metro\n🎟️ Tickets from ₹949: https://delhi.wordcamp.org/2026/tickets/\n\nGoing? CampBuddy keeps the schedule, the people to meet and Contributor Day tips on your phone, even offline.\n\nPlan your days in CampBuddy: https://campbuddy.club/q/37/save-the-date\n\n#wcdelhi #WordPressCommunity #WordCamp #CampBuddy #WPSimplified",
+            "x": "Dil se Dilli, code se community.\n\nSave the date: WordCamp Delhi 2026 is on 12–13 Dec 2026.\n\n📅 Sat 12 Dec: Contributor Day · Sun 13 Dec: 12 sessions\n\nPlan your days in CampBuddy: https://campbuddy.club/q/37/save-the-date\n\n#wcdelhi #CampBuddy #WPSimplified"
+        }
     }
 ]

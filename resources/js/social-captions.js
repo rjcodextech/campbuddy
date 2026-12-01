@@ -7,7 +7,9 @@
 //    to the QR on the card (or at the end of the reel) and campbuddy.club, without https://.
 //  - LinkedIn: up to 3,000 characters, the hook first, the link, 5 hashtags.
 //  - X: 280 counted the way X counts (a link 23, an emoji 2); the hook and the link always, then up to
-//    3 hashtags, the list, the body and the tagline while they fit.
+//    3 hashtags, the facts, the list, the body and the tagline while they fit.
+//  - The event's facts (1 Dec 2026) stand under the hook, one a line, each led by its emoji
+//    ("📅 Sat 12 Dec: Contributor Day"); a post's topic hashtags (#ContributorDay) follow the event's.
 
 export const NETWORKS = [['instagram', 'Instagram'], ['linkedin', 'LinkedIn'], ['x', 'X']];
 export const LIMITS = { instagram: 2200, linkedin: 3000, x: 280 };
@@ -40,9 +42,10 @@ export function ownTag(hashtags) {
   return String(hashtags ?? '').trim().split(/\s+/).find((t) => t.startsWith('#') && t.length > 1 && !GENERIC.includes(t.toLowerCase())) ?? null;
 }
 
-/** The hashtags a caption may end with, in the order shown. */
-export function captionTags(hashtags) {
-  return [...new Set([ownTag(hashtags), '#WordCamp', '#WordPress', '#CampBuddy', '#WPSimplified'].filter(Boolean))];
+/** The hashtags a caption may end with, in the order shown: the event's own, the post's topics, then the rest. */
+export function captionTags(hashtags, topics = []) {
+  const own = (topics ?? []).filter((t) => typeof t === 'string' && /^#[\p{L}\p{N}_]+$/u.test(t));
+  return [...new Set([ownTag(hashtags), ...own, '#WordCamp', '#WordPress', '#CampBuddy', '#WPSimplified'].filter(Boolean))];
 }
 
 /** How many hashtags a text has (Instagram counts the ones in the words too). */
@@ -52,7 +55,13 @@ export function tagCount(text) {
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const has = (text, tag) => new RegExp(`(?<![\\p{L}\\p{N}_&])${escape(tag)}(?![\\p{L}\\p{N}_])`, 'iu').test(text);
-const byPriority = (tags) => [...tags.filter((t) => !GENERIC.includes(t.toLowerCase())), ...tags.filter((t) => GENERIC.includes(t.toLowerCase()))];
+const BRAND = ['#CampBuddy', '#WPSimplified'];
+// The most wanted first: the event's own, #CampBuddy, #WPSimplified, the post's topics, then #WordCamp, #WordPress.
+const byPriority = (tags) => {
+  const plain = (t) => !GENERIC.includes(t.toLowerCase()) && !BRAND.includes(t);
+  const own = tags.slice(0, 1).filter(plain);
+  return [...new Set([...own, ...tags.filter((t) => BRAND.includes(t)), ...tags.slice(1).filter(plain), ...tags.filter((t) => GENERIC.includes(t.toLowerCase()))])];
+};
 const shown = (tags, chosen) => tags.filter((t) => chosen.includes(t));
 const join = (parts) => parts.filter((p) => typeof p === 'string' && p.trim() !== '').join('\n\n');
 const clean = (t) => (typeof t === 'string' && t.trim() !== '' ? t.trim() : null);
@@ -70,8 +79,9 @@ export function names(list) {
 
 function long(network, p, end, tags) {
   const limit = LIMITS[network];
+  const facts = p.facts.length ? p.facts.join('\n') : null;
   const compose = (list, withBody, withExtra) => {
-    let words = join([p.opening, p.hook, list.length ? list.join('\n') : null, withExtra ? p.extra : null, withBody ? p.body : null, end]);
+    let words = join([p.opening, p.hook, facts, list.length ? list.join('\n') : null, withExtra ? p.extra : null, withBody ? p.body : null, end]);
     if (network === 'instagram') words = words.replace(/https?:\/\//gi, '');
     return join([words, tagLine(tags, words, MAX_TAGS[network])]);
   };
@@ -94,7 +104,8 @@ function shorten(text, room) {
 
 function forX(parts, p, end, tags) {
   const fits = (t) => xLength(t) <= LIMITS.x;
-  const compose = (open, head, list, more, chosen) => join([open, head, list.length ? list.join('\n') : null, ...more, end, chosen.length ? chosen.join(' ') : null]);
+  const facts = [];
+  const compose = (open, head, list, more, chosen) => join([open, head, facts.length ? facts.join('\n') : null, list.length ? list.join('\n') : null, ...more, end, chosen.length ? chosen.join(' ') : null]);
 
   // The fullest first line that fits with the hashtags (they come first: the event, CampBuddy,
   // WPSimplified), else the first that fits alone, else the shortest there is.
@@ -111,6 +122,13 @@ function forX(parts, p, end, tags) {
     const tryTags = shown(tags, [...chosen, tag]);
     if (tryTags.length <= MAX_TAGS.x && !has(head, tag) && fits(compose(null, head, [], [], tryTags))) chosen = tryTags;
   }
+  for (const fact of p.facts) {
+    facts.push(fact);
+    if (!fits(compose(null, head, [], [], chosen))) {
+      facts.pop();
+      break;
+    }
+  }
   const list = [];
   for (const line of p.lines) {
     if (!fits(compose(null, head, [...list, line], [], chosen))) break;
@@ -126,7 +144,7 @@ function forX(parts, p, end, tags) {
 
 /**
  * The three captions from a caption's parts (as App\Support\SocialCaptions::make):
- * { opening, hook, xhook, body, xbody, lines, extra, cta, link, media: 'card' | 'reel' }.
+ * { opening, hook, xhook, facts, body, xbody, lines, extra, topics, cta, link, media: 'card' | 'reel' }.
  */
 export function makeCaptions(parts, hashtags) {
   const p = {
@@ -135,11 +153,12 @@ export function makeCaptions(parts, hashtags) {
     body: clean(parts.body),
     extra: clean(parts.extra),
     lines: (parts.lines ?? []).map((l) => String(l ?? '').trim()).filter(Boolean),
+    facts: (parts.facts ?? []).map((l) => String(l ?? '').trim()).filter(Boolean),
   };
   const cta = String(parts.cta ?? '').trim();
   const link = String(parts.link ?? '').trim();
   const where = parts.media === 'reel' ? 'the QR at the end of the reel' : 'the QR on the card';
-  const tags = captionTags(hashtags);
+  const tags = captionTags(hashtags, parts.topics ?? []);
   return {
     instagram: long('instagram', p, `${cta}: scan ${where}, or open campbuddy.club.`, tags),
     linkedin: long('linkedin', p, `${cta}: ${link}`, tags),

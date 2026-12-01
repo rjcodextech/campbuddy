@@ -18,7 +18,12 @@ namespace App\Support;
  *    link always; then up to 3 hashtags, the list, the body and the site's
  *    tagline, each only while it fits.
  *
- * No emoji, no cut names: a line that doesn't fit is left out, never cut.
+ * The event's facts (1 Dec 2026, owner: promotion first) stand right under the
+ * hook, one a line, each led by its emoji ("📅 Sat 12 Dec: Contributor Day",
+ * "📍 …", "🎟️ Tickets from ₹949: …") — the only emoji a caption has. A post's
+ * topic hashtags (#ContributorDay) come after the event's own.
+ *
+ * No cut names: a line that doesn't fit is left out, never cut.
  */
 class SocialCaptions
 {
@@ -35,11 +40,13 @@ class SocialCaptions
     private const URL = '~(?:https?://\S+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?:/\S*)?)~iu';
 
     /**
-     * @param array{opening?: ?string, hook: string, xhook?: string|list<string>, body?: ?string, xbody?: ?string, lines?: list<string>, extra?: ?string, cta: string, link: string, media?: string} $parts
+     * @param array{opening?: ?string, hook: string, xhook?: string|list<string>, facts?: list<string>, body?: ?string, xbody?: ?string, lines?: list<string>, extra?: ?string, topics?: list<string>, cta: string, link: string, media?: string} $parts
      *   opening: the site's tagline, before the hook; hook: the first line; xhook: fuller first
-     *   lines for X, the first that fits is used; body: a paragraph or two (xbody: X's own);
+     *   lines for X, the first that fits is used; facts: the event's facts, one a line, under the
+     *   hook (X: as many as fit after the hashtags); body: a paragraph or two (xbody: X's own);
      *   lines: a list (a day's talks), one per line, as many as fit; extra: one more paragraph
-     *   (names), only when it fits; cta + link: what to do and where; media: card | reel.
+     *   (names), only when it fits; topics: the post's own hashtags (#ContributorDay), after the
+     *   event's; cta + link: what to do and where; media: card | reel.
      * @return array{instagram: string, linkedin: string, x: string}
      */
     public static function make(array $parts, string $hashtags): array
@@ -50,11 +57,12 @@ class SocialCaptions
             'body' => self::clean($parts['body'] ?? null),
             'extra' => self::clean($parts['extra'] ?? null),
             'lines' => array_values(array_filter(array_map(fn ($l) => trim((string) $l), $parts['lines'] ?? []), fn ($l) => $l !== '')),
+            'facts' => array_values(array_filter(array_map(fn ($l) => trim((string) $l), $parts['facts'] ?? []), fn ($l) => $l !== '')),
         ];
         $cta = trim((string) $parts['cta']);
         $link = trim((string) $parts['link']);
         $where = ($parts['media'] ?? 'card') === 'reel' ? 'the QR at the end of the reel' : 'the QR on the card';
-        $tags = self::tags($hashtags);
+        $tags = self::tags($hashtags, $parts['topics'] ?? []);
 
         return [
             'instagram' => self::long('instagram', $p, "{$cta}: scan {$where}, or open campbuddy.club.", $tags),
@@ -67,8 +75,9 @@ class SocialCaptions
     private static function long(string $network, array $p, string $end, array $tags): string
     {
         $limit = self::LIMITS[$network];
-        $compose = function (array $list, bool $withBody, bool $withExtra) use ($network, $p, $end, $tags) {
-            $words = self::join([$p['opening'], $p['hook'], $list === [] ? null : implode("\n", $list), $withExtra ? $p['extra'] : null, $withBody ? $p['body'] : null, $end]);
+        $facts = $p['facts'] === [] ? null : implode("\n", $p['facts']);
+        $compose = function (array $list, bool $withBody, bool $withExtra) use ($network, $p, $end, $tags, $facts) {
+            $words = self::join([$p['opening'], $p['hook'], $facts, $list === [] ? null : implode("\n", $list), $withExtra ? $p['extra'] : null, $withBody ? $p['body'] : null, $end]);
             if ($network === 'instagram') {
                 $words = (string) preg_replace('~https?://~i', '', $words);
             }
@@ -91,9 +100,12 @@ class SocialCaptions
     private static function x(array $parts, array $p, string $end, array $tags): string
     {
         $fits = fn (string $t) => self::xLength($t) <= self::LIMITS['x'];
-        $compose = fn (?string $open, string $head, array $list, array $more, array $chosen) => self::join([
-            $open, $head, $list === [] ? null : implode("\n", $list), ...$more, $end, $chosen === [] ? null : implode(' ', $chosen),
-        ]);
+        $facts = [];
+        $compose = function (?string $open, string $head, array $list, array $more, array $chosen) use (&$facts, $end) {
+            return self::join([
+                $open, $head, $facts === [] ? null : implode("\n", $facts), $list === [] ? null : implode("\n", $list), ...$more, $end, $chosen === [] ? null : implode(' ', $chosen),
+            ]);
+        };
 
         // The fullest first line that fits with the hashtags (they come first: the event, CampBuddy,
         // WPSimplified), else the first that fits alone, else the shortest there is.
@@ -125,6 +137,13 @@ class SocialCaptions
                 $chosen = $try;
             }
         }
+        foreach ($p['facts'] as $fact) {
+            $facts[] = $fact;
+            if (! $fits($compose(null, $head, [], [], $chosen))) {
+                array_pop($facts);
+                break;
+            }
+        }
         $list = [];
         foreach ($p['lines'] as $line) {
             if (! $fits($compose(null, $head, [...$list, $line], [], $chosen))) {
@@ -145,14 +164,17 @@ class SocialCaptions
 
     /**
      * The hashtags a caption may end with, in the order shown: the event's own
-     * (#WCRajasthan, from SocialKit::hashtags), #WordCamp, #WordPress,
-     * #CampBuddy, #WPSimplified.
+     * (#WCRajasthan, from SocialKit::hashtags), the post's topics
+     * (#ContributorDay), #WordCamp, #WordPress, #CampBuddy, #WPSimplified.
      *
+     * @param  list<string>  $topics
      * @return list<string>
      */
-    public static function tags(string $hashtags): array
+    public static function tags(string $hashtags, array $topics = []): array
     {
-        return array_values(array_unique(array_filter([self::ownTag($hashtags), '#WordCamp', '#WordPress', '#CampBuddy', '#WPSimplified'])));
+        $topics = array_values(array_filter($topics, fn ($t) => is_string($t) && preg_match('/^#[\p{L}\p{N}_]+$/u', $t)));
+
+        return array_values(array_unique(array_filter([self::ownTag($hashtags), ...$topics, '#WordCamp', '#WordPress', '#CampBuddy', '#WPSimplified'])));
     }
 
     /** "#WCRajasthan" from "#WordCamp #WordPress #WCRajasthan #WCRajasthan2026", or null. */
@@ -186,12 +208,15 @@ class SocialCaptions
         return implode(' ', self::shown($tags, $chosen));
     }
 
-    /** @return list<string> */
+    /** The most wanted first: the event's own, #CampBuddy, #WPSimplified, the post's topics, then #WordCamp, #WordPress. @return list<string> */
     private static function byPriority(array $tags): array
     {
-        $first = array_values(array_diff($tags, ['#WordCamp', '#WordPress']));
+        $brand = ['#CampBuddy', '#WPSimplified'];
+        $common = ['#WordCamp', '#WordPress'];
+        $own = array_slice($tags, 0, 1);
+        $topics = array_values(array_diff(array_slice($tags, 1), $brand, $common));
 
-        return [...$first, ...array_values(array_intersect($tags, ['#WordCamp', '#WordPress']))];
+        return array_values(array_unique([...array_values(array_diff($own, $brand, $common)), ...array_values(array_intersect($tags, $brand)), ...$topics, ...array_values(array_intersect($tags, $common))]));
     }
 
     /** @return list<string> the chosen tags in the usual order */
