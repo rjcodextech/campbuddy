@@ -64,12 +64,12 @@ class SiteTheme
             $response->throw();
             $scraper = new SiteThemeScraper;
             $html = $response->body().self::ownCss($scraper->stylesheets($response->body(), $site));
-            [$skip, $media] = [self::notArt($event), self::mediaLibrary($site)];
-            $theme = $scraper->parse($html, $skip, $media, [], $site);
+            [$skip, $media, $people] = [self::notArt($event), self::mediaLibrary($site), self::people($event)];
+            $theme = $scraper->parse($html, $skip, $media, [], $site, $people);
             // Pieces whose size or see-through parts aren't known yet are opened (their first bytes) and judged again.
             $probed = self::probe(array_column(array_filter($theme['art'], fn ($a) => ! isset($a['width']) || ! preg_match('/\.jpe?g$/i', $a['url'])), 'url'));
             if ($probed) {
-                $theme = $scraper->parse($html, $skip, $media, $probed, $site);
+                $theme = $scraper->parse($html, $skip, $media, $probed, $site, $people);
             }
             $theme += ['tagline' => self::readTagline($site, (string) ($event->info['venue'] ?? '')), 'fetched_at' => now()->toIso8601String()];
         } catch (Throwable $e) {
@@ -517,12 +517,25 @@ class SiteTheme
         return $tagline === '' || $isVenue || preg_match(self::PLACEHOLDER_TAGLINES, $tagline) || preg_match($months, $tagline) || mb_strlen($tagline) > 80 ? null : $tagline;
     }
 
-    /** Images that are people or sponsors, never artwork. @return list<string> */
+    /** Images that are people, sponsors or media partners, never artwork. @return list<string> */
     private static function notArt(Event $event): array
     {
+        $people = array_merge(...array_map(fn (string $list) => EventData::get($event->id, $list) ?? [], ['speakers', 'organizers', 'volunteers']));
+
         return array_values(array_filter([
             ...array_column(EventData::get($event->id, 'sponsors') ?? [], 'logo_url'),
-            ...array_column(EventData::get($event->id, 'speakers') ?? [], 'avatar_url'),
-        ]));
+            ...array_column(EventData::get($event->id, 'media_partners') ?? [], 'logo_url'),
+            ...array_column($people, 'avatar_url'),
+            ...array_column($people, 'gravatar_url'),
+        ], 'is_string'));
+    }
+
+    /** The event's speakers', organizers' and volunteers' names: a picture named for one of them is theirs. @return list<string> */
+    private static function people(Event $event): array
+    {
+        return array_values(array_unique(array_filter(array_merge(...array_map(
+            fn (string $list) => array_column(EventData::get($event->id, $list) ?? [], 'name'),
+            ['speakers', 'organizers', 'volunteers'],
+        )), 'is_string')));
     }
 }

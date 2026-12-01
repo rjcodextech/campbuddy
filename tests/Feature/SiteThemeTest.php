@@ -229,6 +229,41 @@ HTML;
         $this->assertSame('pink-skyline-white', $theme['art'][0]['name'], 'a named skyline first');
     }
 
+    public function test_pictures_of_people_are_never_artwork(): void
+    {
+        $base = 'https://delhi.wordcamp.org/2026/files/2026/11/';
+        $html = '<html><head><style>'
+            // A speaker's photo set by the site's CSS on their link (WordCamp Delhi 2026's speaker strip).
+            .':is(.page-id-7 .wordcamp-schedule__session-speakers) a[href*="/speaker/abhay-kulkarni/"]::before { background: url("https://i0.wp.com/delhi.wordcamp.org/2026/files/2026/11/Abhay.webp?resize=150%2C150&ssl=1") center / cover no-repeat; }'
+            .'.hero > .bg { background: url("'.$base.'jali-backdrop.png") repeat; }'
+            // A speaker whose picture is a drawing: only the rule it sits in says it is theirs.
+            .'.wordcamp-schedule__session-speakers a[href*="/speaker/guest/"]::before { background: url("'.$base.'wapuu-sketch-07.png"); }'
+            .'</style></head><body>'
+            .'<a href="https://delhi.wordcamp.org/2026/speaker/mayank-kumar/"><img src="'.$base.'10.webp" width="1500" height="1500"></a>'
+            .'<img src="'.$base.'Shreya.webp" width="1080" height="1080" alt="Shreya Agarwal">'
+            .'<img class="avatar avatar-96" src="'.$base.'om-pic-banner.png" width="800" height="800">'
+            .'<div class="wp-block-cover"><img class="wp-block-cover__image-background" src="'.$base.'WordCamp-Delhi-2024.webp" width="1920" height="1080" alt=""></div>'
+            .'<div class="wp-block-cover"><img class="wp-block-cover__image-background" src="'.$base.'img-build-799.jpg" width="799" height="533" alt=""></div>'
+            .'<div class="wp-block-cover"><img class="wp-block-cover__image-background" src="'.$base.'india-gate-hero.jpg" width="1280" height="720" alt=""></div>'
+            .'<img src="'.$base.'skyline.webp" width="2172" height="724">'
+            .'</body></html>';
+        $file = fn (string $name, int $w, int $h, string $title = '', string $alt = '') => ['url' => $base.$name, 'width' => $w, 'height' => $h, 'title' => $title, 'alt' => $alt];
+
+        $art = collect((new SiteThemeScraper)->parse($html, [], [
+            $file('Pankaj-Kumar.webp', 888, 892, 'Pankaj Kumar'),
+            $file('Radhikabhamaheadshot.jpg', 976, 976, 'Radhikabhamaheadshot'),
+            $file('wcdelhi-volunteers-group-photo.jpg', 2000, 1200, 'Volunteers hero banner'),
+            $file('Top-10-Hotels-to-Stay-Near-the-WordCamp-Delhi-2026-Venue.webp', 1600, 900),
+            $file('Conference-Hall.webp', 1600, 900),
+            $file('wapookie-WordCamp-Delhi-2026.webp', 1600, 900, 'wapuu illustration'),
+        ], [], 'https://delhi.wordcamp.org/2026', ['Abhay Kulkarni', 'Mayank Kumar', 'Shreya Agarwal', 'Pankaj Kumar', 'Radhika Bhamaa', 'Omprakash Asnani'])['art'])->keyBy('name');
+
+        $this->assertEqualsCanonicalizing(['jali-backdrop', 'skyline', 'india-gate-hero', 'Conference-Hall', 'wapookie-WordCamp-Delhi-2026'], $art->keys()->all(),
+            "no speaker's photo (by CSS rule, link, alt text, class or name), headshot, group or edition crowd photo, card backdrop of people or blog graphic");
+        $this->assertSame('photo', $art['india-gate-hero']['kind'], 'a landmark is the place: its photo stays');
+        $this->assertSame('photo', $art['Conference-Hall']['kind']);
+    }
+
     public function test_any_of_the_sites_other_artwork_can_be_put_in_use_and_its_kind_corrected(): void
     {
         Storage::fake('public');

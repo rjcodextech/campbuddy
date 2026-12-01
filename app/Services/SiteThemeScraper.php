@@ -14,7 +14,12 @@ use App\Support\SafeUrl;
  * motif from its media library.
  *
  * Only what the page itself shows publicly; nothing is guessed. Logos, icons,
- * photos of people and sponsors are left out.
+ * photos of people and sponsors are left out: a picture is a person's when
+ * the page shows it for a speaker, organizer or volunteer (their link, card
+ * or CSS rule), when its alt text or file name is one of the event's people,
+ * when its name says so ("…headshot", "portrait", "group-photo"), when it is
+ * a photo with nothing to say it shows the place (the venue, a landmark), or
+ * when it is named only for an edition ("WordCamp-Delhi-2024": that year's crowd).
  */
 class SiteThemeScraper
 {
@@ -39,25 +44,33 @@ class SiteThemeScraper
     private const PATTERN_WORDS = '/(pattern|motif|tile|jali|texture|mandala|rangoli|kolam|alpana|paisley|ajrak|ikat|block-?print|kalamkari|phulkari|arabesque|ornament)/i';
 
     // Photos of the place itself: the venue, the city.
-    private const PLACE_WORDS = '/(?<![a-z])(venue|hall|hotel|campus|auditorium|exterior|building|city|aerial|landmark|centre|center)/i';
+    // (and its landmarks: a fort, a gate, a temple, a waterfront)
+    private const PLACE_WORDS = '/(?<![a-z])(venue|hall|hotel|campus|auditorium|exterior|building|city|aerial|landmark|centre|center|fort|gate|palace|temple|mosque|church|minar|tower|bridge|beach|lake|museum|garden|park|monument|stadium|market|harbou?r|waterfront)/i';
 
     // Graphics with words or prices on them (ticket tiers, a venue map, a flyer) aren't artwork either,
     // nor frames, templates and social graphics ("post-frame", "social-frames-featured", made for
     // people's photos or carrying words), hotel rooms, or pictures of the team.
     private const SKIP_WORDS = '/(?<![a-z])(logo|icon|avatar|gravatar|favicon|sponsor|speaker|profile|headshot|flag|qr|whatsapp|jetpack|badge|ticket|price|pricing|map|flyer|poster|screenshot|schedule|cta|frame|template|social|og-image|share|save-the-date|announce|room|organi[sz]er|volunteer|selfie|layout|floor-?plan|post|posts|update|fb|facebook|insta|instagram|twitter|linkedin|featured|story|reel|call[-_ ]for|website[-_ ]?banner|page[-_]?\d{2,}|with (the )?text|text reads)/i';
 
+    // Words in a picture's name or alt text that say it shows people, wherever they stand ("Radhikabhamaheadshot").
+    private const PEOPLE_WORDS = '/(headshot|portrait|selfie|gravatar|profile[-_ ]?(pic|photo|image)|group[-_ ]?(photo|pic)|team[-_ ]?(photo|pic)|crowd|attendees|audience|photo[-_ ]?booth|(?<![a-z])(dp|team|group|people|gallery|highlights|moments)(?![a-z]))/i';
+
+    // Where a page puts a person's picture: a speaker's, organizer's or volunteer's link, card, class or CSS rule.
+    private const PERSON_PLACES = '(speaker|organi[sz]er|volunteer|avatar|gravatar|author|attendee|person|people|profile|team-member)';
+
     /**
      * @param  list<string|array>  $media  the site's media library (see art())
      * @param  array<string, array{width: int, height: int, alpha: bool}>  $probed  pictures CampBuddy opened to measure (see SiteTheme)
      * @param  ?string  $site  the site's address, so artwork from an older edition ("…/2025/files/…") ranks lower
+     * @param  list<string>  $people  the event's speakers', organizers' and volunteers' names: their pictures aren't artwork
      * @return array{colors: list<array{name: string, hex: string}>, fonts: array<string, array{family: string, faces: list<array{url: string, weight: string, style: string, range: ?string}>}>, art: list<array{url: string, kind: string, name: string}>}
      */
-    public function parse(string $html, array $skipUrls = [], array $media = [], array $probed = [], ?string $site = null): array
+    public function parse(string $html, array $skipUrls = [], array $media = [], array $probed = [], ?string $site = null, array $people = []): array
     {
         return [
             'colors' => $this->colors($html),
             'fonts' => $this->fonts($html),
-            'art' => $this->art($html, $skipUrls, $media, $probed, $site),
+            'art' => $this->art($html, $skipUrls, $media, $probed, $site, $people),
         ];
     }
 
@@ -181,9 +194,24 @@ class SiteThemeScraper
      * @param  list<string|array{url: string, width?: ?int, height?: ?int, title?: string, alt?: string}>  $media  the site's media library
      * @return list<array{url: string, kind: string, name: string, width?: int, height?: int}>
      */
-    private function art(string $html, array $skipUrls, array $media = [], array $probed = [], ?string $site = null): array
+    private function art(string $html, array $skipUrls, array $media = [], array $probed = [], ?string $site = null, array $people = []): array
     {
         $skip = array_flip(array_map(fn ($u) => $this->original((string) $u), array_filter($skipUrls)));
+        $names = $this->peopleKeys($people);
+        // Pictures the page shows for a person (see personAt()): never artwork, wherever else they turn up.
+        preg_match_all('/url\(\s*[\'"]?(https?:\/\/[^\'")\s]+\.(?:png|jpe?g|webp))(?:\?[^\'")\s]*)?[\'"]?\s*\)/i', $html, $urls, PREG_OFFSET_CAPTURE);
+        foreach ($urls[1] as [$url, $at]) {
+            if ($this->personAt($html, $at)) {
+                $skip[$this->original($url)] = true;
+            }
+        }
+        preg_match_all('/<img\b[^>]*>/i', $html, $tags, PREG_OFFSET_CAPTURE);
+        foreach ($tags[0] as [$tag, $at]) {
+            $attr = fn (string $name) => preg_match('/\s'.$name.'=["\']([^"\']*)["\']/i', $tag, $m) ? html_entity_decode($m[1]) : '';
+            if ($attr('src') !== '' && ($this->personAt($html, $at) || preg_match('/'.self::PERSON_PLACES.'/i', $attr('class')) || $this->isPerson($attr('alt'), $names))) {
+                $skip[$this->original($attr('src'))] = true;
+            }
+        }
         $found = [];
         $add = function (string $url, string $source, ?int $w = null, ?int $h = null, string $words = '') use (&$found, $skip) {
             $url = $this->original($url);
@@ -239,7 +267,7 @@ class SiteThemeScraper
         // One of each piece: its copies count once, the best kept.
         $best = [];
         foreach ($found as $piece) {
-            $piece = $this->judge($piece, $edition);
+            $piece = $this->judge($piece, $edition, $names);
             if ($piece === null) {
                 continue;
             }
@@ -263,7 +291,7 @@ class SiteThemeScraper
      *
      * @return ?array{url: string, kind: string, name: string, width: ?int, height: ?int, score: int}
      */
-    private function judge(array $piece, ?string $edition = null): ?array
+    private function judge(array $piece, ?string $edition = null, array $names = []): ?array
     {
         $file = basename(parse_url($piece['url'], PHP_URL_PATH) ?: '');
         $name = pathinfo($file, PATHINFO_FILENAME);
@@ -278,7 +306,20 @@ class SiteThemeScraper
         $tile = (bool) preg_match(self::PATTERN_WORDS, $words);
         $shape = (bool) preg_match(self::SHAPE_WORDS, $words);
 
-        if (preg_match(self::SKIP_WORDS, $words)) {
+        if (preg_match(self::SKIP_WORDS, $words) || preg_match(self::PEOPLE_WORDS, $words)) {
+            return null;
+        }
+        // Named for one of the event's people ("Shreya.webp", "Pankaj-Kumar.webp"), or its alt text is their name.
+        if ($this->isPerson($this->family($name), $names) || $this->isPerson($piece['words'], $names)) {
+            return null;
+        }
+        // Named like a blog post ("Top-10-Hotels-to-Stay-Near-the-Venue"): its featured graphic, with words on it.
+        $tokens = array_filter(preg_split('/[-_ ]+/', strtolower($name)) ?: [], fn ($t) => ctype_alpha($t));
+        if (count($tokens) >= 5 && array_intersect($tokens, ['to', 'the', 'for', 'how', 'near', 'best', 'top', 'guide', 'tips', 'things', 'your', 'why', 'what', 'and'])) {
+            return null;
+        }
+        // Named only for an edition ("WordCamp-Delhi-2024", "wcdelhi-24"): that year's crowd, unless it's a cut-out.
+        if (preg_match('/^(?:wordcamp|wc)(?>[-_ ]?[a-z]+)*[-_ ]?(?:19|20)?\d\d(?:[-_ ]\d+)?$/i', $name) && $alpha !== true && ! preg_match(self::ART_WORDS, $piece['words'])) {
             return null;
         }
         // A photo-sharing upload ("55314129638_55a52de455_…") or a hash name: a photo of people, not artwork.
@@ -315,6 +356,11 @@ class SiteThemeScraper
             $place => 'photo',
             default => 'illustration',
         };
+        // A photo is kept only when its name or words say it shows the place: any other photo on a
+        // WordCamp site (a card's backdrop, a square one) is nearly always of people.
+        if ($kind === 'photo' && ! $place && ! $shape) {
+            return null;
+        }
 
         $score = match (true) {
             (bool) preg_match('/(skyline|pattern|motif|jali|tile|sprig|wapuu|rangoli|kolam|madhubani|warli|frieze)/i', $words) => 6,
@@ -334,6 +380,79 @@ class SiteThemeScraper
         $score -= $edition && preg_match('#/(\d{4})/files/#', $piece['url'], $y) && $y[1] !== $edition ? 2 : 0;
 
         return ['url' => $piece['url'], 'kind' => $kind, 'name' => $name, 'width' => $w, 'height' => $h, 'score' => $score];
+    }
+
+    /**
+     * Whether the picture at this place in the page is shown for a person:
+     * in the CSS rule of one (a[href*="/speaker/…"]::before { background: url(…) }),
+     * inside a link to a speaker's, organizer's or volunteer's page, or in an
+     * element whose class names one (an avatar, a speaker card).
+     */
+    private function personAt(string $html, int $at): bool
+    {
+        $before = substr($html, max(0, $at - 800), min(800, $at));
+        // In a CSS rule: its selector.
+        if (preg_match('/([^{}<]*)\{[^{}<]*$/', $before, $rule)) {
+            return (bool) preg_match('/'.self::PERSON_PLACES.'/i', $rule[1]);
+        }
+        // Inside a link that hasn't closed yet.
+        $open = strripos($before, '<a ');
+        if ($open !== false && stripos($before, '</a>', $open) === false
+            && preg_match('/href=["\'][^"\']*\/(speakers?|organi[sz]ers?|volunteers?|people|team|person)\//i', substr($before, $open, 400))) {
+            return true;
+        }
+        // An inline style: the element it's on.
+        if (preg_match('/<[a-z][^<>]*$/i', $before, $tag)) {
+            return (bool) preg_match('/class=["\'][^"\']*'.self::PERSON_PLACES.'/i', $tag[0]);
+        }
+
+        return false;
+    }
+
+    /**
+     * The event's people as letters only ("Shreya Agarwal" → full "shreyaagarwal",
+     * first "shreya", last "agarwal"), to know their pictures by name.
+     *
+     * @param  list<string>  $people
+     * @return list<array{full: string, first: string, last: string}>
+     */
+    private function peopleKeys(array $people): array
+    {
+        $letters = fn (string $s) => (string) preg_replace('/[^\p{L}]/u', '', mb_strtolower($s));
+        $out = [];
+        foreach ($people as $name) {
+            $parts = array_values(array_filter(preg_split('/\s+/u', trim((string) $name)) ?: [], fn ($p) => $letters($p) !== ''));
+            if ($parts === []) {
+                continue;
+            }
+            $out[] = ['full' => $letters(implode('', $parts)), 'first' => $letters($parts[0]), 'last' => count($parts) > 1 ? $letters(end($parts)) : ''];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Whether these words (a file name, alt text) are one of the people: their
+     * first name alone ("Shreya"), their whole name ("Pankaj-Kumar"), or both
+     * their first and last names in it.
+     *
+     * @param  list<array{full: string, first: string, last: string}>  $names
+     */
+    private function isPerson(string $words, array $names): bool
+    {
+        $text = (string) preg_replace('/[^\p{L}]/u', '', mb_strtolower($words));
+        if ($text === '' || $names === []) {
+            return false;
+        }
+        foreach ($names as $n) {
+            if ($text === $n['first'] || $text === $n['full']
+                || (mb_strlen($n['full']) >= 6 && str_contains($text, $n['full']))
+                || ($n['last'] !== '' && mb_strlen($n['first']) >= 3 && mb_strlen($n['last']) >= 3 && str_contains($text, $n['first']) && str_contains($text, $n['last']))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
