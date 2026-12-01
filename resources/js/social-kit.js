@@ -458,6 +458,107 @@ export function isLightImage(img) {
   return light;
 }
 
+const looks = new WeakMap();
+
+/**
+ * How a logo wants to sit (1 Dec 2026, owner: "logo ka background improve karo"). A logo with a solid
+ * background of its own (a JPEG on white, a badge on navy) gets a tile of that very colour, so logo and tile
+ * read as one piece instead of a white box on a coloured one; a light logo cut out on nothing (a white
+ * wordmark) gets a dark tile; any other cut-out sits on near-white. The image comes back without its empty
+ * margins (see-through or its own background colour), so it fills the tile.
+ *
+ * @return {{ img: HTMLImageElement|HTMLCanvasElement|null, kind: 'solid'|'light'|'clear'|'photo'|'none', fill: ?string }}
+ */
+export function logoLook(img) {
+  if (!img) return { img: null, kind: 'none', fill: null };
+  if (looks.has(img)) return looks.get(img);
+  let look = { img: trimmed(img), kind: 'clear', fill: null };
+  try {
+    const S = 64;
+    const c = document.createElement('canvas');
+    c.width = S; c.height = S;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(img, 0, 0, S, S);
+    const d = x.getImageData(0, 0, S, S).data;
+    const px = (i) => [d[i], d[i + 1], d[i + 2], d[i + 3]];
+    const ring = [];
+    for (let i = 0; i < S; i++) {
+      ring.push(px(i * 4), px(((S - 1) * S + i) * 4), px(i * S * 4), px((i * S + S - 1) * 4));
+    }
+    const opaque = ring.filter((p) => p[3] > 230);
+    if (opaque.length >= ring.length * 0.9) {
+      const avg = [0, 1, 2].map((k) => opaque.reduce((sum, p) => sum + p[k], 0) / opaque.length);
+      const near = opaque.filter((p) => [0, 1, 2].every((k) => Math.abs(p[k] - avg[k]) < 26));
+      if (near.length >= opaque.length * 0.85) {
+        const bg = [0, 1, 2].map((k) => Math.round(near.reduce((sum, p) => sum + p[k], 0) / near.length));
+        look = { img: trimmedFrom(img, bg), kind: 'solid', fill: rgbToHex(bg) };
+      } else {
+        look = { img, kind: 'photo', fill: null };
+      }
+    } else {
+      let sum = 0;
+      let n = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 128) continue;
+        sum += luminance([d[i], d[i + 1], d[i + 2]]);
+        n++;
+      }
+      look = { img: trimmed(img), kind: n > 0 && sum / n > 0.72 ? 'light' : 'clear', fill: null };
+    }
+  } catch {
+    // A picture the canvas may not read: as it is, on near-white.
+  }
+  looks.set(img, look);
+  return look;
+}
+
+/** The colour a logo's tile takes (logoLook): its own background, `dark` under a light cut-out, else `light`. */
+export function logoGround(look, dark, light) {
+  if (look?.kind === 'solid') return look.fill;
+  if (look?.kind === 'light') return dark;
+  return light;
+}
+
+/** The image without the margins that are only its own background colour `bg` (a logo on white with lots of white). */
+function trimmedFrom(img, bg) {
+  try {
+    const w = img.naturalWidth || img.width;
+    const h = img.naturalHeight || img.height;
+    const k = Math.min(1, 400 / Math.max(w, h));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w * k));
+    c.height = Math.max(1, Math.round(h * k));
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    const d = ctx.getImageData(0, 0, c.width, c.height).data;
+    let [x0, y0, x1, y1] = [c.width, c.height, -1, -1];
+    for (let y = 0; y < c.height; y++) {
+      for (let x = 0; x < c.width; x++) {
+        const i = (y * c.width + x) * 4;
+        if (d[i + 3] < 200 || [0, 1, 2].every((ch) => Math.abs(d[i + ch] - bg[ch]) < 30)) continue;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+    if (x1 < 0) return img;
+    // A little of the background round it, so nothing touches the tile's edge.
+    const m = Math.round(Math.max(x1 - x0, y1 - y0) * 0.04) + 1;
+    const [sx, sy] = [Math.max(0, (x0 - m) / k), Math.max(0, (y0 - m) / k)];
+    const [sw, sh] = [Math.min(w - sx, (x1 - x0 + 2 * m + 1) / k), Math.min(h - sy, (y1 - y0 + 2 * m + 1) / k)];
+    if (sw * sh >= w * h * 0.85) return img;
+    const t = document.createElement('canvas');
+    t.width = Math.max(1, Math.round(sw));
+    t.height = Math.max(1, Math.round(sh));
+    t.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, t.width, t.height);
+    t.src = `${img.src}#trimmed-bg`;
+    return t;
+  } catch {
+    return img;
+  }
+}
+
 const trims = new WeakMap();
 
 /**
@@ -508,12 +609,13 @@ export function trimmed(img) {
   return out;
 }
 
-/** A tile for a logo: the light colour, or the dark one when the logo itself is light. */
+/** A tile for a logo (logoLook): the logo's own background colour, dark under a light cut-out, else near-white. */
 function logoTile(ctx, img, x, y, w, h, pal, r = 24) {
-  ctx.fillStyle = isLightImage(img) ? pal.ink : pal.paper;
+  const look = logoLook(img);
+  ctx.fillStyle = logoGround(look, pal.ink, mix(pal.paper, '#ffffff', 0.85));
   roundRect(ctx, x, y, w, h, r);
   ctx.fill();
-  if (img) drawContain(ctx, trimmed(img), x + w * 0.07, y + h * 0.1, w * 0.86, h * 0.8);
+  if (look.img) drawContain(ctx, look.img, x + w * 0.08, y + h * 0.12, w * 0.84, h * 0.76);
 }
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -1603,14 +1705,14 @@ async function paintBody(ctx, body, x, y, w, h, pal, kit, H, ink) {
     body.logos.forEach((l, i) => {
       const bx = x + (cellW + gap) * (i % cols);
       const by = y + rowH * Math.floor(i / cols);
-      const light = imgs[i] && isLightImage(imgs[i]);
-      ctx.fillStyle = light ? pal.ink : mix(pal.paper, '#ffffff', 0.6);
+      const look = logoLook(imgs[i]);
+      ctx.fillStyle = logoGround(look, pal.ink, mix(pal.paper, '#ffffff', 0.85));
       roundRect(ctx, bx, by, cellW, rowH - gap, 18);
       ctx.fill();
       ctx.strokeStyle = alpha(pal.ink, 0.1);
       ctx.lineWidth = 2;
       ctx.stroke();
-      if (imgs[i]) drawContain(ctx, imgs[i], bx + cellW * 0.12, by + (rowH - gap) * 0.18, cellW * 0.76, (rowH - gap) * 0.64);
+      if (look.img) drawContain(ctx, look.img, bx + cellW * 0.12, by + (rowH - gap) * 0.18, cellW * 0.76, (rowH - gap) * 0.64);
       else {
         ctx.fillStyle = pal.ink;
         ctx.textAlign = 'center';
@@ -3882,7 +3984,7 @@ export const socialContext = { kit: null, colors: null, style: null, posts: [], 
 
 // What the Blueprint design (social-blueprint.js) draws with: the same fonts, images, QR and colour maths.
 const BLUEPRINT_TOOLS = {
-  loadRemote, brandLockup, drawQr, qrLink, cardQr, fitText, fitOneLine, roundRect, drawContain, drawCover, trimmed, isLightImage, initials,
+  loadRemote, brandLockup, drawQr, qrLink, cardQr, logoLook, logoGround, fitText, fitOneLine, roundRect, drawContain, drawCover, trimmed, isLightImage, initials,
   mix, alpha, readableOn, headlineMarks, seeded, personCta, personHeadline,
   fonts: () => ({ text: FONT, head: HEAD ?? FONT_DISPLAY }),
   cta: (key) => CTA[key] ?? 'Scan to open CampBuddy',
@@ -3890,7 +3992,7 @@ const BLUEPRINT_TOOLS = {
 
 export const reelTools = {
   brandLockup, loadImage, loadRemote, drawContain, drawQr, roundRect, fitText, wrap, initials, paletteOf, recolour, duotone, artInfo, waveMark, globe, readableOn,
-  proxied, logoTile, isLightImage, roleColor, trimmed, personCta, mix, textOn, seeded, alpha, readable, cardQr,
+  proxied, logoTile, isLightImage, roleColor, trimmed, personCta, mix, textOn, seeded, alpha, readable, cardQr, logoLook, logoGround,
   fonts: () => ({ text: FONT, head: HEAD ?? FONT_DISPLAY }),
   siteArt: () => SITE_ART,
   features: FEATURES,

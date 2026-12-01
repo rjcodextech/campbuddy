@@ -232,3 +232,15 @@ at phone size; the full tagged link needs ~45 modules. Now:
   right, 204–270 px); Daylight's QR card is taller (QR ≥ 190 px); the other designs' block is taller and their QR up
   to 210 px (270 on a story). Checked on WordCamp Delhi 2026: every design, every size, every card scans at full
   size and at 400 px wide. Tests: `ShortLinkTest`, `social-kit.test.mjs` (`cardQr`), `social-blueprint.test.mjs`.
+
+## Logo grounds (1 Dec 2026, owner confirmed twice)
+
+A white-background sponsor logo used to count as "light" (most of its pixels are white) and got a dark tile: a white
+box on navy. `logoLook(img)` (social-kit.js) now looks at the logo's outer ring: mostly opaque and one colour → the
+tile takes **that colour** (the logo and its tile read as one piece) and the margins that are only that colour are
+trimmed (`trimmedFrom`), so the logo fills its tile; a cut-out whose visible pixels are light (a white wordmark) →
+the dark colour; any other cut-out → near-white (Blueprint's sponsor tiles: white, a hairline and a soft shadow, no
+colour tint); a busy opaque edge (a photo) → as it is. `logoGround(look, dark, light)` gives the tile colour. Used by
+`logoTile` (every design's event logo, people cards), the sponsors grid of every post design, Blueprint's logo plate
+(the plate takes the logo's ground; the event's name beside a mark is set to read on it) and sponsor tiles, and the
+reels' event logo and sponsor tiles (a white logo no longer vanishes on a white reel tile).

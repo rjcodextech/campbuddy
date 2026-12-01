@@ -123,12 +123,12 @@ export function paintBlueprintGround(ctx, W, H, c, seed, T, effects = {}, time =
 }
 
 /** A white rounded card with a soft shadow and the event's two-colour edge. */
-function plateCard(ctx, x, y, w, h, r, c, T, { edge = 3, shadow = 0.12 } = {}) {
+function plateCard(ctx, x, y, w, h, r, c, T, { edge = 3, shadow = 0.12, fill = null } = {}) {
   ctx.save();
   ctx.shadowColor = T.alpha('#000000', shadow);
   ctx.shadowBlur = 34;
   ctx.shadowOffsetY = 12;
-  ctx.fillStyle = c.white;
+  ctx.fillStyle = fill ?? c.white;
   T.roundRect(ctx, x, y, w, h, r);
   ctx.fill();
   ctx.restore();
@@ -147,7 +147,10 @@ function plateCard(ctx, x, y, w, h, r, c, T, { edge = 3, shadow = 0.12 } = {}) {
 export function paintPlate(ctx, g, logo, c, kit, T) {
   const { h, y } = g.plate;
   const pad = Math.round(h * 0.2);
-  const img = logo ? T.trimmed(logo) : null;
+  // The logo as it wants to sit (logoLook): on its own background colour, or dark under a light cut-out.
+  const look = T.logoLook(logo);
+  const img = look.img;
+  const fill = T.logoGround(look, c.ink, c.white);
   const aspect = img ? img.width / img.height : 1;
   const lh = h - 2 * pad;
   const lw = img ? Math.min(lh * aspect, g.w * 0.62) : 0;
@@ -163,19 +166,14 @@ export function paintPlate(ctx, g, logo, c, kit, T) {
   const gap = img && withName ? Math.round(h * 0.16) : 0;
   const w = Math.min(g.W - 2 * g.x, Math.max(Math.round(g.W * 0.4), Math.round(pad * 2.2 + lw + gap + nameW)));
   const x = Math.round((g.W - w) / 2);
-  plateCard(ctx, x, y, w, h, Math.round(h * 0.22), c, T);
+  plateCard(ctx, x, y, w, h, Math.round(h * 0.22), c, T, { fill });
   let cx = x + (w - (lw + gap + nameW)) / 2;
   if (img) {
-    if (T.isLightImage(img)) {
-      ctx.fillStyle = c.ink;
-      T.roundRect(ctx, cx - pad * 0.4, y + pad * 0.6, lw + pad * 0.8, h - pad * 1.2, Math.round(h * 0.14));
-      ctx.fill();
-    }
     T.drawContain(ctx, img, cx, y + pad, lw, lh);
     cx += lw + gap;
   }
   if (nameFit) {
-    ctx.fillStyle = c.ink;
+    ctx.fillStyle = T.readableOn([c.ink, '#ffffff', '#000000'], [fill]);
     ctx.textAlign = 'left';
     ctx.font = `700 ${nameFit.size}px ${fonts.head}`;
     const block = nameFit.lines.length * nameFit.size * 1.02;
@@ -491,12 +489,22 @@ async function paintLogos(ctx, logos, x, y, w, h, g, c, kit, T) {
   logos.forEach((l, i) => {
     const bx = x + (cw + gap) * (i % cols);
     const by = top + (ch + gap) * Math.floor(i / cols);
-    const tone = c.tones[i % c.tones.length];
-    const light = imgs[i] && T.isLightImage(imgs[i]);
-    ctx.fillStyle = light ? c.ink : T.mix(tone, c.white, 0.9);
+    // The sponsor's logo on its own ground (logoLook), a hairline round it; no colour tint behind a logo.
+    const look = T.logoLook(imgs[i]);
+    const ground = T.logoGround(look, c.ink, '#ffffff');
+    ctx.save();
+    ctx.shadowColor = T.alpha('#000000', 0.08);
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 4;
+    ctx.fillStyle = ground;
     T.roundRect(ctx, bx, by, cw, ch, Math.round(18 * g.k));
     ctx.fill();
-    if (imgs[i]) T.drawContain(ctx, T.trimmed(imgs[i]), bx + cw * 0.12, by + ch * 0.18, cw * 0.76, ch * 0.64);
+    ctx.restore();
+    ctx.strokeStyle = T.alpha(c.ink, 0.1);
+    ctx.lineWidth = 1.5;
+    T.roundRect(ctx, bx + 0.75, by + 0.75, cw - 1.5, ch - 1.5, Math.round(18 * g.k));
+    ctx.stroke();
+    if (look.img) T.drawContain(ctx, look.img, bx + cw * 0.1, by + ch * 0.16, cw * 0.8, ch * 0.68);
     else {
       const fit = T.fitText(ctx, l.name, cw - 24, g.text.meta, 24, 4, 700, T.fonts().text);
       ctx.fillStyle = c.ink;

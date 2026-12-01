@@ -1547,17 +1547,20 @@ function v2Brand(ctx, reel, t) {
   // The event's logo, whole, on a white tile sized to its shape.
   if (reel.logo) {
     const h = V2_LOGO_H;
-    const aspect = reel.logo.width / Math.max(1, reel.logo.height);
+    // The logo on its own ground (logoLook): its background colour, dark under a light cut-out, else white.
+    const look = T.logoLook(reel.logo);
+    const img = look.img ?? reel.logo;
+    const aspect = img.width / Math.max(1, img.height);
     const w = Math.min(SAFE.right - SAFE.left - 200, Math.max(h, (h - 24) * aspect + 32));
     const x = (W - w) / 2;
     ctx.save();
     shadow();
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = T.logoGround(look, reel.pal.ink, '#ffffff');
     T.roundRect(ctx, x, SAFE.top, w, h, 24);
     ctx.fill();
     ctx.restore();
     if (reel.features?.blueprint) edge(ctx, reel, x, SAFE.top, w, h, 24);
-    T.drawContain(ctx, reel.logo, x + 14, SAFE.top + 12, w - 28, h - 24);
+    T.drawContain(ctx, img, x + 14, SAFE.top + 12, w - 28, h - 24);
   }
   // CampBuddy × WPSimplified.
   const lock = reel.lockup;
@@ -2097,11 +2100,13 @@ function v2Logos(ctx, reel, logos, y, t, k) {
       ctx.shadowBlur = 24;
       ctx.shadowOffsetY = 8;
     }
-    ctx.fillStyle = '#ffffff';
+    // The sponsor's logo on its own ground (logoLook): a white logo no longer vanishes on a white tile.
+    const look = T.logoLook(reel.photos.get(logo.key));
+    ctx.fillStyle = T.logoGround(look, reel.pal.ink, '#ffffff');
     T.roundRect(ctx, -tw / 2, -th / 2, tw, th, 26);
     ctx.fill();
     ctx.shadowColor = 'transparent';
-    const img = reel.photos.get(logo.key);
+    const img = look.img;
     if (img) T.drawContain(ctx, img, -tw / 2 + 22, -th / 2 + 18, tw - 44, th - 36);
     else {
       // No logo on the WordCamp site: the sponsor's whole name, as large as the tile allows.
