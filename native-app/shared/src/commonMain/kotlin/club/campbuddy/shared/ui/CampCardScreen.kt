@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -62,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import club.campbuddy.shared.data.MyShare
 import club.campbuddy.shared.domain.CampCard
+import club.campbuddy.shared.domain.ProfileSync
 import club.campbuddy.shared.model.RosterEntry
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
@@ -94,26 +97,47 @@ fun CampCardTab(slug: String, eventName: String, logo: String?, mark: String? = 
     val words = LocalWords.current
     val brand = LocalBrand.current
     val scope = rememberCoroutineScope()
-    val profile = env.user.profile
-    val seed = CampCard(role = profile.profession.orEmpty(), wordpressOrg = profile.wporg.orEmpty())
-    var saved by remember { mutableStateOf(CampCard.fromMap(env.user.card(), seed)) }
+    var saved by remember { mutableStateOf(CampCard.fromMap(env.user.card())) }
+    // Empty fields start from what the person already told CampBuddy (ProfileSync, the website's profile-sync.js):
+    // the onboarding answers now, this event's discovery profile once it has loaded. Kept only when they press Save.
+    val startFill = remember { ProfileSync.campCardPrefill(saved, null, env.user.profile) }
 
     // The form's own values; Save copies them to the card.
     var name by remember { mutableStateOf(saved.name) }
-    var role by remember { mutableStateOf(saved.role) }
+    var role by remember { mutableStateOf(saved.role.ifBlank { startFill["role"].orEmpty() }) }
     var company by remember { mutableStateOf(saved.company) }
     var city by remember { mutableStateOf(saved.city) }
     var interests by remember { mutableStateOf(saved.interests) }
     var ask by remember { mutableStateOf(saved.askMeAbout) }
     var linkedin by remember { mutableStateOf(saved.linkedin) }
     var website by remember { mutableStateOf(saved.website) }
-    var wporg by remember { mutableStateOf(saved.wordpressOrg) }
+    var wporg by remember { mutableStateOf(saved.wordpressOrg.ifBlank { startFill["wordpressOrg"].orEmpty() }) }
     var twitter by remember { mutableStateOf(saved.twitter) }
     var qrField by remember { mutableStateOf(saved.qrField) }
     var visible by remember { mutableStateOf(saved.visible) }
     var errors by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var editOpen by rememberSaveable { mutableStateOf(true) }
     var note by remember { mutableStateOf<String?>(null) }
+    // Whether some empty field was filled in for them (a line under "About you" says so).
+    var filledIn by remember { mutableStateOf(startFill.isNotEmpty()) }
+    // "Claim my profile" was pressed before the card could be shared: the name picker opens right after the first good Save.
+    var claimAfterSave by remember { mutableStateOf(false) }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+
+    // This event's discovery profile (name, profession, WordPress.org) fills what is still empty once it is in.
+    val myDiscovery = env.user.discovery(slug)
+    // The attendee-list name their discovery profile is linked to: the name picker starts there.
+    var listedName by remember { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.LaunchedEffect(slug, myDiscovery?.discoveryId) {
+        val mine = myDiscovery ?: return@LaunchedEffect
+        val card = runCatching { env.repository.discovery(slug).value.firstOrNull { it.discoveryId == mine.discoveryId } }.getOrNull() ?: return@LaunchedEffect
+        if (card.onAttendeeList) listedName = card.name
+        val fill = ProfileSync.campCardPrefill(CampCard(name = name, role = role, wordpressOrg = wporg), card, env.user.profile)
+        fill["name"]?.let { name = it }
+        fill["role"]?.let { role = it }
+        fill["wordpressOrg"]?.let { wporg = it }
+        if (fill.isNotEmpty()) filledIn = true
+    }
 
     val live = saved.complete
     val shown = if (live) saved else SAMPLE
@@ -133,6 +157,7 @@ fun CampCardTab(slug: String, eventName: String, logo: String?, mark: String? = 
     // The consent tick before the card is first shared (DPDP Act; App\Support\Consent).
     var agreed by remember { mutableStateOf(false) }
     var shareBusy by remember { mutableStateOf(false) }
+    val claimQuery = listedName ?: saved.name
     val rosterLoader = rememberLoader("roster:$slug") { env.repository.roster(slug) }
 
     fun payload(card: CampCard, rosterId: Long): JsonObject {
@@ -169,6 +194,23 @@ fun CampCardTab(slug: String, eventName: String, logo: String?, mark: String? = 
         }
     }
 
+    // The list's rows in order, so "Claim my profile" can scroll to a row that is not on screen yet. Keep it in step with the items below.
+    fun rowIndex(key: String): Int = buildList {
+        addAll(listOf("head", "pills", "claim", "lead", "carousel", "badges"))
+        if (note != null) add("note")
+        add("edit-head")
+        if (editOpen) addAll(listOf("privacy", "about", "interests", "links", "on-card", "needed", "save"))
+        add("share")
+    }.indexOf(key).coerceAtLeast(0)
+
+    fun scrollTo(key: String) {
+        scope.launch {
+            // Two frames: the rows the state change adds are composed before the list scrolls to them.
+            repeat(2) { androidx.compose.runtime.withFrameNanos { } }
+            listState.animateScrollToItem(rowIndex(key))
+        }
+    }
+
     fun save() {
         val e = mutableMapOf<String, String>()
         if (name.isBlank()) e["name"] = "Enter your name. It goes on your card."
@@ -186,8 +228,17 @@ fun CampCardTab(slug: String, eventName: String, logo: String?, mark: String? = 
         linkedin = tidy["linkedin"].orEmpty(); website = tidy["website"].orEmpty(); wporg = tidy["wordpressOrg"].orEmpty(); twitter = tidy["twitter"].orEmpty()
         val card = CampCard(name.trim(), role.trim(), company.trim(), city.trim(), interests, ask.trim(), linkedin, website, wporg, twitter, qrField, visible)
         env.user.saveCard(card.toMap())
+        // The role and WordPress.org link become the onboarding answers too, so the next discovery profile starts from them (on this phone only).
+        env.user.saveProfile(ProfileSync.profileAfterCampCard(env.user.profile, card))
         saved = card
+        filledIn = false
         note = "Camp Card saved on this phone."
+        if (claimAfterSave && share == null) {
+            claimAfterSave = false
+            picking = true
+            note = "Camp Card saved. Now pick your name on the attendee list."
+            scrollTo("share")
+        }
         // The attendee-list copy follows the card.
         share?.let { mine ->
             scope.launch {
@@ -195,6 +246,21 @@ fun CampCardTab(slug: String, eventName: String, logo: String?, mark: String? = 
                 catch (ex: club.campbuddy.shared.data.ApiException) { if (ex.status == 403) { env.user.forgetShare(slug); share = null } else note = "Saved on this phone. The attendee list copy updates next time you save." }
                 catch (_: Exception) { note = "Saved on this phone. The attendee list copy updates next time you save." }
             }
+        }
+    }
+
+    // "Claim my profile": the same steps as the attendee-list switch, brought on screen (the website's button jumps to #cc-share).
+    fun claim() {
+        if (shareBusy) return
+        if (!saved.complete) {
+            editOpen = true
+            claimAfterSave = true
+            note = "First save your Camp Card: your name and at least one link. Then pick your name on the attendee list."
+            // The message row sits just above the form: both are on screen, the message first.
+            scrollTo("note")
+        } else {
+            picking = true
+            scrollTo("share")
         }
     }
 
@@ -206,19 +272,19 @@ fun CampCardTab(slug: String, eventName: String, logo: String?, mark: String? = 
         )
     }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item {
+    LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = pagePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item(key = "head") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(words("tabs.camp_card"), style = MaterialTheme.typography.headlineSmall)
                 Box(
-                    Modifier.size(40.dp).clip(CircleShape).background(brand.peach).clickable(role = Role.Button, onClickLabel = "Scan or Connect QR") { scannerOpen = true },
+                    Modifier.size(40.dp).clip(CircleShape).background(brand.peach).clickable(role = Role.Button, onClickLabel = "Open a shared Camp Card") { scannerOpen = true },
                     contentAlignment = Alignment.Center,
                 ) {
                     LineIcon("camera", brand.primary, size = 20.dp)
                 }
             }
         }
-        item {
+        item(key = "pills") {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CAMP_CARD_LAYOUTS.forEachIndexed { idx, (_, label) ->
                     item(key = "style-$label") {
@@ -230,24 +296,27 @@ fun CampCardTab(slug: String, eventName: String, logo: String?, mark: String? = 
                 }
             }
         }
-        item {
+        item(key = "claim") {
             ClaimProfileBanner(
                 share = share,
-                onClaim = { picking = true },
+                onClaim = { claim() },
                 onUnlink = { turnOff() },
             )
         }
-        item {
+        item(key = "lead") {
             Text(
                 if (live) "Swipe through the layouts. Your card stays on this phone until you choose to share it." else "This is a preview. Fill in the form below to make it yours.",
                 style = MaterialTheme.typography.bodyLarge.copy(color = brand.muted),
             )
         }
-        item {
+        item(key = "carousel") {
+            // Most of the row (the next card peeks in), but never wider than a card: on a tablet its 3:5 face would
+            // otherwise fill the screen. A set width, so the face inside is drawn at the card's own size.
+            val cardWidth = androidx.compose.ui.unit.min((LocalWindowWidth.current - pageSide() * 2) * 0.915f, Page.MaxCampCard)
             LazyRow(state = carouselState, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 CAMP_CARD_LAYOUTS.forEach { (key, label) ->
                     item(key = key) {
-                        Card(Modifier.fillParentMaxWidth(0.915f)) {
+                        Card(Modifier.width(cardWidth)) {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(label, style = MaterialTheme.typography.bodyMedium.copy(color = brand.muted, fontWeight = FontWeight.SemiBold))
                                 CampCardFace(key, faceData, Modifier.capture(layers.getValue(key)))
@@ -272,20 +341,20 @@ fun CampCardTab(slug: String, eventName: String, logo: String?, mark: String? = 
                 }
             }
         }
-        item {
+        item(key = "badges") {
             ActiveSocialBadges(card = shown)
         }
-        note?.let { n -> item { Text(n, style = MaterialTheme.typography.bodyMedium.copy(color = brand.primaryText, fontWeight = FontWeight.SemiBold)) } }
+        note?.let { n -> item(key = "note") { Text(n, style = MaterialTheme.typography.bodyMedium.copy(color = brand.primaryText, fontWeight = FontWeight.SemiBold)) } }
 
         // ---- Edit Camp Card ----
-        item {
+        item(key = "edit-head") {
             Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { editOpen = !editOpen }.padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Edit Camp Card", style = MaterialTheme.typography.headlineSmall)
                 Box(Modifier.rotate(if (editOpen) 180f else 0f)) { LineIcon("chevron-down", brand.ink, size = 22.dp) }
             }
         }
         if (editOpen) {
-            item {
+            item(key = "privacy") {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
                     Box(Modifier.padding(top = 3.dp)) { LineIcon("lock", brand.muted, size = 16.dp) }
                     Text(
@@ -294,21 +363,22 @@ fun CampCardTab(slug: String, eventName: String, logo: String?, mark: String? = 
                     )
                 }
             }
-            item {
+            item(key = "about") {
                 FormCard("About you", "This is what shows on your card.") {
+                    if (filledIn) Text("Some fields are filled in from your answers and attendee profile. Check them and press Save to keep them.", style = MaterialTheme.typography.bodySmall.copy(color = brand.muted))
                     FormField("Name", name, { name = it.take(60) }, "e.g. Sunil Kumar Sharma", required = true, error = errors["name"])
                     FormField("Role or title", role, { role = it.take(60) }, "e.g. WordPress Engineer")
                     FormField("Company or community", company, { company = it.take(60) }, "e.g. WPSimplified")
                     FormField("City", city, { city = it.take(40) }, "e.g. Jaipur")
                 }
             }
-            item {
+            item(key = "interests") {
                 FormCard("Your interests", "So people know what to talk to you about.") {
                     TagInput(interests, { interests = it })
                     FormField("Ask me about", ask, { ask = it.take(80) }, "e.g. Block themes", hint = "A conversation starter for people who see your card.")
                 }
             }
-            item {
+            item(key = "links") {
                 FormCard("Find me online", "Add at least one. Your QR code points to one of them.", required = true) {
                     errors["links"]?.let { Text(it, style = MaterialTheme.typography.bodyMedium.copy(color = brand.danger)) }
                     FormField("LinkedIn", linkedin, { linkedin = it }, "linkedin.com/in/your-name", keyboard = KeyboardType.Uri, error = errors["linkedin"])
@@ -317,7 +387,7 @@ fun CampCardTab(slug: String, eventName: String, logo: String?, mark: String? = 
                     FormField("X / Twitter", twitter, { twitter = it }, "yourhandle", prefix = "@", error = errors["twitter"])
                 }
             }
-            item {
+            item(key = "on-card") {
                 FormCard("On your card", "Choose what's visible and where your QR code goes.") {
                     val draft = CampCard(linkedin = linkedin, website = website, wordpressOrg = wporg, twitter = twitter)
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -341,17 +411,17 @@ fun CampCardTab(slug: String, eventName: String, logo: String?, mark: String? = 
                     }
                 }
             }
-            item {
+            item(key = "needed") {
                 Text(
                     buildAnnotatedString { withStyle(SpanStyle(color = brand.primary, fontWeight = FontWeight.Bold)) { append("* ") }; append("Needed to generate your card: your name and at least one link.") },
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
-            item { PrimaryButton("Save Camp Card", { save() }, Modifier.fillMaxWidth()) }
+            item(key = "save") { PrimaryButton("Save Camp Card", { save() }, Modifier.fillMaxWidth()) }
         }
 
         // ---- on the attendee list ----
-        item {
+        item(key = "share") {
             Card {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
@@ -365,14 +435,14 @@ fun CampCardTab(slug: String, eventName: String, logo: String?, mark: String? = 
                         Switch(share != null || picking) {
                             if (shareBusy) return@Switch
                             if (share != null) turnOff()
-                            else if (!saved.complete) note = "Save your Camp Card first: your name and at least one link."
-                            else picking = true
+                            else if (picking) { picking = false; agreed = false }
+                            else claim()
                         }
                     }
                     if (share != null) Text("Shown on the attendee list as ${share?.name.orEmpty()}.", style = MaterialTheme.typography.bodyMedium.copy(color = brand.primaryText, fontWeight = FontWeight.SemiBold))
                     if (picking && share == null) {
                         ConsentCheck("what is on my Camp Card with attendees of this WordCamp", agreed) { agreed = it }
-                        if (agreed) SharePicker(rosterLoader.state.value, onPick = { turnOn(it.id, it.name) }, onCancel = { picking = false; agreed = false })
+                        if (agreed) SharePicker(rosterLoader.state.value, startQuery = claimQuery, onPick = { turnOn(it.id, it.name) }, onCancel = { picking = false; agreed = false })
                         else QuietButton("Cancel", { picking = false })
                     }
                 }
@@ -528,11 +598,12 @@ private fun TagInput(tags: List<String>, onChange: (List<String>) -> Unit) {
 
 /** "Which one are you?": the attendee-list names matching what was typed. */
 @Composable
-private fun SharePicker(state: LoadState<List<RosterEntry>>, onPick: (RosterEntry) -> Unit, onCancel: () -> Unit) {
+private fun SharePicker(state: LoadState<List<RosterEntry>>, startQuery: String, onPick: (RosterEntry) -> Unit, onCancel: () -> Unit) {
     val brand = LocalBrand.current
-    var query by remember { mutableStateOf("") }
+    // Starts with the name they already gave (the card, or their discovery profile), so their entry is usually right there.
+    var query by remember { mutableStateOf(startQuery) }
     val entries = (state as? LoadState.Ready)?.value.orEmpty()
-    val matches = if (query.trim().length < 2) emptyList() else entries.filter { it.name.contains(query.trim(), ignoreCase = true) }.take(8)
+    val matches = ProfileSync.findName(entries, query, 8) { it.name }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Which name on the list is yours?", style = MaterialTheme.typography.titleMedium)
@@ -549,6 +620,11 @@ private fun SharePicker(state: LoadState<List<RosterEntry>>, onPick: (RosterEntr
     }
 }
 
+/**
+ * "Claim your name on the attendee list": the way to the attendee-list switch at the bottom of the screen
+ * (the website's profile-claim banner). Once linked it says so, with Unlink. A platform-sign surface:
+ * card corners, a row-tier marker tile, brand tokens only.
+ */
 @Composable
 private fun ClaimProfileBanner(
     share: MyShare?,
@@ -556,86 +632,51 @@ private fun ClaimProfileBanner(
     onUnlink: () -> Unit,
 ) {
     val brand = LocalBrand.current
-    val shape = RoundedCornerShape(20.dp)
+    val shape = Radii.card
+
+    @Composable
+    fun Marker(icon: String, tint: Color, ground: Color) {
+        Box(Modifier.size(44.dp).clip(Radii.row).background(ground).border(1.dp, tint.copy(alpha = 0.18f), Radii.row), contentAlignment = Alignment.Center) {
+            LineIcon(icon, tint, size = 22.dp)
+        }
+    }
 
     if (share == null) {
         Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(Color(0xFFFFF5EB), shape)
-                .border(1.dp, Color(0xFFFDBA74), shape)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            Modifier.fillMaxWidth().clip(shape).background(brand.surface, shape).border(1.dp, brand.primary.copy(alpha = 0.35f), shape).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier.size(38.dp).background(brand.primary, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        LineIcon("user-check", Color.White, size = 20.dp)
-                    }
-                    Column {
-                        Text(
-                            "Claim Your Attendee Profile",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = brand.ink),
-                        )
-                        Text(
-                            "Link your name on the attendee list",
-                            style = MaterialTheme.typography.bodySmall.copy(color = brand.muted),
-                        )
-                    }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Marker("user-check", brand.primaryText, brand.peach)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Claim your attendee profile", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = brand.ink))
+                    Text("Link your Camp Card to your name on the list", style = MaterialTheme.typography.bodySmall.copy(color = brand.muted))
                 }
             }
-
             Text(
-                "Link your ticket registration from the WordCamp Attendee List to attach this CampCard to your public entry and enable peer discovery waves.",
-                style = MaterialTheme.typography.bodySmall.copy(color = brand.ink),
+                "Find your name on this WordCamp's attendee list. People who tap it in Explore → People will see your Camp Card and can save it.",
+                style = MaterialTheme.typography.bodyMedium.copy(color = brand.ink),
             )
-
-            PrimaryButton(
-                text = "Claim My Profile →",
-                onClick = onClaim,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
-            )
+            PrimaryButton(text = "Claim my profile →", onClick = onClaim, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp))
         }
     } else {
         Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(brand.surface, shape)
-                .border(1.dp, brand.success.copy(alpha = 0.5f), shape)
-                .padding(14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            Modifier.fillMaxWidth().clip(shape).background(brand.surface, shape).border(1.dp, brand.success.copy(alpha = 0.5f), shape).padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(34.dp).background(brand.success.copy(alpha = 0.15f), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    LineIcon("shield-check", brand.success, size = 18.dp)
-                }
-                Column {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Verified Attendee", style = MaterialTheme.typography.labelSmall.copy(color = brand.success, fontWeight = FontWeight.Bold))
-                        Text("•", style = MaterialTheme.typography.labelSmall.copy(color = brand.muted))
-                        Text(share.name, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
-                    }
-                    Text("Linked to Attendee List", style = MaterialTheme.typography.bodySmall.copy(color = brand.muted))
-                }
+            Marker("shield-check", brand.success, brand.success.copy(alpha = 0.12f))
+            // "On the attendee list", not "verified": CampBuddy does not check who claims a name.
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("On the attendee list", style = MaterialTheme.typography.labelMedium.copy(color = brand.success, fontWeight = FontWeight.Bold))
+                Text(share.name, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text("People who tap your name see your Camp Card", style = MaterialTheme.typography.bodySmall.copy(color = brand.muted))
+                Text(
+                    "Unlink",
+                    style = MaterialTheme.typography.labelLarge.copy(color = brand.danger, fontWeight = FontWeight.SemiBold),
+                    modifier = Modifier.clip(Radii.pill).clickable(role = Role.Button, onClick = onUnlink).padding(vertical = 10.dp, horizontal = 2.dp),
+                )
             }
-            Text(
-                "Unlink",
-                style = MaterialTheme.typography.labelSmall.copy(color = brand.danger, fontWeight = FontWeight.SemiBold),
-                modifier = Modifier.clickable(role = Role.Button, onClick = onUnlink).padding(4.dp),
-            )
         }
     }
 }
@@ -648,7 +689,7 @@ private fun QrConnectSheet(eventName: String, onOpenUrl: (String) -> Unit, onClo
         onClose = onClose,
         head = {
             Column {
-                Text("Scan or Connect CampCard", style = MaterialTheme.typography.titleLarge)
+                Text("Open a shared Camp Card", style = MaterialTheme.typography.titleLarge)
                 Text(eventName, style = MaterialTheme.typography.bodySmall.copy(color = brand.muted))
             }
         },
@@ -670,7 +711,8 @@ private fun QrConnectSheet(eventName: String, onOpenUrl: (String) -> Unit, onClo
         },
     ) {
         Text(
-            "Point your phone camera at another attendee's CampCard QR code to open their badge directly in CampBuddy, or paste a shared profile link below.",
+            // There is no scanner in the app: the phone's own camera app reads a Camp Card QR code and opens its link.
+            "To scan someone's Camp Card, point your phone's camera app at its QR code. Or paste a Camp Card or profile link they shared with you below.",
             style = MaterialTheme.typography.bodyMedium.copy(color = brand.muted),
         )
         androidx.compose.material3.OutlinedTextField(

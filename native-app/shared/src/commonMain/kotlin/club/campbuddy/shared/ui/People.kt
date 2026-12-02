@@ -43,7 +43,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import club.campbuddy.shared.data.ApiException
 import club.campbuddy.shared.data.MyDiscovery
+import club.campbuddy.shared.domain.CampCard
 import club.campbuddy.shared.domain.Discovery
+import club.campbuddy.shared.domain.Onboarding
+import club.campbuddy.shared.domain.ProfileSync
 import club.campbuddy.shared.model.DiscoveryCard
 import club.campbuddy.shared.model.DiscoveryForm
 import club.campbuddy.shared.model.MessageRequest
@@ -61,7 +64,7 @@ import kotlinx.coroutines.launch
  * waves and the short chats. Calls never throw into the UI: a failure becomes [message].
  */
 @Stable
-class DiscoveryModel(private val slug: String, private val env: Env, private val scope: CoroutineScope) {
+class DiscoveryModel(val slug: String, private val env: Env, private val scope: CoroutineScope) {
     var cards by mutableStateOf<List<DiscoveryCard>>(emptyList())
         private set
     var waves by mutableStateOf(WaveState())
@@ -204,20 +207,19 @@ private fun DiscoveryTop(model: DiscoveryModel, roster: List<RosterEntry>, onSha
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(androidx.compose.ui.graphics.Color(0xFF0F172A))
-                    .border(1.dp, androidx.compose.ui.graphics.Color(0xFF334155), RoundedCornerShape(16.dp))
+                    .background(brand.navy)
                     .padding(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        "Meet People Sharing Interests",
+                        "Find people who match your interests",
                         style = MaterialTheme.typography.titleMedium.copy(color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Bold),
                     )
                     Text(
-                        "Create a private card, wave at matches & unlock 1-to-1 chat.",
-                        style = MaterialTheme.typography.bodySmall.copy(color = androidx.compose.ui.graphics.Color(0xFF94A3B8)),
+                        "Pick a few interests and see who here shares them. Wave, and if they wave back you can chat. Leave any time.",
+                        style = MaterialTheme.typography.bodySmall.copy(color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.78f)),
                     )
                 }
                 Box(
@@ -235,14 +237,14 @@ private fun DiscoveryTop(model: DiscoveryModel, roster: List<RosterEntry>, onSha
             Card {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("You are in attendee discovery", style = MaterialTheme.typography.titleLarge)
+                        Text("You are in attendee discovery", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(end = 8.dp))
                         Box(
                             Modifier
                                 .clip(RoundedCornerShape(50))
                                 .background(androidx.compose.ui.graphics.Color(0xFFECFDF5))
                                 .padding(horizontal = 8.dp, vertical = 3.dp),
                         ) {
-                            Text("Active", style = MaterialTheme.typography.labelSmall.copy(color = androidx.compose.ui.graphics.Color(0xFF059669), fontWeight = FontWeight.Bold))
+                            Text("Active", style = MaterialTheme.typography.labelSmall.copy(color = androidx.compose.ui.graphics.Color(0xFF059669), fontWeight = FontWeight.Bold), maxLines = 1, softWrap = false)
                         }
                     }
                     Text(
@@ -357,9 +359,12 @@ private fun DiscoveryTop(model: DiscoveryModel, roster: List<RosterEntry>, onSha
         }
 
         if (mine != null && !joining) {
-            Text("People you may want to meet", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp))
+            SignHead(
+                "Your best matches", icon = "hand", modifier = Modifier.padding(top = 8.dp),
+                desc = "People who share your interests come first. Wave, and if they wave back you both see each other's names.",
+            )
             if (!model.loaded) Loading()
-            if (model.loaded && ranked.isEmpty()) Text("Nobody else has joined yet. Check back later.", style = MaterialTheme.typography.bodyLarge.copy(color = brand.muted))
+            if (model.loaded && ranked.isEmpty()) Text("Nobody else has joined yet. More people usually sign up closer to the day, so check back.", style = MaterialTheme.typography.bodyLarge.copy(color = brand.muted))
             ranked.take(30).forEach { card ->
                 MatchCard(
                     card = card, myTags = myTags,
@@ -375,8 +380,7 @@ private fun DiscoveryTop(model: DiscoveryModel, roster: List<RosterEntry>, onSha
             }
         }
 
-        Text("Who's attending", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 12.dp))
-        Text("From the event's own Attendees page", style = MaterialTheme.typography.bodySmall)
+        SignHead("Who's attending", icon = "users", modifier = Modifier.padding(top = 12.dp), desc = "Everyone on the event's own attendee list")
     }
 
     if (confirmLeave) {
@@ -706,22 +710,28 @@ private fun ChatDialog(
 private fun JoinForm(model: DiscoveryModel, roster: List<RosterEntry>, startTags: List<String>, onClose: () -> Unit) {
     val brand = LocalBrand.current
     val env = LocalEnv.current
-    val profile = env.user.profile
     val mineCard = model.myCard
-    var how by remember { mutableStateOf(if (mineCard?.rosterId != null) "list" else if (mineCard?.name != null) "typed" else "anon") }
-    var typed by remember { mutableStateOf(if (mineCard?.onAttendeeList == true) "" else mineCard?.name.orEmpty()) }
-    var pick by remember { mutableStateOf(mineCard?.rosterId) }
-    var search by remember { mutableStateOf("") }
-    var tags by remember { mutableStateOf((mineCard?.fields?.tags ?: startTags).filter { t -> Discovery.TAGS.any { it.equals(t, true) } }.map { it.lowercase() }.take(Discovery.MAX_TAGS)) }
-    var profession by remember { mutableStateOf(mineCard?.fields?.profession ?: profile.profession.orEmpty()) }
+    // A new profile starts from what they already told CampBuddy: the onboarding answers, then the Camp Card
+    // (ProfileSync, the website's discoveryPrefill), and the attendee-list name their Camp Card is linked to.
+    // An existing profile shows what it says now. Nothing is sent until they press Save.
+    val prefill = remember { ProfileSync.discoveryPrefill(env.user.profile, CampCard.fromMap(env.user.card())) }
+    val sharedRosterId = env.user.share(model.slug)?.rosterId?.takeIf { id -> roster.any { it.id == id } }
+    // A new profile starts on "Pick my name" (the website's default), unless this event has no attendee list to pick from.
+    val newStart = if (roster.isNotEmpty()) "list" else if (prefill.displayName != null) "typed" else "anon"
+    var how by remember { mutableStateOf(if (mineCard == null) newStart else if (mineCard.rosterId != null) "list" else if (mineCard.name != null) "typed" else "anon") }
+    var typed by remember { mutableStateOf(if (mineCard == null) prefill.displayName.orEmpty() else if (mineCard.onAttendeeList) "" else mineCard.name.orEmpty()) }
+    var pick by remember { mutableStateOf(if (mineCard == null) sharedRosterId else mineCard.rosterId) }
+    var search by remember { mutableStateOf(if (mineCard == null && sharedRosterId == null) prefill.displayName.orEmpty() else "") }
+    var tags by remember { mutableStateOf((mineCard?.fields?.tags ?: prefill.tags.ifEmpty { startTags }).filter { t -> Discovery.TAGS.any { it.equals(t, true) } }.map { it.lowercase() }.distinct().take(Discovery.MAX_TAGS)) }
+    var profession by remember { mutableStateOf(if (mineCard == null) prefill.profession.orEmpty() else mineCard.fields.profession.orEmpty()) }
     var toMeetEntries by remember {
-        val initial = mineCard?.fields?.whoToMeet ?: profile.whoToMeet.orEmpty()
+        val initial = if (mineCard == null) prefill.whoToMeet.orEmpty() else mineCard.fields.whoToMeet.orEmpty()
         mutableStateOf(
             if (initial.isBlank()) emptyList()
             else initial.split(",").map { it.trim() }.filter { it.isNotBlank() }
         )
     }
-    var wporg by remember { mutableStateOf(profile.wporg.orEmpty()) }
+    var wporg by remember { mutableStateOf(if (mineCard == null) prefill.wporgUsername.orEmpty() else Onboarding.wporgUsername(mineCard.wporgUrl).orEmpty()) }
     val joining = model.mine == null
     var agreed by remember { mutableStateOf(false) }
 
@@ -738,9 +748,14 @@ private fun JoinForm(model: DiscoveryModel, roster: List<RosterEntry>, startTags
             }
             if (how == "list") {
                 SearchField(search, "Search the attendee list…") { search = it }
-                val shown = if (search.isBlank()) roster.take(0) else roster.filter { it.name.contains(search, ignoreCase = true) }.take(6)
+                val shown = ProfileSync.findName(roster, search, 6) { it.name }
                 shown.forEach { entry -> ChoicePill(entry.name, pick == entry.id) { pick = entry.id } }
-                if (pick != null && search.isBlank()) Text("Picked: " + (roster.firstOrNull { it.id == pick }?.name ?: "your name"), style = MaterialTheme.typography.bodyMedium.copy(color = brand.muted))
+                if (pick != null && shown.none { it.id == pick }) {
+                    Text(
+                        "Picked: " + (roster.firstOrNull { it.id == pick }?.name ?: "your name") + if (pick == sharedRosterId) " (the name your Camp Card is linked to)" else "",
+                        style = MaterialTheme.typography.bodyMedium.copy(color = brand.muted),
+                    )
+                }
             }
             if (how == "typed") OutlinedTextField(typed, { typed = it.take(60) }, label = { Text("Your name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
 
@@ -765,17 +780,21 @@ private fun JoinForm(model: DiscoveryModel, roster: List<RosterEntry>, startTags
             val ready = tags.isNotEmpty() && (how != "typed" || typed.trim().length >= 2) && (how != "list" || pick != null) && (!joining || agreed)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PrimaryButton(if (model.busy) "Saving…" else "Save", {
-                    if (ready && !model.busy) model.join(
-                        DiscoveryForm(
+                    if (ready && !model.busy) {
+                        val form = DiscoveryForm(
                             tags = tags, profession = profession.trim().ifEmpty { null },
                             whoToMeet = toMeetEntries.joinToString(", ").trim().ifEmpty { null },
                             displayName = if (how == "typed") typed.trim() else null,
                             wporgUsername = wporg.trim().ifEmpty { null },
                             attendeeRosterId = if (how == "list") pick else null,
                             consent = if (joining) true else null,
-                        ),
-                        onDone = onClose,
-                    )
+                        )
+                        model.join(form, onDone = {
+                            // Its tags, profession, "who to meet" and WordPress.org become the onboarding answers too (on this phone only).
+                            env.user.saveProfile(ProfileSync.profileAfterDiscovery(env.user.profile, form))
+                            onClose()
+                        })
+                    }
                 }, enabled = ready)
                 QuietButton("Cancel", onClose)
             }

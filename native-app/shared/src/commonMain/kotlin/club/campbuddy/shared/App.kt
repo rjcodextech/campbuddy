@@ -160,6 +160,7 @@ fun App(deps: AppDeps) {
     val update by (deps.updater?.state ?: remember { kotlinx.coroutines.flow.MutableStateFlow<UpdateState>(UpdateState.Idle) }).collectAsState()
 
     CampBuddyTheme(words) {
+     club.campbuddy.shared.ui.ProvideWindowWidth {
       CompositionLocalProvider(LocalEnv provides env) {
         ReminderSync()
         DataSweep()
@@ -225,6 +226,7 @@ fun App(deps: AppDeps) {
             is Screen.OrganizerEvent -> OrganizerEventScreen(api, repository, screen.event, onBack = ::pop, onPreviewAttendee = { push(Screen.Event(it)) })
         }
       }
+     }
     }
 }
 

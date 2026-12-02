@@ -114,7 +114,7 @@ fun PickerScreen(
 
     Column(Modifier.fillMaxSize().background(brand.background).statusBarsPadding().navigationBarsPadding()) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth().padding(horizontal = pageSide(), vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -161,7 +161,7 @@ fun PickerScreen(
 
         LazyColumn(
             Modifier.fillMaxSize(), state = listState,
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = pagePadding(),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             if (banner != null && !env.user.isBannerDismissed(banner.dismissKey)) {

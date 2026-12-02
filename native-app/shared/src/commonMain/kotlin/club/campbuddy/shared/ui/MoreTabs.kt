@@ -1,5 +1,7 @@
 package club.campbuddy.shared.ui
 
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -41,12 +43,14 @@ import campbuddy_native.shared.generated.resources.art_avatar
 import campbuddy_native.shared.generated.resources.art_first_badge
 import campbuddy_native.shared.generated.resources.Res
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.Image
 import club.campbuddy.shared.model.ContributorTable
 import club.campbuddy.shared.domain.ContribTeam
 import club.campbuddy.shared.domain.CONTRIB_TEAMS
 import club.campbuddy.shared.domain.CONTRIB_QUESTION_TAGS
+import club.campbuddy.shared.domain.ProfileSync
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -85,6 +89,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
@@ -103,7 +108,7 @@ private fun <T> Listing(
 ) {
     val state by loader.state
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = pagePadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (title.isNotBlank()) item { Text(title, style = MaterialTheme.typography.headlineSmall) }
         if (header != null) item { header() }
         when (val s = state) {
@@ -144,7 +149,7 @@ fun QuestTab(slug: String, onTab: (String) -> Unit = {}) {
     val done = env.user.completedQuests(slug)
     val state by loader.state
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = pagePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when (val st = state) {
             LoadState.Loading -> {
                 item { Text(words("tabs.quest"), style = MaterialTheme.typography.headlineSmall) }
@@ -283,7 +288,9 @@ fun ContributeTab(slug: String) {
         ?.firstOrNull { it.source == "contributor_day" || (it.source == "default" && it.title == "Contribution Curious") }?.id
     val byTeam = tables.filter { it.team != null && it.team != "other" }.groupBy { it.team }
 
-    var selected by rememberSaveable { mutableStateOf(setOf<String>()) }
+    // "What describes you?" answers the questions in advance (they can still change them), as on the website (ProfileSync).
+    val prefilled = remember(profile.interests) { ProfileSync.contributePrefill(profile, CONTRIB_QUESTION_TAGS.map { it.key }).toSet() }
+    var selected by rememberSaveable { mutableStateOf(prefilled) }
     var results by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var open by remember { mutableStateOf<ContribTeam?>(null) }
     val day = profile.attendingContributorDay ?: ""
@@ -340,7 +347,7 @@ fun ContributeTab(slug: String) {
         }
     }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = pagePadding(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Card(Modifier.clip(RoundedCornerShape(brand.radius.dp)).patternBackground(Res.drawable.pattern_contribute, brand.surface)) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -381,7 +388,11 @@ fun ContributeTab(slug: String) {
                 Card {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("What kind of work do you enjoy?", style = MaterialTheme.typography.titleLarge)
-                        Text("Pick as many as you like, or skip straight to the matches.", style = MaterialTheme.typography.bodyMedium.copy(color = brand.muted))
+                        Text(
+                            if (prefilled.isNotEmpty()) "Some are picked from what you told us about yourself. Change them as you like, or go straight to the matches."
+                            else "Pick as many as you like, or skip straight to the matches.",
+                            style = MaterialTheme.typography.bodyMedium.copy(color = brand.muted),
+                        )
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             CONTRIB_QUESTION_TAGS.forEach { tag ->
                                 ChoicePill(tag.label, selected = tag.key in selected) { selected = if (tag.key in selected) selected - tag.key else selected + tag.key }
@@ -646,22 +657,22 @@ fun ContributorLeadCard(lead: club.campbuddy.shared.model.ContributorLeadDetail)
 @Composable
 fun ExploreTab(slug: String, start: String? = null, onOpenCampCard: () -> Unit = {}) {
     val words = LocalWords.current
-    var section by rememberSaveable(slug) { mutableStateOf(start?.takeIf { it in setOf("people", "sponsors", "deals", "steals", "quests", "info") } ?: "people") }
+    // The website's five sections (explore.blade.php). Quests live in their own bottom tab, not here.
+    var section by rememberSaveable(slug) { mutableStateOf(start?.takeIf { it in setOf("people", "sponsors", "deals", "steals", "info") } ?: "people") }
 
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(start = pageSide(), end = pageSide(), top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(words("tabs.explore"), style = MaterialTheme.typography.headlineSmall)
             // Equal tiles, but never narrower than a label's longest word ("Sponsors" in large system text).
-            FitTabsRow(Modifier.bleedX(3.dp), byWord = true) {
+            FitTabsRow(Modifier.bleedX(4.dp), byWord = true) {
                 listOf(
                     Triple("people", "People", "users"),
                     Triple("sponsors", "Sponsors", "heart"),
-                    Triple("deals", "Deals", "gift"),
+                    Triple("deals", "Deals", "tag"),
                     Triple("steals", "Steals", "sparkles"),
-                    Triple("quests", "Quests", "target"),
                     Triple("info", "Info", "ticket"),
                 ).forEach { (key, label, icon) ->
-                    ExploreTile(label, icon, selected = section == key, modifier = Modifier.padding(horizontal = 3.dp)) { section = key }
+                    ExploreTile(label, icon, selected = section == key, modifier = Modifier.padding(horizontal = 4.dp)) { section = key }
                 }
             }
         }
@@ -670,7 +681,6 @@ fun ExploreTab(slug: String, start: String? = null, onOpenCampCard: () -> Unit =
                 "people" -> PeopleList(slug, onOpenCampCard)
                 "sponsors" -> SponsorList(slug)
                 "deals" -> DealList(slug)
-                "quests" -> QuestTab(slug)
                 "info" -> InfoList(slug)
                 else -> StealList(slug)
             }
@@ -678,24 +688,36 @@ fun ExploreTab(slug: String, start: String? = null, onOpenCampCard: () -> Unit =
     }
 }
 
-/** One of the website's Explore tiles matching M15/M17/M22: white hairline unselected, soft peach + orange outline selected. */
+/**
+ * One of the website's Explore tiles (.tab-strip--icons): a row-tier rounded square, an icon over a one-word label;
+ * white with a hairline, or peach with a brand-colour outline when selected.
+ */
 @Composable
 private fun ExploreTile(label: String, icon: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val brand = LocalBrand.current
-    val shape = RoundedCornerShape(16.dp)
+    val shape = Radii.row
     val tint = if (selected) brand.primaryText else brand.ink
     Column(
-        modifier.heightIn(min = 65.dp)
+        modifier.heightIn(min = 64.dp)
+            .shadow(if (selected) 0.dp else 1.dp, shape, clip = false)
             .clip(shape)
             .background(if (selected) brand.peach else Color.White, shape)
-            .border(1.dp, if (selected) Color(0xFFFB923C) else brand.line, shape)
-            .clickable(role = Role.Tab, onClick = onClick)
+            .border(if (selected) 1.5.dp else 1.dp, if (selected) brand.primary else brand.line, shape)
+            .clickable(role = Role.Tab, onClickLabel = label, onClick = onClick)
+            .semantics { this.selected = selected }
             .padding(horizontal = 2.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     ) {
         LineIcon(icon, tint, size = 22.dp)
-        Text(label, style = MaterialTheme.typography.labelMedium.copy(color = tint, lineHeight = 13.8.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold), textAlign = TextAlign.Center, maxLines = 2)
+        // One word, one line: on a small phone with large text it steps down in size instead of breaking ("Peopl/e").
+        BasicText(
+            label,
+            style = MaterialTheme.typography.labelMedium.copy(color = tint, lineHeight = 13.8.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+            maxLines = 1,
+            softWrap = false,
+            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.labelMedium.fontSize, stepSize = 0.5.sp),
+        )
     }
 }
 
@@ -712,7 +734,7 @@ private fun PeopleList(slug: String, onOpenCampCard: () -> Unit = {}) {
     var visibleLimit by rememberSaveable(slug, query, role) { mutableStateOf(50) }
     val model = remember(slug) { DiscoveryModel(slug, env, scope) }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = pagePadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         discoveryItems(model, (state as? LoadState.Ready)?.value.orEmpty(), onOpenCampCard)
         when (val s = state) {
             LoadState.Loading -> item { Loading() }
@@ -806,7 +828,7 @@ private fun SponsorList(slug: String) {
     val loader = rememberLoader("sponsors:$slug") { env.repository.sponsors(slug) }
     val state by loader.state
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = pagePadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         when (val st = state) {
             LoadState.Loading -> item { Loading() }
             is LoadState.Failed -> item { ErrorState(st.message, loader.reload) }
@@ -1041,7 +1063,7 @@ private fun InfoList(slug: String) {
     val event = (rememberLoader("event:$slug") { env.repository.event(slug) }.state.value as? LoadState.Ready)?.value
     val state by loader.state
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = pagePadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         event?.let { e ->
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1203,7 +1225,7 @@ fun MemoriesTab(slug: String, onHome: () -> Unit = {}) {
     val eventLoader = rememberLoader("event:$slug") { env.repository.event(slug) }
     val event = (eventLoader.state.value as? LoadState.Ready)?.value
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = pagePadding(), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         event?.let { e ->
             item {
                 val shape = RoundedCornerShape(brand.radius.dp)

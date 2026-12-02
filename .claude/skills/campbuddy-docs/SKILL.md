@@ -54,7 +54,7 @@ Several `spec/` files carry a **"Current implementation note"** callout where th
 | 26 | [spec/26-brand-guideline.md](spec/26-brand-guideline.md) | CampBuddy's brand guideline (colours, Baloo 2 + Poppins, radius scale, voice, social/reels rules) — where each token lives on web, admin, native and canvas, and `npm run brand` |
 | 27 | [spec/27-handshake-consent-offline.md](spec/27-handshake-consent-offline.md) | API handshake (client hello, clock-skew retry, server proof, strict flag), DPDP consent tick + consent_logs + GA consent, erasure of forms, offline promise (SW no-store, app warm-up), scraping accuracy rules |
 | — | [brand/](brand/) | `CAMPBUDDY-BRAND-GUIDELINES.md` (the brand rules) and `WPSIMPLIFIED-BRAND-GUIDELINES.md` (the WPSimplified guideline it is modelled on) |
-| — | [mobile/](mobile/) | Native app owner docs: `SETUP.md` (accounts, Firebase, signing, store), `DEPLOYMENT.md`, `TODO.md`, `ios-build-on-mac.md`, `build-on-windows.md`, `native-status.md`, `api-spec.md`, `server-driven-config.md`, store listing EN/HI |
+| — | [mobile/](mobile/) | Native app owner docs: `SETUP.md` (accounts, Firebase, signing, store), `DEPLOYMENT.md`, `TODO.md`, `ios-build-on-mac.md`, `build-on-windows.md`, `native-status.md`, `app-audit-2dec.md` (2 Dec audit, auto-fill rules, test cases, responsive), `api-spec.md`, `server-driven-config.md`, store listing EN/HI |
 
 ### §3 quick lookup (functional requirements, split by feature)
 

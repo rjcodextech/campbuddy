@@ -531,7 +531,10 @@ class ApiClient(
             if (token != null) bearerAuth(token)
             if (waitMillis != null) timeout { requestTimeoutMillis = waitMillis; socketTimeoutMillis = waitMillis }
             contentType(ContentType.Application.Json)
-            setBody(payload)
+            // A JsonObject is also a Map: passed as a plain value, the JSON plugin guesses a Map serializer and throws on
+            // mixed values (a number, an object, a boolean) before anything is sent. Its own type keeps it a JSON object.
+            if (payload is kotlinx.serialization.json.JsonObject) setBody(payload, io.ktor.util.reflect.typeInfo<kotlinx.serialization.json.JsonObject>())
+            else setBody(payload)
         }
         checked(response)
         @Suppress("UNCHECKED_CAST")

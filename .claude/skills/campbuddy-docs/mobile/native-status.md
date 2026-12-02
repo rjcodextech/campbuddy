@@ -35,6 +35,14 @@ Native = Kotlin Multiplatform + Compose (koi WebView nahi). Android pura chalta 
 - Production par `/api/v1/app/*` deployed (Free Steal `host`/`made_here`, event `venue` ke saath).
 - Accessibility audit: har clickable par role, sirf decoration wali images par `contentDescription = null`.
 
+## 2 Dec 2026 (branch `Design_Skill`) — audit, auto-fill, responsive
+Poori report + test cases: [app-audit-2dec.md](app-audit-2dec.md).
+- Camp Card: "Claim my profile" ab sach mein kaam karta hai (scroll + name picker; card save nahi to pehle form), banner "On the attendee list" (verified nahi), QR sheet ki sach wali copy.
+- Explore: 5 tiles website jaisi (Quests hata, purane links Quest tab kholte hain); People mein `SignHead` headings.
+- Auto-fill: `domain/ProfileSync.kt` = website ka `profile-sync.js` (onboarding ↔ Camp Card ↔ discovery ↔ Contribute, sirf khaali fields).
+- My Day: Schedule health badge tootna band, sahi plural, reminders sheet on/off ke hisaab se.
+- Responsive: `ui/Responsive.kt` (Compact <360dp, Medium, Expanded ≥600dp): tablet/landscape par 720dp centred column, gutter 12/16/24, Camp Card max 400dp.
+
 ## Jaan-bujhkar nahi banaya
 - **Outbox (offline writes)**: website me ye sirf reminder on/off ko queue karta hai. Native app reminders phone par hi lagata hai (AlarmManager), server ko nahi bhejta, isliye zaroorat nahi.
 - **Deals ka FREE badge**: website ke deals me hai hi nahi.

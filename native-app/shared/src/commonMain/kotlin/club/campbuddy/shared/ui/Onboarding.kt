@@ -52,7 +52,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import club.campbuddy.shared.data.Profile
+import club.campbuddy.shared.domain.CampCard
 import club.campbuddy.shared.domain.Onboarding
+import club.campbuddy.shared.domain.ProfileSync
 import kotlinx.datetime.Clock
 
 /**
@@ -67,7 +69,9 @@ fun OnboardingCard(onDone: () -> Unit) {
     var started by remember { mutableStateOf(false) }
     var step by remember { mutableStateOf(0) }
     var done by remember { mutableStateOf<Profile?>(null) }
-    var draft by remember { mutableStateOf(Profile()) }
+    // Starts from what this phone already knows (earlier answers, the Camp Card's role and WordPress.org), so a
+    // "Not now" never wipes an answer given elsewhere and nobody types the same thing twice (ProfileSync).
+    var draft by remember { mutableStateOf(ProfileSync.onboardingPrefill(env.user.profile, CampCard.fromMap(env.user.card())).copy(completedAt = 0)) }
     val last = Onboarding.STEPS - 1
 
     fun finish(skipAll: Boolean = false) {
@@ -99,7 +103,8 @@ fun OnboardingCard(onDone: () -> Unit) {
         }
     } else {
         Dialog(onDismissRequest = { started = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-            Column(Modifier.fillMaxSize().background(brand.background).statusBarsPadding().navigationBarsPadding()) {
+            // On a tablet or a phone on its side, the questions stay a centred column (pageColumn), the page colour fills the screen.
+            Column(Modifier.fillMaxSize().background(brand.background).statusBarsPadding().navigationBarsPadding().pageColumn()) {
                 // Sticky header matching M03 Personalize
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),

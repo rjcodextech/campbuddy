@@ -86,7 +86,7 @@ fun GuideScreen(slug: String, onBack: () -> Unit, onTab: (String) -> Unit = {}) 
         .sortedBy { PRACTICAL_ORDER.indexOf(it.title) }
 
     Column(Modifier.fillMaxSize().background(brand.background).statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = pageSide(), vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(38.dp).clip(CircleShape).background(brand.peach).clickable(role = Role.Button, onClickLabel = "Back", onClick = onBack), contentAlignment = Alignment.Center) {
                     LineIcon("chevron-left", brand.primary, size = 18.dp)
@@ -99,7 +99,7 @@ fun GuideScreen(slug: String, onBack: () -> Unit, onTab: (String) -> Unit = {}) 
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(brand.line))
 
-        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(16.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = pagePadding()) {
             item { GuideHero(tag) }
 
             val starts = mutableMapOf<String, Int>()

@@ -134,10 +134,14 @@ fun MyDayTab(event: EventDetail, sessions: List<Session>, offline: Boolean, star
     }
 
     if (askFor) {
+        val on = user.notifications.enabled
         Sheet(
             "Reminders", onClose = { askFor = false },
             actions = {
-                SheetActions(
+                if (on) SheetActions(
+                    "Keep them on", { askFor = false },
+                    "Turn off", { askFor = false; user.saveNotifications(NotificationState(declined = true)); TurnedDown.now() },
+                ) else SheetActions(
                     "Remind me",
                     {
                         askFor = false
@@ -150,7 +154,13 @@ fun MyDayTab(event: EventDetail, sessions: List<Session>, offline: Boolean, star
                     "No thanks", { askFor = false; user.saveNotifications(NotificationState(declined = true)); TurnedDown.now() },
                 )
             },
-        ) { Text("Want CampBuddy to remind you a few minutes before the sessions you save start?", style = MaterialTheme.typography.bodyLarge) }
+        ) {
+            Text(
+                if (on) "Reminders are on: CampBuddy reminds you 10 minutes before each session you save. Turn them off?"
+                else "Want CampBuddy to remind you 10 minutes before the sessions you save start?",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
     }
 
     detailSession?.let { sx ->
@@ -184,7 +194,7 @@ fun MyDayTab(event: EventDetail, sessions: List<Session>, offline: Boolean, star
     }
     val hoursText = if (totalMinutesPlanned >= 60) "${totalMinutesPlanned / 60}h ${totalMinutesPlanned % 60}m" else "${totalMinutesPlanned}m"
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = pagePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text(words("tabs.my_day"), style = MaterialTheme.typography.headlineSmall) }
         if (offline) item { OfflineNote() }
         item(key = "schedule-health") {
@@ -656,20 +666,21 @@ private fun ScheduleHealthBanner(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            // The words take the room that is left, so the badge never gets squeezed into "Confl / icts".
+            Row(Modifier.weight(1f).padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.size(38.dp).background(brand.peach, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     LineIcon("calendar", brand.primary, size = 20.dp)
                 }
-                Column {
+                Column(Modifier.weight(1f)) {
                     Text(
-                        "Schedule Health",
+                        "Schedule health",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     )
                     Text(
-                        "$savedCount bookmarked · $hoursText planned",
+                        "$savedCount saved · $hoursText planned",
                         style = MaterialTheme.typography.bodySmall.copy(color = brand.muted),
                     )
                 }
@@ -686,11 +697,13 @@ private fun ScheduleHealthBanner(
             ) {
                 LineIcon(if (conflictCount == 0) "check" else "shield-alert", if (conflictCount == 0) brand.success else brand.danger, size = 12.dp)
                 Text(
-                    if (conflictCount == 0) "0 Conflicts" else "$conflictCount Conflicts",
+                    "$conflictCount ${if (conflictCount == 1) "conflict" else "conflicts"}",
                     style = MaterialTheme.typography.labelSmall.copy(
                         color = if (conflictCount == 0) brand.success else brand.danger,
                         fontWeight = FontWeight.Bold,
                     ),
+                    maxLines = 1,
+                    softWrap = false,
                 )
             }
         }
@@ -705,10 +718,10 @@ private fun ScheduleHealthBanner(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 LineIcon("bell", brand.primary, size = 16.dp)
                 Text(
-                    if (alertsEnabled) "10-minute prior alerts active" else "Alerts off · Tap to enable reminders",
+                    if (alertsEnabled) "Reminders on · 10 min before each session" else "Reminders off",
                     style = MaterialTheme.typography.labelMedium.copy(
                         color = brand.ink,
                         fontWeight = FontWeight.SemiBold,
@@ -717,7 +730,9 @@ private fun ScheduleHealthBanner(
             }
             Text(
                 if (alertsEnabled) "Change" else "Turn on",
-                style = MaterialTheme.typography.labelSmall.copy(color = brand.primary, fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.labelSmall.copy(color = brand.primaryText, fontWeight = FontWeight.Bold),
+                maxLines = 1,
+                softWrap = false,
             )
         }
     }

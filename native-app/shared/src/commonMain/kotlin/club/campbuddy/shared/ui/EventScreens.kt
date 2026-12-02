@@ -1,5 +1,7 @@
 package club.campbuddy.shared.ui
 
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.text.style.TextAlign
@@ -118,7 +120,9 @@ fun EventScreen(
         runCatching { env.repository.warmUp(slug) }
     }
     val tabs = words.config.enabledTabs()
-    var selected by rememberSaveable(slug) { mutableStateOf(startTab?.takeIf { t -> tabs.any { it.key == t } } ?: tabs.firstOrNull()?.key ?: "home") }
+    // A link to Explore → Quests (from before Quests left Explore) opens the Quest tab.
+    val firstTab = if (startTab == "explore" && startSub == "quests" && tabs.any { it.key == "quest" }) "quest" else startTab
+    var selected by rememberSaveable(slug) { mutableStateOf(firstTab?.takeIf { t -> tabs.any { it.key == t } } ?: tabs.firstOrNull()?.key ?: "home") }
     var exploreSub by rememberSaveable(slug) { mutableStateOf(startSub) }
     var myDayMine by rememberSaveable(slug) { mutableStateOf(startSub == "mine") }
     var guide by rememberSaveable(slug) { mutableStateOf(startInGuide) }
@@ -126,6 +130,11 @@ fun EventScreen(
     var legalSlug by remember { mutableStateOf<String?>(null) }
 
     fun openTab(tabKey: String, sub: String? = null) {
+        // Quests moved out of Explore into their own tab: an old "Explore → Quests" link opens that tab.
+        if (tabKey == "explore" && sub == "quests" && tabs.any { it.key == "quest" }) {
+            selected = "quest"
+            return
+        }
         if (tabKey == "explore" && sub != null) exploreSub = sub
         if (tabKey == "my-day" && sub != null) myDayMine = (sub == "mine")
         selected = tabKey
@@ -147,7 +156,7 @@ fun EventScreen(
         TopBar(onGuide = { guide = true }, onSwitch = onBack, onStaff = onStaff)
         val banner = words.config.banner
         if (banner != null && selected == "home" && !env.user.isBannerDismissed(banner.dismissKey)) {
-            Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+            Box(Modifier.padding(horizontal = pageSide(), vertical = 4.dp)) {
                 BannerCard(
                     banner = banner,
                     language = words.language,
@@ -268,7 +277,7 @@ private fun LiveEventDashboard(
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = pagePadding(),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         if (offline) item { OfflineNote() }
@@ -847,7 +856,7 @@ private fun StickyHelpBar(onHelp: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .background(brand.background)
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = pageSide(), vertical = 6.dp),
     ) {
         Row(
             Modifier
@@ -863,11 +872,14 @@ private fun StickyHelpBar(onHelp: () -> Unit) {
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 LineIcon("shield", Color(0xFFDC2626), size = 20.dp)
                 Column {
-                    Text(
+                    BasicText(
                         "Safety & Help Desk",
                         style = MaterialTheme.typography.labelLarge.copy(color = Color(0xFFDC2626), fontWeight = FontWeight.Bold, fontSize = 13.sp),
+                        maxLines = 1, softWrap = false,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 13.sp, stepSize = 0.5.sp),
                     )
-                    Text(
+                    // A small phone keeps the bar one line tall: the sheet it opens says the rest.
+                    if (widthClass() != WidthClass.Compact) Text(
                         "Venue support & confidential reporting",
                         style = MaterialTheme.typography.labelSmall.copy(color = brand.muted, fontSize = 10.5.sp),
                         maxLines = 1,
@@ -884,6 +896,7 @@ private fun StickyHelpBar(onHelp: () -> Unit) {
                 Text(
                     "Emergency",
                     style = MaterialTheme.typography.labelSmall.copy(color = Color.White, fontWeight = FontWeight.Bold),
+                    maxLines = 1, softWrap = false,
                 )
             }
         }
@@ -1522,7 +1535,7 @@ private fun TopBar(onGuide: () -> Unit, onSwitch: () -> Unit, onStaff: (() -> Un
     val isAdmin = role == "admin"
 
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().padding(horizontal = pageSide(), vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1579,7 +1592,7 @@ private fun RunningLate(slug: String) {
     val shape = RoundedCornerShape(brand.radius.dp)
 
     Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp)
+        Modifier.fillMaxWidth().padding(start = pageSide(), end = pageSide(), top = 12.dp, bottom = 8.dp)
             .background(Color(0xFFFEF3C7), shape).border(1.dp, Color(0xFFF59E0B), shape)
             .padding(14.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1601,7 +1614,7 @@ private fun BottomBar(tabs: List<club.campbuddy.shared.model.TabConfig>, selecte
     val words = LocalWords.current
     Column(Modifier.fillMaxWidth().background(brand.surface).navigationBarsPadding()) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(brand.line))
-        FitTabsRow(Modifier.padding(horizontal = 6.dp)) {
+        FitTabsRow(Modifier.pageColumn().padding(horizontal = 6.dp)) {
             tabs.forEach { tab ->
                 val on = tab.key == selected
                 Column(
@@ -1613,10 +1626,12 @@ private fun BottomBar(tabs: List<club.campbuddy.shared.model.TabConfig>, selecte
                         Modifier.fillMaxWidth().widthIn(max = 46.dp).height(26.dp).background(if (on) brand.peach else Color.Transparent, RoundedCornerShape(50)),
                         contentAlignment = Alignment.Center,
                     ) { TabIcon(tab.key, tab.icon, on) }
-                    Text(
+                    // The whole label on one line, a step smaller when six tabs share a small phone with large text (not "Contrib…").
+                    BasicText(
                         words(tab.title),
-                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 10.sp, lineHeight = 12.sp, color = if (on) brand.primaryText else brand.muted),
-                        maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 3.dp),
+                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 10.sp, lineHeight = 12.sp, color = if (on) brand.primaryText else brand.muted, textAlign = TextAlign.Center),
+                        maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 3.dp),
+                        autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = 10.sp, stepSize = 0.5.sp),
                     )
                 }
             }
