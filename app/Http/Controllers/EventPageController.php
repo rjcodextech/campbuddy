@@ -11,6 +11,8 @@ use App\Support\ScheduleDelay;
 use App\Support\EventData;
 use App\Support\HtmlText;
 use App\Support\RosterRoles;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
@@ -184,6 +186,9 @@ class EventPageController extends Controller
     /** Older than this and the scheduled 15-minute refresh has evidently stopped. */
     private const STALE_AFTER_MINUTES = 60;
 
+    /** After the event's site couldn't be reached, pages wait this long before asking it again. */
+    private const UNREACHABLE_RETRY_MINUTES = 30;
+
     /**
      * One of the event's ingested lists (sessions, speakers, sponsors) from
      * the cache. A miss means the data has never been fetched or has expired,
@@ -223,13 +228,22 @@ class EventPageController extends Controller
      */
     private function refreshAfterResponse(Event $event): void
     {
-        if (! Cache::add("event:{$event->id}:ingest-requested", true, now()->addMinutes(5))) {
+        $requested = "event:{$event->id}:ingest-requested";
+
+        if (! Cache::add($requested, true, now()->addMinutes(5))) {
             return;
         }
 
-        defer(function () use ($event) {
+        defer(function () use ($event, $requested) {
             try {
                 FetchSpeakersSponsorsSessionsJob::dispatchSync($event);
+            } catch (ConnectionException) {
+                // The site can't be reached — the job has logged it (a warning
+                // and the fetch log). Asking it again every five minutes won't
+                // help: pages wait half an hour before trying this event again.
+                Cache::put($requested, true, now()->addMinutes(self::UNREACHABLE_RETRY_MINUTES));
+            } catch (LockTimeoutException) {
+                // Another refresh of this event is fetching it right now.
             } catch (Throwable $e) {
                 // Already in the fetch log for the admin; never the visitor's problem.
                 report($e);
@@ -256,6 +270,9 @@ class EventPageController extends Controller
         defer(function () use ($event) {
             try {
                 ParseAttendeeRosterJob::dispatchSync($event);
+            } catch (ConnectionException|LockTimeoutException) {
+                // Site unreachable (the job has logged it) or a roster refresh
+                // already running; the half-hour wait above stands.
             } catch (Throwable $e) {
                 report($e);
             }

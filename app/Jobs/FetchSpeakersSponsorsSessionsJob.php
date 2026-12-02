@@ -10,10 +10,12 @@ use App\Services\WordCampRestClient;
 use App\Support\DataVersion;
 use App\Support\EventData;
 use App\Support\EventTime;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -34,11 +36,32 @@ class FetchSpeakersSponsorsSessionsJob implements ShouldQueue
 
     public function __construct(public readonly Event $event) {}
 
+    /**
+     * Run by the queue worker (the scheduler, campbuddy:run-all), two outcomes
+     * end the run quietly instead of failing it: another refresh of this event
+     * already holds the lock and is fetching the same data, or the site can't
+     * be reached (already logged once below — a warning and the fetch log).
+     * Retrying within the same minute only repeated the request and logged the
+     * same error up to three more times; the next scheduled run tries again.
+     * Run directly (admin "Refresh now", a page, the doctor), the caller still
+     * gets the exception and says what happened.
+     */
     public function handle(): void
     {
-        Cache::lock("ingest:sessions:{$this->event->id}", 300)->block(10, function () {
-            $this->fetchAndCache();
-        });
+        try {
+            Cache::lock("ingest:sessions:{$this->event->id}", 300)->block(10, function () {
+                $this->fetchAndCache();
+            });
+        } catch (LockTimeoutException|ConnectionException $e) {
+            if (! $this->runByQueueWorker()) {
+                throw $e;
+            }
+        }
+    }
+
+    private function runByQueueWorker(): bool
+    {
+        return $this->job !== null && ! $this->job instanceof SyncJob;
     }
 
     /**

@@ -7,10 +7,12 @@ use App\Models\Event;
 use App\Models\FetchLog;
 use App\Services\AttendeeRosterScraper;
 use App\Support\SafeSync;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -34,11 +36,29 @@ class ParseAttendeeRosterJob implements ShouldQueue
 
     public function __construct(public readonly Event $event) {}
 
+    /**
+     * As FetchSpeakersSponsorsSessionsJob::handle: run by the queue worker, a
+     * roster refresh already running for this event, or a site that can't be
+     * reached (already logged once below), ends the run quietly — the next
+     * scheduled run tries again. Run directly, the caller still gets the
+     * exception.
+     */
     public function handle(): void
     {
-        Cache::lock("ingest:roster:{$this->event->id}", 120)->block(10, function () {
-            $this->fetchAndUpsert();
-        });
+        try {
+            Cache::lock("ingest:roster:{$this->event->id}", 120)->block(10, function () {
+                $this->fetchAndUpsert();
+            });
+        } catch (LockTimeoutException|ConnectionException $e) {
+            if (! $this->runByQueueWorker()) {
+                throw $e;
+            }
+        }
+    }
+
+    private function runByQueueWorker(): bool
+    {
+        return $this->job !== null && ! $this->job instanceof SyncJob;
     }
 
     private function fetchAndUpsert(): void

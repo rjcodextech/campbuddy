@@ -14,14 +14,17 @@ use App\Services\AttendeeRosterScraper;
 use Illuminate\Console\Scheduling\Event as ScheduledEvent;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Contracts\Queue\Job as QueueJob;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Sleep;
 use Tests\TestCase;
 
 /**
@@ -411,6 +414,89 @@ class EventIngestionTest extends TestCase
             ->post(route('admin.events.refresh', $event))
             ->assertRedirect(route('admin.events.edit', $event))
             ->assertSessionHas('error', fn ($s) => str_starts_with($s, "Couldn't refresh sessions, speakers and sponsors"));
+    }
+
+    // ---- A site that can't be reached, a refresh already running -----------------
+
+    /** The job as the queue worker runs it (the scheduler, campbuddy:run-all) — not dispatchSync. */
+    private function asQueued(FetchSpeakersSponsorsSessionsJob|ParseAttendeeRosterJob $job): FetchSpeakersSponsorsSessionsJob|ParseAttendeeRosterJob
+    {
+        $job->setJob($this->createStub(QueueJob::class));
+
+        return $job;
+    }
+
+    public function test_a_queued_refresh_ends_quietly_when_the_site_cannot_be_reached(): void
+    {
+        $event = $this->event(['status' => 'active']);
+        Sleep::fake();
+        Http::fake(['*' => fn () => throw new ConnectionException('site down')]);
+
+        // No exception: the queue doesn't retry it three times in the same
+        // minute, nor log it again as an error. The admin still sees it.
+        $this->asQueued(new FetchSpeakersSponsorsSessionsJob($event))->handle();
+        $this->asQueued(new ParseAttendeeRosterJob($event))->handle();
+
+        $this->assertSame(1, FetchLog::where('event_id', $event->id)->where('job_type', 'sessions_speakers_sponsors')->where('status', 'error')->count());
+        $this->assertSame(1, FetchLog::where('event_id', $event->id)->where('job_type', 'roster')->where('status', 'error')->count());
+    }
+
+    public function test_run_directly_an_unreachable_site_still_fails_the_refresh(): void
+    {
+        $event = $this->event(['status' => 'active']);
+        Sleep::fake();
+        Http::fake(['*' => fn () => throw new ConnectionException('site down')]);
+
+        // Admin "Refresh now", the doctor and campbuddy:ingest report the failure.
+        $this->expectException(ConnectionException::class);
+
+        FetchSpeakersSponsorsSessionsJob::dispatchSync($event);
+    }
+
+    public function test_a_queued_refresh_skips_an_event_another_refresh_is_already_fetching(): void
+    {
+        $event = $this->event(['status' => 'active']);
+        $this->freezeTime();
+        Sleep::fake(syncWithCarbon: true); // the lock's ten-second wait passes at once
+        Http::fake();
+        Cache::lock("ingest:sessions:{$event->id}", 300)->get();
+        Cache::lock("ingest:roster:{$event->id}", 120)->get();
+
+        $this->asQueued(new FetchSpeakersSponsorsSessionsJob($event))->handle();
+        $this->asQueued(new ParseAttendeeRosterJob($event))->handle();
+
+        Http::assertNothingSent();
+        $this->assertSame(0, FetchLog::where('event_id', $event->id)->count());
+    }
+
+    public function test_pages_wait_half_an_hour_before_asking_an_unreachable_site_again(): void
+    {
+        $event = $this->event(['status' => 'active']);
+        Cache::put("event:{$event->id}:sessions", [['id' => 1, 'title' => 'Keynote']], 7200);
+        Cache::put("event:{$event->id}:fetched-at", now()->subHours(3), 7200);
+        Sleep::fake();
+        Exceptions::fake();
+        $attempts = 0;
+        Http::fake(['*' => function () use (&$attempts) {
+            $attempts++;
+            throw new ConnectionException('site down');
+        }]);
+
+        $this->get(route('event.my-day', $event))->assertOk()->assertSee('Keynote');
+        $first = $attempts;
+        $this->assertGreaterThan(0, $first);
+
+        // Before: tried again five minutes later, and every time logged an error.
+        $this->travel(10)->minutes();
+        $this->get(route('event.my-day', $event))->assertOk();
+        $this->assertSame($first, $attempts);
+
+        $this->travel(21)->minutes();
+        $this->get(route('event.my-day', $event))->assertOk();
+        $this->assertGreaterThan($first, $attempts);
+
+        // In the fetch log (and as a warning), not reported again as an error.
+        Exceptions::assertNothingReported();
     }
 
     public function test_refetching_branding_runs_immediately_too(): void
