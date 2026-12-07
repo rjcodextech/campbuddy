@@ -54,11 +54,10 @@ class OrganizerAppSocialTest extends TestCase
     {
         $data = $this->getJson($this->url($this->mine), $this->asManager())->assertOk()->json('data');
 
-        $this->assertContains('countdown', collect($data['posts'])->pluck('key')->all());
-        $countdown = collect($data['posts'])->firstWhere('key', 'countdown');
-        $this->assertSame(5, $countdown['days']);
-        $this->assertStringContainsString('utm_content=countdown', $countdown['link']);
-        $this->assertNotSame('', $countdown['caption']);
+        $this->assertSame(['save-the-date', 'venue', 'organizers', 'tickets', 'speakers', 'news', 'sponsors', 'volunteers', 'schedule', 'contributor', 'app', 'thank-you'], collect($data['posts'])->pluck('key')->all());
+        $tickets = collect($data['posts'])->firstWhere('key', 'tickets');
+        $this->assertStringContainsString('utm_content=tickets', $tickets['link']);
+        $this->assertNotSame('', $tickets['caption']);
         $this->assertSame(['primary', 'secondary', 'ink', 'paper'], array_keys($data['colors']));
         $this->assertSame(['badge', 'standee', 'slide', 'social'], collect($data['qr'])->pluck('key')->all());
         $this->assertFalse($data['webhook']['set']);

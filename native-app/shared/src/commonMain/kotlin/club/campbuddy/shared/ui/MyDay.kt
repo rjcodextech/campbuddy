@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
@@ -195,7 +197,14 @@ fun MyDayTab(event: EventDetail, sessions: List<Session>, offline: Boolean, star
     val hoursText = if (totalMinutesPlanned >= 60) "${totalMinutesPlanned / 60}h ${totalMinutesPlanned % 60}m" else "${totalMinutesPlanned}m"
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = pagePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Text(words("tabs.my_day"), style = MaterialTheme.typography.headlineSmall) }
+        item {
+            BasicText(
+                words("tabs.my_day"),
+                style = MaterialTheme.typography.headlineSmall.copy(fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.ExtraBold, color = brand.ink),
+                maxLines = 1, softWrap = false,
+                autoSize = TextAutoSize.StepBased(minFontSize = 15.sp, maxFontSize = 20.sp, stepSize = 0.5.sp),
+            )
+        }
         if (offline) item { OfflineNote() }
         item(key = "schedule-health") {
             ScheduleHealthBanner(

@@ -382,7 +382,10 @@ test('social-reels.js: prepare() and drawFrame() for Posts, Speakers, and Organi
   ];
 
   const posts = [
-    { key: 'save-the-date', label: 'Coming up', content: () => ({ key: 'save-the-date', headline: 'Save the Date', line: '10–11 Oct', body: { type: 'none' } }), captions: () => ({ instagram: 'c', linkedin: 'c', x: 'c' }) },
+    { key: 'save-the-date', label: 'Event announcement', content: () => ({ key: 'save-the-date', headline: 'Save the Date', line: '10–11 Oct', body: { type: 'none' } }), captions: () => ({ instagram: 'c', linkedin: 'c', x: 'c' }) },
+    { key: 'organizers', label: 'Organizers', content: () => ({ key: 'organizers', headline: 'Meet the organizers', line: '1 organizer', body: { type: 'photos', people: people.filter((p) => p.roles.includes('organizer')) } }), captions: () => ({ instagram: 'c', linkedin: 'c', x: 'c' }) },
+    { key: 'speakers', label: 'Speakers', content: () => ({ key: 'speakers', headline: 'Speaker lineup', line: '2 speakers', body: { type: 'photos', people: people.filter((p) => p.roles.includes('speaker')) } }), captions: () => ({ instagram: 'c', linkedin: 'c', x: 'c' }) },
+    { key: 'volunteers', label: 'Volunteers', content: () => ({ key: 'volunteers', headline: 'Our volunteers', line: 'Community', body: { type: 'photos', people: [{ name: 'Asha' }, { name: 'Ravi' }, { name: 'Neha' }] } }), captions: () => ({ instagram: 'c', linkedin: 'c', x: 'c' }) },
   ];
 
   const fullKit = {
@@ -398,7 +401,7 @@ test('social-reels.js: prepare() and drawFrame() for Posts, Speakers, and Organi
   const colors = { primary: '#7c3aed', secondary: '#f59e0b', ink: '#1e1b4b', paper: '#faf5ff' };
 
   const reels = reelList(fullKit, posts);
-  assert.ok(reels.length >= 2, 'Generated reel items for post, speakers, and organizers');
+  assert.equal(reels.length, 4, 'Generated reel items for posts in sequence');
 
   // 1. Post Reel
   const postReelItem = reels.find((r) => r.key === 'post-save-the-date');
@@ -411,17 +414,26 @@ test('social-reels.js: prepare() and drawFrame() for Posts, Speakers, and Organi
   reelInternals.drawFrame(canvasPost.getContext('2d'), preparedPostReel, 0.5);
   assert.ok(canvasPost.getContext('2d').drawCalls.length > 0);
 
-  // 2. Speaker Group Reel with Photo and Initial Fallback
-  const speakerReelItem = reels.find((r) => r.key === 'speaker');
+  // 2. Speaker Post Reel (1 speaker per slide Style B) & Volunteers (3 per slide)
+  const speakerReelItem = reels.find((r) => r.key === 'post-speakers');
   assert.ok(speakerReelItem);
   const preparedSpeakerReel = await reelInternals.prepare(speakerReelItem, fullKit, colors, 'daylight');
   assert.ok(preparedSpeakerReel.photos instanceof Map);
-  assert.ok(preparedSpeakerReel.scenes.length >= 2, 'Speaker reel has scenes');
+  assert.ok(preparedSpeakerReel.scenes.some((s) => s.kind === 'person_b'), 'Speaker reel uses 1-per-slide Style B');
 
   const canvasSpeaker = createMockCanvas(1080, 1920);
   reelInternals.drawFrame(canvasSpeaker.getContext('2d'), preparedSpeakerReel, 1.0);
-  reelInternals.drawFrame(canvasSpeaker.getContext('2d'), preparedSpeakerReel, 2.5);
+  reelInternals.drawFrame(canvasSpeaker.getContext('2d'), preparedSpeakerReel, 3.2);
   assert.ok(canvasSpeaker.getContext('2d').drawCalls.length > 10);
+
+  const orgReelItem = reels.find((r) => r.key === 'post-organizers');
+  const preparedOrgReel = await reelInternals.prepare(orgReelItem, fullKit, colors, 'daylight');
+  assert.ok(preparedOrgReel.scenes.some((s) => s.kind === 'person_b'), 'Organizer reel uses 1-per-slide Style B');
+
+  const volReelItem = reels.find((r) => r.key === 'post-volunteers');
+  const preparedVolReel = await reelInternals.prepare(volReelItem, fullKit, colors, 'daylight');
+  assert.ok(preparedVolReel.scenes.some((s) => s.kind === 'volunteers_3'), 'Volunteer reel uses 3-per-slide layout');
+  reelInternals.drawFrame(createMockCanvas(1080, 1920).getContext('2d'), preparedVolReel, 3.2);
 
   // 3. Text measurement fits inside Instagram Reels safe zone
   const ctx = canvasSpeaker.getContext('2d');
@@ -453,4 +465,71 @@ test('Hidden Studio element canvas reveal does not freeze at 0 opacity', () => {
 
   revealCheck(hiddenCanvas, mockNext);
   assert.equal(paintedAlpha, 1, 'Hidden canvas immediately paints at 100% opacity instead of freezing at 0');
+});
+
+test('All Post, People Card, and Reel templates render cleanly and produce distinct designs', async () => {
+  const colors = { primary: '#c33a19', secondary: '#e39d1c', ink: '#1e1b4b', paper: '#fbf7f0' };
+  const kit = {
+    short: 'WordCamp Test',
+    event: { name: 'WordCamp Test 2026', dates: '12–13 Dec 2026', place: 'Delhi', qr: 'https://campbuddy.club/e/test', hashtags: '#WCTest #WordCamp #Delhi', seed: 42 },
+    speakers: [{ name: 'Asha Rao', photo: null }],
+    sponsors: [{ name: 'Hostinger', logo: null, tier: 'Gold' }],
+    tables: [],
+    schedule: { days: [{ key: '2026-12-12', label: 'Sat 12 Dec' }], sessions: [] },
+  };
+  const postContentData = {
+    key: 'tickets',
+    kicker: 'Tickets',
+    headline: 'Grab your *Early Bird* pass',
+    line: 'Schedule, talks and Contributor Day',
+    body: { type: 'features', items: ['Two full days of talks', 'Offline schedule in CampBuddy', 'Contributor Day tables'] },
+  };
+
+  const postSignatures = new Set();
+  for (const design of ['blueprint', 'daylight', 'classic', 'poster', 'frame', 'ticket', 'magazine', 'split', 'minimal']) {
+    const c = createMockCanvas(1080, 1350);
+    await drawEventPost(c, '1080x1350', design, postContentData, kit, colors);
+    const sig = c.getContext('2d').drawCalls.map((d) => `${d.type}:${d.x ?? ''},${d.y ?? ''}`).join('|');
+    assert.ok(c.getContext('2d').drawCalls.length > 15, `${design} post renders cleanly`);
+    postSignatures.add(sig);
+  }
+  assert.equal(postSignatures.size, 9, 'Every one of the 9 post templates has a distinct draw architecture');
+
+  const personData = {
+    id: 7,
+    name: 'Kavita Rao',
+    roles: ['speaker'],
+    role_labels: ['Speaker'],
+    talk: 'Modern WordPress Blocks',
+    photo: null,
+  };
+  const peopleSignatures = new Set();
+  for (const design of ['blueprint', 'daylight', 'classic', 'polaroid', 'badge', 'split', 'minimal', 'spotlight', 'arch']) {
+    const c = createMockCanvas(1080, 1350);
+    await drawPersonCard(c, '1080x1350', design, personData, kit, colors);
+    const sig = c.getContext('2d').drawCalls.map((d) => `${d.type}:${d.x ?? ''},${d.y ?? ''}`).join('|');
+    assert.ok(c.getContext('2d').drawCalls.length > 12, `${design} people card renders cleanly`);
+    peopleSignatures.add(sig);
+  }
+  assert.equal(peopleSignatures.size, 9, 'Every one of the 9 people card templates has a distinct draw architecture');
+
+  const reelItem = {
+    key: 'post-tickets',
+    title: 'Tickets',
+    mood: 'bright',
+    captions: () => ({ instagram: 'c', linkedin: 'c', x: 'c' }),
+    build: () => ({ kind: 'post', label: 'Tickets', utm: 'tickets', content: postContentData, pages: [postContentData] }),
+  };
+  const reelSignatures = new Set();
+  for (const tpl of ['blueprint', 'pulse', 'daylight', 'stage', 'poster', 'photo', 'minimal']) {
+    const prepared = await reelInternals.prepare({ ...reelItem, template: tpl }, kit, colors, 'daylight');
+    const c = createMockCanvas(1080, 1920);
+    reelInternals.drawFrame(c.getContext('2d'), prepared, 0.5);
+    reelInternals.drawFrame(c.getContext('2d'), prepared, 3.6);
+    reelInternals.drawFrame(c.getContext('2d'), prepared, Math.max(0.5, prepared.duration - 1));
+    const sig = c.getContext('2d').drawCalls.map((d) => `${d.type}:${d.x ?? ''},${d.y ?? ''}`).join('|');
+    assert.ok(c.getContext('2d').drawCalls.length > 20, `${tpl} reel renders cleanly`);
+    reelSignatures.add(sig);
+  }
+  assert.equal(reelSignatures.size, 7, 'Every one of the 7 reel templates has a distinct draw architecture');
 });

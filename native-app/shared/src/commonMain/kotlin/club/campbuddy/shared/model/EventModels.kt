@@ -9,6 +9,7 @@ data class Data<T>(val data: T)
 
 @Serializable
 data class EventCard(
+    val id: Long? = null,
     val slug: String,
     val name: String,
     @SerialName("short_name") val shortName: String? = null,
@@ -28,6 +29,7 @@ data class EventCard(
 
 @Serializable
 data class EventDetail(
+    val id: Long? = null,
     val slug: String,
     val name: String,
     @SerialName("short_name") val shortName: String? = null,

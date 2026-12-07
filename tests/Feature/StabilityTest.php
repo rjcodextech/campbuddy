@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Jobs\FetchSpeakersSponsorsSessionsJob;
 use App\Models\Event;
+use App\Models\FetchLog;
 use App\Models\User;
 use App\Support\EventData;
 use App\Support\SystemHealth;
@@ -152,5 +153,66 @@ class StabilityTest extends TestCase
         $this->assertSame('', file_get_contents($log), 'logs emptied');
         Process::assertRan(fn ($process) => $process->command === ['npm', 'run', 'build']);
         @unlink($log);
+    }
+
+    public function test_doctor_reports_http_errors_cleanly_without_dumping_html(): void
+    {
+        $this->event();
+        Cache::forever(SystemHealth::HEARTBEAT_KEY, now()->toIso8601String());
+        Http::fake([
+            self::SITE.'/wp-json/wp/v2/sessions*' => Http::response([['id' => 1, 'title' => ['rendered' => 'Keynote'], 'meta' => []]], 200, ['X-WP-TotalPages' => '1']),
+            self::SITE.'/wp-json/wp/v2/*' => Http::response([], 200, ['X-WP-TotalPages' => '1']),
+            self::SITE.'/attendees/' => Http::response('<!DOCTYPE html><html lang="en-GB"><head><title>404</title></head><body>Not found</body></html>', 404),
+            '*' => Http::response('', 404),
+        ]);
+
+        $this->artisan('campbuddy:doctor --no-build --keep-logs')
+            ->expectsOutputToContain('the site answered HTTP 404')
+            ->doesntExpectOutputToContain('<!DOCTYPE html>')
+            ->assertFailed();
+    }
+
+    public function test_doctor_marks_an_uncaught_step_failure_as_failed_not_nothing_to_do(): void
+    {
+        $this->event();
+        Cache::forever(SystemHealth::HEARTBEAT_KEY, now()->toIso8601String());
+        Http::fake([
+            self::SITE.'/wp-json/wp/v2/sessions*' => Http::response([['id' => 1, 'title' => ['rendered' => 'Keynote'], 'meta' => []]], 200, ['X-WP-TotalPages' => '1']),
+            self::SITE.'/wp-json/wp/v2/*' => Http::response([], 200, ['X-WP-TotalPages' => '1']),
+            self::SITE.'/attendees/' => Http::response('<ul class="tix-attendee-list"></ul>'),
+            '*' => Http::response('', 404),
+        ]);
+
+        FetchLog::creating(function (FetchLog $log) {
+            if ($log->job_type === 'roster') {
+                throw new \RuntimeException("db write failed\n<b>details</b>");
+            }
+        });
+
+        try {
+            $this->artisan('campbuddy:doctor --no-build --keep-logs')
+                ->expectsOutputToContain('db write failed details')
+                ->doesntExpectOutputToContain('nothing to do')
+                ->assertFailed();
+        } finally {
+            FetchLog::flushEventListeners();
+        }
+    }
+
+    public function test_ingest_command_continues_past_a_failing_step_and_reports_cleanly(): void
+    {
+        $event = $this->event();
+        Http::fake([
+            self::SITE.'/wp-json/wp/v2/sessions*' => Http::response([['id' => 1, 'title' => ['rendered' => 'Keynote'], 'meta' => []]], 200, ['X-WP-TotalPages' => '1']),
+            self::SITE.'/wp-json/wp/v2/*' => Http::response([], 200, ['X-WP-TotalPages' => '1']),
+            self::SITE.'/attendees/' => Http::response('<!DOCTYPE html><html><body>404</body></html>', 404),
+            '*' => Http::response('', 404),
+        ]);
+
+        $this->artisan('campbuddy:ingest', ['slug' => $event->slug])
+            ->expectsOutputToContain('the site answered HTTP 404')
+            ->expectsOutputToContain('Reading Contributor Day tables')
+            ->doesntExpectOutputToContain('<!DOCTYPE html>')
+            ->assertFailed();
     }
 }

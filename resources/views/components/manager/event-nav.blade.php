@@ -16,6 +16,7 @@
         ],
         'People' => [
             'attendees' => ['Attendees', route('manager.events.attendees', $event), null, 'users'],
+            'photos' => ['Photos & Logos', route('manager.events.photos.index', $event), null, 'photo'],
             'tables' => ['Contributor Day', route('manager.events.tables', $event), null, 'code'],
         ],
         'On the day' => [

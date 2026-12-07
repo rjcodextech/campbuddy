@@ -2,11 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\FetchSpeakersSponsorsSessionsJob;
 use App\Models\AttendeeRoster;
 use App\Models\Event;
 use App\Models\EventManager;
 use App\Models\EventManagerChange;
 use App\Models\User;
+use App\Services\WordCampNormalizer;
+use App\Services\WordCampRestClient;
 use App\Support\EventData;
 use App\Support\SocialFacts;
 use App\Support\SocialKit;
@@ -52,18 +55,14 @@ class SocialMediaTest extends TestCase
         $this->assertSame('#WordCamp #WordPress #WCRajasthan #WCRajasthan2026', SocialKit::hashtags($this->event));
 
         $posts = collect(SocialKit::posts($this->event, CarbonImmutable::parse('2026-09-21 10:00', 'Asia/Kolkata')))->keyBy('key');
-        // The card shows the big number; the headline says what it counts to, never the number (it changes daily).
-        $this->assertSame(12, $posts['countdown']['days']);
-        $this->assertDoesNotMatchRegularExpression('/\d/', $posts['countdown']['headline']);
-        $this->assertStringContainsString('12 days to go until WordCamp Rajasthan 2026.', $posts['countdown']['caption']);
+        $this->assertSame(['save-the-date', 'venue', 'organizers', 'tickets', 'speakers', 'news', 'sponsors', 'volunteers', 'schedule', 'contributor', 'app', 'thank-you'], $posts->keys()->all());
         $this->assertSame('1 speaker', $posts['schedule']['line']);
-        $this->assertFalse($posts->has('today'), 'sessions without times: no empty day card');
-        $this->assertFalse($posts->has('spotlight'));
+        $this->assertTrue($posts->has('tickets'), 'tickets announcement is always present');
+        $this->assertSame('Early bird & release', $posts['tickets']['card']);
+        $this->assertCount(5, $posts['app']['rows'], 'app lists all CampBuddy USPs');
         foreach ($posts as $key => $post) {
             $this->assertStringContainsString('CampBuddy', $post['caption'], "{$key}: CampBuddy is talking");
-            // Its own short link (ShortLinkController carries the utm_ tags on); First WordCamp? links the guide, tagged.
-            $own = $key === 'first-timer' ? "utm_campaign=wordcamp-rajasthan-2026&utm_content={$key}" : SocialKit::shortLink($this->event, $key);
-            $this->assertStringContainsString($own, $post['caption'], "{$key}: its own tagged link");
+            $this->assertStringContainsString(SocialKit::shortLink($this->event, $key), $post['caption'], "{$key}: its own tagged link");
         }
     }
 
@@ -162,8 +161,10 @@ class SocialMediaTest extends TestCase
         $this->assertSame('15 Janpath Rd, New Delhi', $posts['venue']['line']);
         $this->assertSame('Getting there', $posts['venue']['card']);
         $this->assertSame('2 tracks · 2 speakers · 1 workshop', $posts['schedule']['line']);
-        $this->assertStringContainsString('40+', $posts['meet']['headline'], '46 people, said as 40+');
-        $this->assertSame('1 organizer · 2 speakers', $posts['meet']['line']);
+        $this->assertStringContainsString('40+', $posts['app']['line'], '46 people, said as 40+');
+        $this->assertStringContainsString('₹949', $posts['tickets']['headline']);
+        $this->assertSame('The team making WordCamp Rajasthan happen', $posts['organizers']['line']);
+        $this->assertStringContainsString('1 person making it happen', $posts['organizers']['caption']);
         $this->assertSame('Contributor Day · Sat 3 Oct', $posts['contributor']['kicker']);
         // The captions say the facts a line each, under the hook: the days, the venue with its metro, the ticket and its page.
         $this->assertStringContainsString("📅 Sat 3 Oct: Contributor Day · Sun 4 Oct: 3 sessions
@@ -190,8 +191,8 @@ class SocialMediaTest extends TestCase
 
         $kit = SocialKit::data($this->event);
 
-        // Fifteen posts, in the order an event is promoted (SocialPlan).
-        $this->assertSame(['save-the-date', 'venue', 'speakers', 'sponsors', 'schedule', 'first-timer', 'contributor', 'wpsimplified', 'app', 'meet', 'countdown', 'today', 'spotlight', 'moments', 'thank-you'], array_column($kit['posts'], 'key'));
+        // Twelve posts, in the order an event is promoted (SocialPlan).
+        $this->assertSame(['save-the-date', 'venue', 'organizers', 'tickets', 'speakers', 'news', 'sponsors', 'volunteers', 'schedule', 'contributor', 'app', 'thank-you'], array_column($kit['posts'], 'key'));
         $this->assertStringContainsString('utm_source=campbuddy&utm_medium=social&utm_campaign=wordcamp-rajasthan-2026', $kit['event']['qr']);
         $this->assertSame(crc32('wordcamp-rajasthan-2026'), $kit['event']['seed']);
         $this->assertSame([['key' => '2026-10-03', 'label' => 'Sat 3 Oct'], ['key' => '2026-10-04', 'label' => 'Sun 4 Oct']], $kit['schedule']['days']);
@@ -385,5 +386,49 @@ class SocialMediaTest extends TestCase
         ], ['Accept' => 'application/json'])->assertOk();
         $this->assertStringContainsString('countdown', EventManagerChange::latest('id')->first()->summary);
         $this->post(route('manager.events.social.publish', $other->id), ['caption' => 'x', 'kind' => 'x'])->assertNotFound();
+    }
+
+    public function test_blog_posts_are_fetched_normalized_and_exposed_in_social_kit(): void
+    {
+        Http::fake([
+            'rajasthan.wordcamp.org/2026/wp-json/wp/v2/posts*' => Http::response([
+                [
+                    'id' => 101,
+                    'date' => '2026-09-10T09:00:00',
+                    'link' => 'https://rajasthan.wordcamp.org/2026/early-bird-tickets/',
+                    'title' => ['rendered' => 'Early Bird &amp; Microsponsor Tickets'],
+                    'excerpt' => ['rendered' => '<p>Grab your pass before the first batch sells out.</p>'],
+                ],
+            ], 200),
+            'rajasthan.wordcamp.org/2026/wp-json/wp/v2/*' => Http::response([], 200),
+        ]);
+
+        $client = new WordCampRestClient('https://rajasthan.wordcamp.org/2026');
+        $raw = $client->fetchBlogPosts();
+        $normalized = (new WordCampNormalizer($client))->normalizeBlogPosts($raw);
+        $this->assertCount(1, $normalized);
+        $this->assertSame('Early Bird & Microsponsor Tickets', $normalized[0]['title']);
+        $this->assertSame('Grab your pass before the first batch sells out.', $normalized[0]['summary']);
+        $this->assertSame('10 Sep 2026', $normalized[0]['date_label']);
+
+        FetchSpeakersSponsorsSessionsJob::dispatchSync($this->event);
+        $stored = EventData::get($this->event->id, 'news');
+        $this->assertCount(1, $stored);
+        $this->assertSame('Early Bird & Microsponsor Tickets', $stored[0]['title']);
+
+        $kit = SocialKit::data($this->event->fresh());
+        $this->assertCount(1, $kit['news']);
+        $newsPost = collect($kit['posts'])->firstWhere('key', 'news');
+        $this->assertSame('Early Bird & Microsponsor Tickets', $newsPost['rows'][0]['title']);
+    }
+
+    public function test_missing_blog_posts_endpoint_returns_empty_without_failing(): void
+    {
+        Http::fake([
+            'rajasthan.wordcamp.org/2026/wp-json/wp/v2/posts*' => Http::response(['code' => 'rest_no_route'], 404),
+        ]);
+
+        $raw = (new WordCampRestClient('https://rajasthan.wordcamp.org/2026'))->fetchBlogPosts();
+        $this->assertSame([], $raw);
     }
 }

@@ -125,8 +125,10 @@ class SocialKit
         $named = fn (array $list) => $list !== [] && count($list) <= 30 ? SocialCaptions::names(array_column($list, 'name')) : null;
         $speakerNames = $named(self::speakers($event));
         $sponsorNames = $named(self::sponsors($event));
+        $organizerNames = $named(array_map(fn ($p) => ['name' => $p['name'] ?? ''], EventData::get($event->id, 'organizers') ?? []));
+        $volunteerNames = $named(array_map(fn ($p) => ['name' => $p['name'] ?? ''], EventData::get($event->id, 'volunteers') ?? []));
+        $newsItems = self::news($event);
         $sched = self::schedule($event, $now);
-        $timed = $sched['sessions'] !== [];
         $dayCount = count($sched['days']);
         $days = self::daysToGo($event, $now);
         // The site's own tagline ("Dil se Dilli, code se community"), as the site says it.
@@ -166,24 +168,25 @@ class SocialKit
         $captionFacts = self::captionFacts($f, $speakers);
         $factsFor = [
             'save-the-date' => ['when', 'where', 'tickets'],
-            'countdown' => ['when', 'where', 'tickets'],
-            'schedule' => ['when', 'talks'],
-            'app' => ['when', 'where'],
-            'speakers' => ['talks', 'when', 'tickets'],
-            'sponsors' => ['when', 'where'],
-            'contributor' => ['contributor', 'where'],
-            'meet' => ['people', 'when', 'tickets'],
             'venue' => ['where', 'when', 'tickets'],
-            'first-timer' => ['when', 'where', 'tickets'],
-            'wpsimplified' => ['when', 'talks'],
+            'organizers' => ['when', 'where'],
             'tickets' => ['tickets', 'when', 'where', 'talks'],
+            'speakers' => ['talks', 'when', 'tickets'],
+            'news' => ['when', 'where'],
+            'sponsors' => ['when', 'where'],
+            'volunteers' => ['when', 'where'],
+            'schedule' => ['when', 'talks'],
+            'contributor' => ['contributor', 'where'],
+            'app' => ['when', 'where'],
         ];
         // Each post's topic hashtag, after the event's own.
         $topicsFor = [
-            'save-the-date' => ['#WordPressCommunity'], 'speakers' => ['#WordPressCommunity'], 'schedule' => ['#WordPressCommunity'],
-            'contributor' => ['#ContributorDay'], 'first-timer' => ['#FirstWordCamp'], 'wpsimplified' => ['#LearnWordPress'],
-            'meet' => ['#WordPressCommunity'], 'sponsors' => ['#OpenSource'], 'thank-you' => ['#WordPressCommunity'], 'moments' => ['#WordPressCommunity'],
-            'tickets' => ['#WordPressCommunity'],
+            'save-the-date' => ['#WordPressCommunity'], 'organizers' => ['#WordPressCommunity'],
+            'tickets' => ['#WordPressCommunity'], 'speakers' => ['#WordPressCommunity'],
+            'news' => ['#WordPressCommunity'], 'sponsors' => ['#OpenSource'],
+            'volunteers' => ['#WordPressCommunity'], 'schedule' => ['#WordPressCommunity'],
+            'contributor' => ['#ContributorDay'], 'app' => ['#WordPressCommunity'],
+            'thank-you' => ['#WordPressCommunity'],
         ];
         $titles = fn (array $list) => array_map(fn ($r) => $r['title'], $rows($list));
         $first = $f['days'][0] ?? null;
@@ -202,37 +205,32 @@ class SocialKit
             ['icon' => 'clock', 'title' => 'Save a talk, get a reminder before it'],
         ]);
         $appRows = $rows([
-            ['icon' => 'mic', 'title' => $f['sessions'] ? "All {$f['sessions']} sessions, with reminders" : 'The full schedule, with reminders'],
-            ['icon' => 'users', 'title' => 'People who share your interests'],
-            $contrib || $f['tables'] ? ['icon' => 'laptop', 'title' => 'Your Contributor Day table'] : null,
-            $f['sponsors'] ? ['icon' => 'gift', 'title' => 'Deals from the sponsors'] : null,
+            ['icon' => 'mic', 'title' => $f['sessions'] ? "All {$f['sessions']} sessions with reminders" : 'Full schedule with talk reminders', 'meta' => 'Get a nudge before every saved talk'],
+            ['icon' => 'phone', 'title' => 'Works 100% offline', 'meta' => 'Schedule, venue & notes stay on your phone'],
+            ['icon' => 'users', 'title' => 'Find attendees & swap Camp Cards', 'meta' => 'See who shares your interests and connect via QR'],
+            ['icon' => 'laptop', 'title' => 'Contributor Day table matcher', 'meta' => 'Three quick questions to pick your team'],
+            ['icon' => 'gift', 'title' => 'Sponsor deals, venue & Wi-Fi details', 'meta' => 'First-timer guide & emergency contacts too'],
         ]);
-        $meetRows = $rows([
-            ['icon' => 'users', 'title' => 'See who shares your interests'],
-            ['icon' => 'smile', 'title' => 'Say hi with one tap'],
-            ['icon' => 'qr', 'title' => 'Swap Camp Cards with a QR'],
-            $contrib ? ['icon' => 'laptop', 'title' => 'Sit together on Contributor Day', 'meta' => $contrib['label']] : null,
-        ]);
-        $firstRows = $rows([
-            $first ? ['icon' => 'clock', 'title' => "Doors open {$first['first']}", 'meta' => $first['label'].($venueName !== '' ? " · {$venueName}" : '')] : null,
-            $contrib ? ['icon' => 'laptop', 'title' => 'Contributor Day needs no coding', 'meta' => 'Every table welcomes first-timers'] : null,
-            $crowd ? ['icon' => 'users', 'title' => "{$crowd} people to meet"] : ['icon' => 'users', 'title' => 'How to meet people'],
-            ['icon' => 'bag', 'title' => "What to bring, words you'll hear", 'meta' => 'In the 5-minute guide'],
-        ]);
-        // What a ticket gets you (the ticket-value post): the days, the talks, the people, the sponsors' booths.
+        // What a ticket gets you (Early Bird / First Release): always shown, with price when parsed.
         $ticketRows = $rows([
             $dayN ? ['icon' => 'calendar', 'title' => $count($dayN, 'day', 'days').': '.implode(' + ', array_unique(array_map(fn ($d) => $d['kind'] === 'contributor' ? 'Contributor Day' : $talkWords, $f['days']))), 'meta' => $dates] : ($dates !== '' ? ['icon' => 'calendar', 'title' => $dates] : null),
-            $f['sessions'] ? ['icon' => 'mic', 'title' => $count($f['sessions'], 'session', 'sessions').($f['tracks'] > 1 ? " in {$f['tracks']} tracks" : ''), 'meta' => $speakers ? $count($speakers, 'speaker', 'speakers') : null] : null,
-            $crowd ? ['icon' => 'users', 'title' => "{$crowd} people to meet", 'meta' => 'The hallway track'] : null,
-            $f['sponsors'] ? ['icon' => 'gift', 'title' => $count($f['sponsors'], 'sponsor booth', 'sponsor booths'), 'meta' => 'Deals for attendees'] : null,
+            $f['sessions'] ? ['icon' => 'mic', 'title' => $count($f['sessions'], 'session', 'sessions').($f['tracks'] > 1 ? " in {$f['tracks']} tracks" : ''), 'meta' => $speakers ? $count($speakers, 'speaker', 'speakers') : null] : ['icon' => 'mic', 'title' => 'Talks, workshops & Q&A', 'meta' => 'Across the full event'],
+            $crowd ? ['icon' => 'users', 'title' => "{$crowd} people to meet", 'meta' => 'The hallway track'] : ['icon' => 'users', 'title' => 'Meet the WordPress community', 'meta' => 'The hallway track'],
+            $f['sponsors'] ? ['icon' => 'gift', 'title' => $count($f['sponsors'], 'sponsor booth', 'sponsor booths'), 'meta' => 'Deals for attendees'] : ['icon' => 'ticket', 'title' => 'Early bird & standard passes', 'meta' => 'Limited seats — book on the site'],
         ]);
-        $people = array_filter([$f['organizers'] ? $count($f['organizers'], 'organizer', 'organizers') : null, $f['volunteers'] ? $count($f['volunteers'], 'volunteer', 'volunteers') : null, $f['speakers'] ? $count($f['speakers'], 'speaker', 'speakers') : null]);
+        $newsRows = $newsItems !== []
+            ? array_map(fn ($item) => ['icon' => 'book', 'title' => $item['title'], 'meta' => $item['date_label'] ?? $item['summary']], array_slice($newsItems, 0, 4))
+            : [
+                ['icon' => 'book', 'title' => 'Announcements from the organizers', 'meta' => 'Latest updates as they are published'],
+                ['icon' => 'calendar', 'title' => 'Schedule & speaker news', 'meta' => 'Synced automatically into CampBuddy'],
+                ['icon' => 'map-pin', 'title' => 'Venue & Contributor Day notes', 'meta' => 'Everything important in one place'],
+            ];
+        $price = $f['ticket']['price'] ?? null;
 
         $posts = [
             [
                 'key' => 'save-the-date',
-                'label' => 'Coming up',
-                // The pill says when and where; the site's tagline, when it has one, is the line under the headline.
+                'label' => 'Event announcement',
                 'kicker' => trim($dates.($city !== '' ? ' · '.$city : ''), ' ·') ?: $pick('std-kicker', ['Coming up', 'Save the date', 'Mark your calendar']),
                 'headline' => $dayN > 1 && $city !== '' ? $pick('std-head', ["*{$short}* is coming", "Save the date: *{$short}*", "{$dayN} days of *WordPress* in {$city}"]) : $pick('std-head', ["*{$short}* is coming", "Save the date: *{$short}*", "See you at *{$short}*"]),
                 'line' => $tagline ?? ($venueName !== '' ? $venueName : $when),
@@ -247,29 +245,124 @@ class SocialKit
                 ]),
             ],
             [
-                'key' => 'countdown',
-                'label' => 'Countdown',
-                'kicker' => $first ? "{$first['label']} · {$city}" : 'Countdown',
-                // The big number is the card's; the headline says what it counts to (it never repeats the number,
-                // which the studio changes as the days pass).
-                'headline' => $days === null ? "{$short} is here" : ($days === 1 ? $pick('cd-one', ['See you *tomorrow*', '*Tomorrow*: '.$short]) : $pick('cd-head', ["*{$short}* is almost here", "Get ready for *{$short}*", "The countdown to *{$short}*"])),
-                'line' => $first && $venueName !== '' ? "Doors open {$first['first']} at {$venueName}" : $pick('cd-line', ['Get ready with CampBuddy', 'Plan your days in CampBuddy', 'Your schedule is ready in CampBuddy']),
-                'card' => 'Days to go',
-                'body' => 'countdown',
-                'days' => $days,
-                // No other number in these words: the studio changes the count of days as the days pass.
-                'parts' => [
-                    'hook' => $days === null ? "{$name} is here!" : ($days === 1 ? "{$name} is tomorrow!" : "{$days} days to go until {$name}."),
-                    'cta' => 'Get ready in CampBuddy',
-                ] + $pick('cd-caption', [
-                    ['body' => 'Pick your sessions, find people to meet and pack the right things. CampBuddy has the schedule, reminders and a packing list, free and without a sign-up.'],
-                    ['body' => 'Time to plan: save the talks you want, see who shares your interests and get a reminder before each session.'],
-                    ['body' => 'Make your plan now and enjoy the day: the schedule, reminders and a packing list are all in CampBuddy.'],
+                'key' => 'venue',
+                'label' => 'Venue announcement',
+                'kicker' => $pick('ven-kicker', ['Getting there', 'The venue', 'Where it happens']),
+                'headline' => $venueName !== '' ? $pick('ven-head', ["See you at *{$venueName}*", "*{$short}* happens here", "Your way to *{$venueName}*"]) : "Where *{$short}* happens",
+                'line' => $venueRest !== '' ? $venueRest : $when,
+                'card' => 'Getting there',
+                'body' => 'points',
+                'points' => $titles($venueRows),
+                'rows' => $venueRows,
+                'parts' => ['cta' => 'Get the venue details in CampBuddy'] + $pick('ven-caption', [
+                    ['hook' => "Here's how to get to {$name}.", 'body' => 'Directions, Wi-Fi, food and everything you need on the day are in CampBuddy, free and without a sign-up.'],
+                    ['hook' => "Where is {$name}? Right here.", 'body' => 'Plan your way in, and find the Wi-Fi, food and help desk in CampBuddy.'],
+                    ['hook' => "Mark the place for {$name}.", 'body' => 'CampBuddy has the venue details, the schedule and the people to meet, all on your phone.'],
                 ]),
             ],
             [
+                'key' => 'organizers',
+                'label' => 'Organizers announcement',
+                'kicker' => 'Organizers',
+                'headline' => $f['organizers'] > 1 ? "*{$f['organizers']} organizers* behind {$short}" : "Meet the {$short} *organizers*",
+                'line' => "The team making {$short} happen",
+                'card' => 'Organizers',
+                'body' => 'photos',
+                'parts' => [
+                    'hook' => "Meet the organizers of {$name}".($f['organizers'] ? ': '.$count($f['organizers'], 'person', 'people').' making it happen' : '').'.',
+                    'extra' => $organizerNames !== null ? "With {$organizerNames}." : null,
+                    'body' => 'Organizers are the community volunteers who plan every detail of a WordCamp. Say thanks when you see them!',
+                    'cta' => 'Find the team in CampBuddy',
+                ],
+            ],
+            [
+                'key' => 'tickets',
+                'label' => 'Tickets announcement',
+                'kicker' => trim($dates.($city !== '' ? ' · '.$city : ''), ' ·') ?: 'Tickets',
+                'headline' => $price
+                    ? $pick('tix-head', ["What *{$price}* gets you", "Your *{$price}* ticket gets you", "*{$price}* for all of {$short}"])
+                    : $pick('tix-eb-head', ['*Early Bird* tickets are out', "First release: *{$short}* tickets", "Grab your *{$short}* ticket"]),
+                'line' => $f['ticketsUrl'] ? 'Tickets on '.preg_replace('~^https?://~', '', rtrim($f['ticketsUrl'], '/')) : "Tickets on the {$short} site",
+                'card' => $price ? 'Ticket value' : 'Early bird & release',
+                'body' => 'points',
+                'points' => $titles($ticketRows),
+                'rows' => $ticketRows,
+                'parts' => [
+                    'hook' => $price ? "What does a {$price} ticket to {$name} get you?" : "Tickets for {$name} are open — catch the early bird release!",
+                    'body' => 'WordCamp tickets stay affordable thanks to the sponsors and volunteers. Get yours on the WordCamp site, then plan your days in CampBuddy, free and without a sign-up.',
+                    'cta' => 'Plan your days in CampBuddy',
+                ],
+            ],
+            [
+                'key' => 'speakers',
+                'label' => 'Speakers announcement',
+                'kicker' => 'Speakers',
+                'headline' => $speakers > 1 ? $pick('spk-head', ["*{$speakers} speakers* at {$short}", "Meet the {$short} *speakers*", "On stage at *{$short}*"]) : $pick('spk-head', ["Meet the {$short} *speakers*", "The voices of *{$short}*", "On stage at *{$short}*"]),
+                'line' => implode(' · ', array_filter([$f['sessions'] ? $count($f['sessions'], 'session', 'sessions') : null, $f['tracks'] > 1 ? "{$f['tracks']} tracks" : null, $talkDays ? $talkDays[0]['label'] : null])) ?: $pick('spk-line', ['Their talks are in CampBuddy', 'Save their talks in CampBuddy', 'Get a reminder before each talk']),
+                'card' => 'On stage',
+                'body' => 'photos',
+                'parts' => [
+                    'hook' => "Meet the speakers of {$name}".($speakers ? ': '.$count($speakers, 'person sharing what they know', 'people sharing what they know') : '').'.',
+                    'extra' => $speakerNames !== null ? "With {$speakerNames}." : null,
+                    'cta' => 'Save their talks in CampBuddy',
+                ] + $pick('spk-caption', [
+                    ['body' => 'Find every talk, save the ones you want and get a reminder before it starts.'],
+                    ['body' => "See who is talking about what, and save the talks you don't want to miss."],
+                    ['body' => 'Their talks are in CampBuddy: save yours and get a nudge before they start.'],
+                ]),
+            ],
+            [
+                'key' => 'news',
+                'label' => 'Event news & blog',
+                'picker' => $newsItems !== [] ? 'news' : null,
+                'kicker' => $newsItems !== [] && ! empty($newsItems[0]['date_label']) ? "Blog · {$newsItems[0]['date_label']}" : 'Event news',
+                'headline' => $newsItems !== [] ? $newsItems[0]['title'] : "News & updates from *{$short}*",
+                'line' => $newsItems !== [] ? ($newsItems[0]['summary'] ?: "Published on the {$short} blog") : 'Latest announcements from the WordCamp site',
+                'card' => 'Latest news',
+                'body' => 'points',
+                'points' => $titles($newsRows),
+                'rows' => $newsRows,
+                'parts' => [
+                    'hook' => $newsItems !== [] ? "Latest from {$name}: \"{$newsItems[0]['title']}\"." : "Stay up to date with {$name}.",
+                    'body' => $newsItems !== [] && ! empty($newsItems[0]['summary']) ? $newsItems[0]['summary'] : 'Read the latest announcements from the organizers and keep all event details handy in CampBuddy.',
+                    'cta' => "Follow {$short} updates in CampBuddy",
+                ],
+            ],
+            [
+                'key' => 'sponsors',
+                'label' => 'Sponsors announcement',
+                'kicker' => $pick('spo-kicker', ['Say hi at their booths', 'Sponsors', 'Thank you, sponsors']),
+                'headline' => $f['sponsors'] > 1 ? $pick('spo-head', ["*{$f['sponsors']} sponsors* make {$short} happen", "The sponsors behind *{$short}*", "Thanks to these *{$f['sponsors']} sponsors*"]) : $pick('spo-head', ['The sponsors who make it *happen*', "The sponsors behind *{$short}*", 'Thanks to these *sponsors*']),
+                'line' => $talkDays ? "Visit their booths on {$talkDays[0]['label']}" : 'Their deals are in CampBuddy',
+                'card' => 'Made possible by',
+                'body' => 'logos',
+                'parts' => [
+                    'extra' => $sponsorNames !== null ? "Thank you, {$sponsorNames}." : null,
+                    'cta' => 'See their attendee deals in CampBuddy',
+                ] + $pick('spo-caption', [
+                    ['hook' => "These sponsors help keep {$name} affordable.", 'body' => 'Stop by their booths to say thanks, and find the deals they offer attendees in CampBuddy.'],
+                    ['hook' => "{$name} happens with help from these sponsors.", 'body' => 'Visit their booths and see their attendee deals in CampBuddy.'],
+                    ['hook' => "Say thanks to the sponsors of {$name}.", 'body' => 'Drop by their booths, and check CampBuddy for the deals they offer attendees.'],
+                ]),
+            ],
+            [
+                'key' => 'volunteers',
+                'label' => 'Volunteers announcement',
+                'kicker' => 'Volunteers',
+                'headline' => $f['volunteers'] > 1 ? "*{$f['volunteers']} volunteers* keeping {$short} running" : "Meet the {$short} *volunteers*",
+                'line' => "Say thanks when you see them at {$short}",
+                'card' => 'Volunteers',
+                'body' => 'photos',
+                'parts' => [
+                    'hook' => "Meet the volunteers of {$name}".($f['volunteers'] ? ': '.$count($f['volunteers'], 'person', 'people').' keeping the day running' : '').'.',
+                    'extra' => $volunteerNames !== null ? "Thank you, {$volunteerNames}." : null,
+                    'body' => 'Volunteers help at registration, rooms and hallways so everyone has a great WordCamp. Say thanks when you see them!',
+                    'cta' => 'Find everyone in CampBuddy',
+                ],
+            ],
+            [
                 'key' => 'schedule',
-                'label' => 'Schedule in CampBuddy',
+                'label' => 'Schedule announcement',
                 'kicker' => 'The schedule is out',
                 'headline' => $f['sessions'] ? $pick('sch-head', ["*{$f['sessions']} sessions* to pick from", "Your {$short} schedule is *out*", "Plan your *{$short}* in minutes"]) : $pick('sch-head', ['The full schedule, in your *pocket*', 'Every talk, *one tap* away', "Plan your *{$short}* in minutes"]),
                 'line' => implode(' · ', array_filter([$f['tracks'] > 1 ? "{$f['tracks']} tracks" : null, $speakers ? $count($speakers, 'speaker', 'speakers') : null, $f['workshops'] ? $count($f['workshops'], 'workshop', 'workshops') : null])) ?: $when,
@@ -287,80 +380,8 @@ class SocialKit
                 ]),
             ],
             [
-                'key' => 'app',
-                'label' => 'Get CampBuddy',
-                'kicker' => $pick('app-kicker', ['Get CampBuddy', 'Your WordCamp app', 'One link, the whole day']),
-                'headline' => $pick('app-head', ["Your {$short} *companion*", 'One app for your whole *WordCamp*', "All of *{$short}* in one place"]),
-                'line' => $crowd ? "For the {$crowd} people going to {$short}" : $pick('app-line', ["For everyone at {$short}", 'Schedule, people and reminders', "Everything for {$short}, in one place"]),
-                'card' => 'In CampBuddy',
-                'body' => 'features',
-                'rows' => $appRows,
-                'parts' => ['cta' => "Get CampBuddy for {$short}", 'xbody' => 'Schedule, reminders, people to meet and deals. Free, no sign-up.'] + $pick('app-caption', [
-                    ['hook' => "Going to {$name}? Keep the whole day in one link.", 'body' => 'CampBuddy puts the schedule, the people you want to meet, Contributor Day tips and deals in one place. Free, no sign-up, works offline.'],
-                    ['hook' => "One link for all of {$name}.", 'body' => "Your schedule with reminders, people who share your interests, your Contributor Day team and deals. That's CampBuddy, free and without a sign-up."],
-                    ['hook' => "Make the most of {$name} with CampBuddy.", 'body' => 'Save talks, get reminders, find people to meet and pick a Contributor Day table. Free, nothing to install.'],
-                ]),
-            ],
-            [
-                'key' => 'speakers',
-                'label' => 'Speakers',
-                'kicker' => 'Speakers',
-                'headline' => $speakers > 1 ? $pick('spk-head', ["*{$speakers} speakers* at {$short}", "Meet the {$short} *speakers*", "On stage at *{$short}*"]) : $pick('spk-head', ["Meet the {$short} *speakers*", "The voices of *{$short}*", "On stage at *{$short}*"]),
-                'line' => implode(' · ', array_filter([$f['sessions'] ? $count($f['sessions'], 'session', 'sessions') : null, $f['tracks'] > 1 ? "{$f['tracks']} tracks" : null, $talkDays ? $talkDays[0]['label'] : null])) ?: $pick('spk-line', ['Their talks are in CampBuddy', 'Save their talks in CampBuddy', 'Get a reminder before each talk']),
-                'card' => 'On stage',
-                'body' => 'photos',
-                'parts' => [
-                    'hook' => "Meet the speakers of {$name}".($speakers ? ': '.$count($speakers, 'person sharing what they know', 'people sharing what they know') : '').'.',
-                    'extra' => $speakerNames !== null ? "With {$speakerNames}." : null,
-                    'cta' => 'Save their talks in CampBuddy',
-                ] + $pick('spk-caption', [
-                    ['body' => 'Find every talk, save the ones you want and get a reminder before it starts.'],
-                    ['body' => "See who is talking about what, and save the talks you don't want to miss."],
-                    ['body' => 'Their talks are in CampBuddy: save yours and get a nudge before they start.'],
-                ]),
-            ],
-            [
-                'key' => 'sponsors',
-                'label' => 'Sponsors',
-                'kicker' => $pick('spo-kicker', ['Say hi at their booths', 'Sponsors', 'Thank you, sponsors']),
-                'headline' => $f['sponsors'] > 1 ? $pick('spo-head', ["*{$f['sponsors']} sponsors* make {$short} happen", "The sponsors behind *{$short}*", "Thanks to these *{$f['sponsors']} sponsors*"]) : $pick('spo-head', ['The sponsors who make it *happen*', "The sponsors behind *{$short}*", 'Thanks to these *sponsors*']),
-                'line' => $talkDays ? "Visit their booths on {$talkDays[0]['label']}" : 'Their deals are in CampBuddy',
-                'card' => 'Made possible by',
-                'body' => 'logos',
-                'parts' => [
-                    'extra' => $sponsorNames !== null ? "Thank you, {$sponsorNames}." : null,
-                    'cta' => 'See their attendee deals in CampBuddy',
-                ] + $pick('spo-caption', [
-                    ['hook' => "These sponsors help keep {$name} affordable.", 'body' => 'Stop by their booths to say thanks, and find the deals they offer attendees in CampBuddy.'],
-                    ['hook' => "{$name} happens with help from these sponsors.", 'body' => 'Visit their booths and see their attendee deals in CampBuddy.'],
-                    ['hook' => "Say thanks to the sponsors of {$name}.", 'body' => 'Drop by their booths, and check CampBuddy for the deals they offer attendees.'],
-                ]),
-            ],
-            [
-                'key' => 'today',
-                'label' => 'Day schedule',
-                'picker' => 'day',
-                'kicker' => 'On the schedule',
-                'headline' => $pick('day-head', ["Today at *{$short}*", "Your day at *{$short}*", "What's on at *{$short}*"]),
-                'line' => $venueName !== '' ? $venueName : 'Save your picks in CampBuddy',
-                'card' => 'On the schedule',
-                'body' => 'list',
-                'caption' => '',
-            ],
-            [
-                'key' => 'spotlight',
-                'label' => 'Session spotlight',
-                'picker' => 'session',
-                'kicker' => 'Up next',
-                'headline' => '',
-                'line' => '',
-                'card' => 'Up next',
-                'body' => 'session',
-                'caption' => '',
-            ],
-            [
                 'key' => 'contributor',
-                'label' => 'Contributor Day',
+                'label' => 'Contributor Day announcement',
                 'kicker' => $contrib ? "Contributor Day · {$contrib['label']}" : 'Contributor Day',
                 'headline' => count($f['tables']) > 1 ? $pick('con-head', ['*'.count($f['tables']).' tables* to give back', 'Pick your table: *'.count($f['tables']).' teams*', '*'.count($f['tables']).' ways* to give back to WordPress']) : $pick('con-head', ['Find your Contributor Day *table*', 'Give back to *WordPress*', 'Pick your Contributor Day *team*']),
                 'line' => $contrib ? trim($contrib['weekday'].' '.$contrib['long'].' · from '.$contrib['first'].($contrib['place'] ? ' · '.$contrib['place'] : ($venueName !== '' ? " · {$venueName}" : ''))) : $pick('con-line', ['CampBuddy matches you with a team', 'No coding needed, every table welcomes you', 'Three questions, one team for you']),
@@ -373,19 +394,18 @@ class SocialKit
                 ]),
             ],
             [
-                'key' => 'meet',
-                'label' => 'Find your people',
-                'kicker' => 'Don\'t go alone',
-                'headline' => $crowd ? $pick('meet-head', ["*{$crowd} people* to meet", "{$crowd} people, *one hallway*", "Meet *{$crowd} WordPress people*"]) : $pick('meet-head', ['Find *people* to meet', 'Meet *your people*', 'Come for the talks, stay for the *people*']),
-                'line' => $people !== [] ? implode(' · ', $people) : 'CampBuddy shows who shares your interests',
-                'card' => 'Meet your people',
-                'body' => 'points',
-                'points' => $titles($meetRows),
-                'rows' => $meetRows,
-                'parts' => ['cta' => 'Find your people in CampBuddy'] + $pick('meet-caption', [
-                    ['hook' => "First WordCamp, or don't know anyone at {$name}?", 'body' => 'CampBuddy shows attendees who share your interests, and gives you an easy way to say hi.'],
-                    ['hook' => "The best part of {$name} is the people.", 'body' => 'CampBuddy shows who shares your interests, so the first hello is easy. When you meet, swap Camp Cards with a QR.'],
-                    ['hook' => "Going to {$name} alone? You won't be for long.", 'body' => 'CampBuddy shows attendees with the same interests and helps you say hi.'],
+                'key' => 'app',
+                'label' => 'Get ready with CampBuddy',
+                'kicker' => $days === 1 ? 'Tomorrow · Get ready' : 'Get ready with CampBuddy',
+                'headline' => "Get ready for *{$short}* with CampBuddy",
+                'line' => $crowd ? "Everything {$crowd} attendees need on the day" : "Your complete {$short} companion",
+                'card' => 'All in CampBuddy',
+                'body' => 'features',
+                'rows' => $appRows,
+                'parts' => ['cta' => "Open {$short} in CampBuddy", 'xbody' => 'Offline schedule, talk reminders, Camp Cards, Contributor Day matcher & sponsor deals. Free, no sign-up.'] + $pick('app-caption', [
+                    ['hook' => "Ready for {$name}? Keep your entire WordCamp in CampBuddy.", 'body' => 'Full schedule with reminders, offline access, people who share your interests, Camp Card QR swap, Contributor Day table matcher, sponsor deals and venue info. Free, no sign-up.'],
+                    ['hook' => "One day to go — get ready for {$name} with CampBuddy.", 'body' => 'Save your talks for reminders, browse offline when Wi-Fi is busy, match your Contributor Day table, unlock sponsor deals and meet attendees. Free and without a sign-up.'],
+                    ['hook' => "Make the most of {$name} tomorrow with CampBuddy.", 'body' => 'Schedule, reminders, offline mode, attendee discovery, Contributor Day team matcher, venue guide and sponsor deals — all in one link, free and nothing to install.'],
                 ]),
             ],
             [
@@ -416,125 +436,18 @@ class SocialKit
             ],
         ];
 
-        // What a ticket gets you (owner, 1 Dec 2026; WPSimplified Studio's "What ₹750 gets you" cover): only
-        // when the event's registration info names a price.
-        if ($f['ticket']) {
-            $price = $f['ticket']['price'];
-            $posts[] = [
-                'key' => 'tickets',
-                'label' => 'Ticket value',
-                'kicker' => trim($dates.($city !== '' ? ' · '.$city : ''), ' ·'),
-                'headline' => $pick('tix-head', ["What *{$price}* gets you", "Your *{$price}* ticket gets you", "*{$price}* for all of {$short}"]),
-                'line' => $f['ticketsUrl'] ? 'Tickets on '.preg_replace('~^https?://~', '', rtrim($f['ticketsUrl'], '/')) : "Tickets on the {$short} site",
-                'card' => 'Ticket value',
-                'body' => 'points',
-                'points' => $titles($ticketRows),
-                'rows' => $ticketRows,
-                'parts' => [
-                    'hook' => "What does a {$price} ticket to {$name} get you?",
-                    'body' => 'WordCamp tickets stay affordable thanks to the sponsors and volunteers. Get yours on the WordCamp site, then plan your days in CampBuddy, free and without a sign-up.',
-                    'cta' => 'Plan your days in CampBuddy',
-                ],
-            ];
-        }
-
-        $posts = array_merge($posts, [
-            [
-                'key' => 'venue',
-                'label' => 'Venue',
-                'kicker' => $pick('ven-kicker', ['Getting there', 'The venue', 'Where it happens']),
-                'headline' => $venueName !== '' ? $pick('ven-head', ["See you at *{$venueName}*", "*{$short}* happens here", "Your way to *{$venueName}*"]) : "Where *{$short}* happens",
-                'line' => $venueRest !== '' ? $venueRest : $when,
-                'card' => 'Getting there',
-                'body' => 'points',
-                'points' => $titles($venueRows),
-                'rows' => $venueRows,
-                'parts' => ['cta' => 'Get the venue details in CampBuddy'] + $pick('ven-caption', [
-                    ['hook' => "Here's how to get to {$name}.", 'body' => 'Directions, Wi-Fi, food and everything you need on the day are in CampBuddy, free and without a sign-up.'],
-                    ['hook' => "Where is {$name}? Right here.", 'body' => 'Plan your way in, and find the Wi-Fi, food and help desk in CampBuddy.'],
-                    ['hook' => "Mark the place for {$name}.", 'body' => 'CampBuddy has the venue details, the schedule and the people to meet, all on your phone.'],
-                ]),
-            ],
-            [
-                'key' => 'first-timer',
-                'label' => 'First WordCamp?',
-                'kicker' => $pick('ft-kicker', ['First time?', 'New to WordCamp?', 'Pehla WordCamp?']),
-                'headline' => $pick('ft-head', ['Your first WordCamp? *Start here*', "First time at {$short}? *You'll love it*", 'New to WordCamp? *Read this first*']),
-                'line' => 'A 5-minute guide in CampBuddy',
-                'card' => 'First-timer guide',
-                'body' => 'points',
-                'points' => $titles($firstRows),
-                'rows' => $firstRows,
-                'parts' => [
-                    'cta' => 'Read the 5-minute guide',
-                    'link' => route('event.guide', $event).'?'.http_build_query(['utm_source' => 'campbuddy', 'utm_medium' => 'social', 'utm_campaign' => $event->slug, 'utm_content' => 'first-timer']),
-                ] + $pick('ft-caption', [
-                    ['hook' => "Going to your first WordCamp? {$name} is for you too.", 'body' => "CampBuddy's 5-minute guide explains the day, the words you'll hear, what to bring and how to meet people."],
-                    ['hook' => 'First WordCamp? Everyone has one.', 'body' => "Read the CampBuddy guide before {$name}: how the day runs, what to bring and how to say hi."],
-                    ['hook' => 'Never been to a WordCamp? Start here.', 'body' => "Read CampBuddy's short guide for {$name}, then save your talks and find people with the same interests."],
-                ]),
-            ],
-            [
-                'key' => 'wpsimplified',
-                'label' => 'Learn with WPSimplified',
-                'kicker' => $pick('wps-kicker', ['Get WordCamp-ready', 'Before you go', 'Learn first']),
-                'headline' => $pick('wps-head', ["Brush up on WordPress before *{$short}*", 'Learn WordPress, then *meet the people* behind it', "Come to {$short} *ready to learn*"]),
-                'line' => 'Free tutorials by WPSimplified, in Hindi and English',
-                'card' => 'Learn before you go',
-                'body' => 'points',
-                'points' => ['Step-by-step video tutorials', 'Podcasts with the community', 'Shorts: one tip in a minute'],
-                'rows' => $rows([
-                    ['icon' => 'video', 'title' => 'Step-by-step video tutorials', 'meta' => 'Hindi and English'],
-                    ['icon' => 'mic', 'title' => 'Podcasts with the community'],
-                    ['icon' => 'sparkles', 'title' => 'Shorts: one tip in a minute'],
-                ]),
-                'parts' => ['cta' => 'Plan your day in CampBuddy', 'xbody' => 'Free tutorials in Hindi and English: https://wpsimplified.in'] + $pick('wps-caption', [
-                    ['hook' => "Get ready for {$name} with free WordPress tutorials.", 'body' => "WPSimplified makes free tutorials, podcasts and shorts in Hindi and English: https://wpsimplified.in\n\nThen plan your day in CampBuddy, made by WPSimplified for the WordPress community."],
-                    ['hook' => "New to WordPress, or want to go deeper before {$name}?", 'body' => "WPSimplified has free step-by-step tutorials in Hindi and English: https://wpsimplified.in\n\nAnd CampBuddy, also by WPSimplified, keeps your WordCamp day in one place."],
-                    ['hook' => "Learn a little WordPress before {$name}.", 'body' => "WPSimplified's free videos, podcasts and shorts make it simple: https://wpsimplified.in\n\nSee you there, with CampBuddy on your phone."],
-                ]),
-            ],
-            [
-                'key' => 'moments',
-                'label' => 'Share your moments',
-                'kicker' => $hashtag !== '' ? $hashtag : 'Share it',
-                'headline' => $pick('mom-head', ["Share your *{$short}* moments", 'Your photos make the day *last*', "Post it, tag it, *keep it*"]),
-                'line' => ($hashtag !== '' ? "Tag {$hashtag} · " : '').'Your day stays in CampBuddy Memories',
-                'card' => 'Share your day',
-                'body' => 'points',
-                'points' => array_values(array_filter([
-                    $hashtag !== '' ? "Post with {$hashtag}" : 'Post your photos',
-                    'Add #CampBuddy and #WPSimplified',
-                    'Save your day in CampBuddy Memories',
-                ])),
-                'rows' => array_values(array_filter([
-                    ['icon' => 'camera', 'title' => $hashtag !== '' ? "Post with {$hashtag}" : 'Post your photos', 'meta' => $first ? 'Group photo, hallway, after-party' : null],
-                    ['icon' => 'hash', 'title' => 'Add #CampBuddy and #WPSimplified'],
-                    ['icon' => 'heart', 'title' => 'Save your day in CampBuddy Memories'],
-                ])),
-                'parts' => ['cta' => 'Open your Memories in CampBuddy'] + $pick('mom-caption', [
-                    ['hook' => "At {$name}? Share your favourite moments".($hashtag !== '' ? " with {$hashtag}" : '').'.', 'body' => 'Your talks, notes and the people you met stay in CampBuddy Memories.'],
-                    ['hook' => "Talks, hallway chats, selfies with new friends: post your {$name} moments".($hashtag !== '' ? " with {$hashtag}" : '').'.', 'body' => 'CampBuddy keeps your day in Memories.'],
-                    ['hook' => "Make {$name} last: share your photos".($hashtag !== '' ? " with {$hashtag}" : '').'.', 'body' => 'Keep your day, with the people you met, in CampBuddy.'],
-                ]),
-            ],
-        ]);
         $plan = [
             'save-the-date' => '6+ weeks before',
             'venue' => '5 weeks before',
-            'tickets' => 'About 4 weeks before',
-            'speakers' => '4 weeks before',
-            'sponsors' => '3–4 weeks before',
-            'schedule' => '3 weeks before',
-            'first-timer' => '2–3 weeks before',
-            'contributor' => '2 weeks before',
-            'wpsimplified' => '2 weeks before',
-            'app' => '10 days before',
-            'meet' => '1 week before',
-            'countdown' => '7, 3 and 1 day before',
-            'today' => 'Each morning of the event',
-            'spotlight' => '30 minutes before a talk',
-            'moments' => 'During the event',
+            'organizers' => '4–5 weeks before',
+            'tickets' => '4 weeks before',
+            'speakers' => '3–4 weeks before',
+            'news' => '3 weeks before',
+            'sponsors' => '2–3 weeks before',
+            'volunteers' => '2 weeks before',
+            'schedule' => '10 days before',
+            'contributor' => '1 week before',
+            'app' => '1 day before',
             'thank-you' => 'The day after',
         ];
         // …and the tentative day for it (SocialPlan), counted back from the event's first day.
@@ -550,9 +463,9 @@ class SocialKit
 
         // One caption per network (SocialCaptions), each post with its own tagged link; `caption` is the
         // LinkedIn one, the fullest, for what takes a single caption (the native app, Publish).
-        // The day list and the spotlight write theirs in the browser, from the day or session picked.
         $tags = self::hashtags($event);
-        $posts = array_map(function (array $post) use ($event, $tags, $captionFacts, $factsFor, $topicsFor) {
+
+        return array_map(function (array $post) use ($event, $tags, $captionFacts, $factsFor, $topicsFor) {
             $parts = $post['parts'] ?? null;
             unset($post['parts']);
             $extras = [
@@ -565,9 +478,6 @@ class SocialKit
 
             return $post;
         }, $posts);
-
-        // A day list or a spotlight needs a schedule with times: without one they'd be empty cards.
-        return array_values(array_filter($posts, fn ($post) => $timed || ! in_array($post['key'], ['today', 'spotlight'], true)));
     }
 
     /**
@@ -681,6 +591,16 @@ class SocialKit
         // No picture of their own: Gravatar answers 404 instead of its grey silhouette, and the
         // card draws their initials in the brand colours.
         return str_contains($url, 'd=') ? (string) preg_replace('/([?&])d=[^&]*/', '$1d=404', $url) : $url.(str_contains($url, '?') ? '&' : '?').'d=404';
+    }
+
+    /** @return list<array{id: int, title: string, summary: ?string, date: ?string, date_label: ?string, link: ?string}> */
+    public static function news(Event $event): array
+    {
+        return collect(EventData::get($event->id, 'news') ?? [])
+            ->filter(fn ($p) => is_array($p) && ! empty($p['title']))
+            ->take(5)
+            ->values()
+            ->all();
     }
 
     /** @return list<array{name: string, photo: ?string}> the speakers for the lineup post */
@@ -947,6 +867,8 @@ class SocialKit
                 'sessions' => $facts['sessions'],
                 'speakers' => $facts['speakers'],
                 'sponsors' => $facts['sponsors'],
+                'organizers' => $facts['organizers'],
+                'volunteers' => $facts['volunteers'],
                 'tables' => count($facts['tables']),
                 'crowd' => $facts['attendees'] >= 20 ? (int) (floor($facts['attendees'] / 10) * 10).'+' : null,
             ],
@@ -954,6 +876,7 @@ class SocialKit
             'people' => self::people($event),
             'speakers' => self::speakers($event),
             'sponsors' => self::sponsors($event),
+            'news' => self::news($event),
             'schedule' => self::schedule($event),
             'tables' => collect(\App\Models\ContributorTable::forEvent($event))->map->publicData()->values()->all(),
             'short' => self::shortName($event),

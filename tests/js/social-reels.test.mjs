@@ -8,11 +8,11 @@ const { reelList, lookFor, _internals } = await import('../../resources/js/socia
 const person = (id, role, extra = {}) => ({ id, name: `Person ${id}`, photo: null, roles: [role], role_labels: [role], talk: null, card: null, ...extra });
 const kit = (people) => ({ event: { name: 'WordCamp Test 2026', hashtags: '#WCTest' }, short: 'WordCamp Test', people });
 const posts = [
-  { key: 'save-the-date', label: 'Coming up', content: () => ({}), captions: () => ({ instagram: 'Go: scan the QR on the card, or open campbuddy.club.', linkedin: 'c1', x: 'c1x' }) },
-  { key: 'countdown', label: 'Countdown', content: () => ({}), captions: () => ({ instagram: 'c2', linkedin: 'c2', x: 'c2' }) },
+  { key: 'save-the-date', label: 'Event announcement', content: () => ({}), captions: () => ({ instagram: 'Go: scan the QR on the card, or open campbuddy.club.', linkedin: 'c1', x: 'c1x' }) },
+  { key: 'tickets', label: 'Tickets', content: () => ({}), captions: () => ({ instagram: 'c2', linkedin: 'c2', x: 'c2' }) },
 ];
 
-test('one reel per post, then one per group, and one per five speakers', () => {
+test('one reel per post strictly, in the campaign sequence, and zero extra people or spotlight reels', () => {
   const people = [
     ...Array.from({ length: 12 }, (_, i) => person(`s${i}`, 'speaker')),
     ...Array.from({ length: 3 }, (_, i) => person(`o${i}`, 'organizer')),
@@ -22,32 +22,52 @@ test('one reel per post, then one per group, and one per five speakers', () => {
     person('a1', 'sponsor'),
   ];
   const list = reelList(kit(people), posts);
-  assert.deepEqual(list.map((r) => r.key), ['post-save-the-date', 'post-countdown', 'organizer', 'speaker-1', 'speaker-2', 'speaker-3', 'volunteer', 'media-partner', 'table-lead']);
-  assert.deepEqual(list.filter((r) => r.key.startsWith('speaker')).map((r) => r.title), ['Speakers 1–5 (5)', 'Speakers 6–10 (5)', 'Speakers 11–12 (2)']);
-  const speakers2 = list.find((r) => r.key === 'speaker-2').build();
-  assert.equal(speakers2.people.length, 5);
-  assert.equal(speakers2.first, 5);
-  assert.equal(speakers2.total, 12);
-  assert.equal(list.find((r) => r.key === 'organizer').build().people.length, 3, 'all organizers in one reel');
+  assert.deepEqual(list.map((r) => r.key), ['post-save-the-date', 'post-tickets']);
+  assert.equal(reelList(kit(people), []).length, 0);
 });
 
-test('someone with two roles is in both reels; a group with nobody has no reel', () => {
-  const list = reelList(kit([person('x', 'organizer', { roles: ['organizer', 'speaker'] })]), []);
-  assert.deepEqual(list.map((r) => r.key), ['organizer', 'speaker']);
-  assert.equal(reelList(kit([]), []).length, 0);
-});
+test('organizers & speakers get 1 person per slide (person_b), volunteers get 3 per slide (volunteers_3), sponsors get 2 per slide', () => {
+  const k = kit([
+    person('o1', 'organizer'),
+    person('o2', 'organizer'),
+    person('s1', 'speaker', { talk: 'Fast WordPress' }),
+    person('s2', 'speaker'),
+    ...Array.from({ length: 5 }, (_, i) => person(`v${i}`, 'volunteer')),
+  ]);
+  k.sponsors = [
+    { name: 'Sponsor 1', tier: 'Gold', logo: null },
+    { name: 'Sponsor 2', tier: 'Silver', logo: null },
+    { name: 'Sponsor 3', tier: 'Bronze', logo: null },
+  ];
+  const orgScenes = _internals.v2Scenes({ kit: k, item: { variant: 0 } }, {
+    kind: 'post', label: 'Organizers', utm: 'organizers',
+    content: { key: 'organizers', kicker: 'Organizers', headline: 'Meet the organizers', body: { type: 'photos', people: [] } },
+  }).filter((s) => s.kind === 'person_b');
+  assert.equal(orgScenes.length, 2, '1 organizer per slide');
+  assert.deepEqual(orgScenes.map((s) => s.words.headline), ['Person o1', 'Person o2']);
 
-test('a group caption names everyone, whole, and credits CampBuddy and WPSimplified, on every network', () => {
-  const list = reelList(kit([person('a', 'volunteer'), person('b', 'volunteer'), person('c', 'volunteer')]), []);
-  const { instagram, linkedin, x } = list[0].captions();
-  assert.match(linkedin, /^Meet the 3 volunteers of WordCamp Test 2026\.\n\nPerson a, Person b and Person c\./);
-  assert.match(instagram, /Person a, Person b and Person c\./);
-  assert.match(instagram, /scan the QR at the end of the reel, or open campbuddy\.club\./, 'a reel points to its own end card');
-  assert.match(x, /#WCTest #CampBuddy #WPSimplified$/);
-  // The group's topic hashtag after the event's own (five in all, so #WordPress gives way).
-  assert.match(linkedin, /#WCTest #WordPressCommunity #WordCamp #CampBuddy #WPSimplified$/);
-  const speakers = reelList(kit(Array.from({ length: 7 }, (_, i) => person(`s${i}`, 'speaker'))), []);
-  assert.match(speakers[1].captions().linkedin, /^Meet the speakers of WordCamp Test 2026, 6–7 of 7\./);
+  const spkScenes = _internals.v2Scenes({ kit: k, item: { variant: 1 } }, {
+    kind: 'post', label: 'Speakers', utm: 'speakers',
+    content: { key: 'speakers', kicker: 'Speakers', headline: 'Speaker lineup', body: { type: 'photos', people: [] } },
+  }).filter((s) => s.kind === 'person_b');
+  assert.equal(spkScenes.length, 2, '1 speaker per slide');
+  assert.deepEqual(spkScenes.map((s) => s.words.headline), ['Person s1', 'Person s2']);
+
+  const volScenes = _internals.v2Scenes({ kit: k, item: { variant: 2 } }, {
+    kind: 'post', label: 'Volunteers', utm: 'volunteers',
+    content: { key: 'volunteers', kicker: 'Volunteers', headline: 'Volunteers', body: { type: 'photos', people: [] } },
+  }).filter((s) => s.kind === 'volunteers_3');
+  assert.equal(volScenes.length, 2, '5 volunteers -> 2 slides (3 + 2)');
+  assert.equal(volScenes[0].words.names.length, 3);
+  assert.equal(volScenes[1].words.names.length, 2);
+
+  const spnScenes = _internals.v2Scenes({ kit: k, item: { variant: 3 } }, {
+    kind: 'post', label: 'Sponsors', utm: 'sponsors',
+    content: { key: 'sponsors', kicker: 'Sponsors', headline: 'Sponsors', body: { type: 'logos', logos: k.sponsors } },
+  }).filter((s) => s.kind === 'logos');
+  assert.equal(spnScenes.length, 2, '3 sponsors -> 2 slides (2 + 1)');
+  assert.equal(spnScenes[0].words.names.length, 2);
+  assert.equal(spnScenes[1].words.names.length, 1);
 });
 
 test('post reels open on a number from the event’s own data, and its count scene stays out', () => {
@@ -106,6 +126,7 @@ const fullKit = () => ({
   ...kit([
     person('o1', 'organizer', { name: 'Anup Kumar' }), person('o2', 'organizer', { name: 'Devyanshi Wadhwa' }),
     person('s1', 'speaker', { name: 'Amit Singh', talk: 'Closing' }),
+    person('v1', 'volunteer', { name: 'Pranav Mehta' }), person('v2', 'volunteer', { name: 'Sunil Sharma' }),
     person('t1', 'table_lead', { name: 'Nidhi Jain' }),
   ]),
   event: { name: 'WordCamp Test 2026', dates: '12–13 Dec 2026', place: 'Test Centre, Delhi', hashtags: '#WCTest' },
@@ -136,13 +157,13 @@ test('a post reel and a talk spotlight show only their topic', () => {
   const post = (key, label, body) => scenesOf({ kind: 'post', label, utm: key, content: { key, kicker: label, headline: label, line: '', body } }, k);
   const sponsors = steps(post('sponsors', 'Sponsors', { type: 'logos', logos: k.sponsors }));
   assert.deepEqual([...new Set(sponsors)], ['Sponsors', 'When & where']);
-  const app = steps(post('app', 'Get CampBuddy', { type: 'features', items: ['One', 'Two', 'Three'] }));
-  assert.deepEqual(app, ['Get CampBuddy', 'Get CampBuddy', 'Get CampBuddy', 'When & where'], 'one point per cut');
+  const app = steps(post('app', 'Get ready with CampBuddy', { type: 'features', items: ['One', 'Two', 'Three'] }));
+  assert.deepEqual(app, ['Get ready with CampBuddy', 'Get ready with CampBuddy', 'Get ready with CampBuddy', 'When & where'], 'one point per cut');
   assert.ok(!steps(post('thank-you', 'Thank you', { type: 'features', items: ['A'] })).includes('When & where'), 'no date slide once it is over');
   assert.ok(!steps(post('venue', 'Venue', { type: 'features', items: ['Test Centre', '12–13 Dec'] })).includes('When & where'), 'the venue post already says it');
-  const coming = steps(post('save-the-date', 'Coming up', { type: 'none' }));
+  const coming = steps(post('save-the-date', 'Event announcement', { type: 'none' }));
   assert.equal(coming[0], 'When & where', 'the date is the news of a save-the-date');
-  for (const key of ['sponsors', 'app', 'thank-you', 'venue']) {
+  for (const key of ['sponsors', 'app', 'thank-you', 'venue', 'news']) {
     const shown = steps(post(key, key, key === 'sponsors' ? { type: 'logos', logos: k.sponsors } : { type: 'features', items: ['A'] }));
     assert.ok(shown.every((s) => s === key || s === 'When & where' || !FOREIGN.includes(s)), `${key}: ${shown.join(' > ')}`);
   }
@@ -155,11 +176,10 @@ test('names are whole everywhere in a reel: never only the first name', () => {
   const plain = (w) => String(w ?? '').replace(/\*/g, '');
   const spot = scenesOf({ kind: 'session', session: k.schedule.sessions[0], label: 'Session spotlight', utm: 's' }, k);
   assert.deepEqual(spot.filter((s) => s.step === 'On stage').map((s) => plain(s.words.headline)), ['Amit Singh', 'Ravi Kumar Sharma']);
-  const organizers = k.people.filter((p) => p.roles.includes('organizer'));
-  const reel = scenesOf({ kind: 'people', role: 'organizer', label: 'Organizers', people: organizers, first: 0, total: 2, utm: 'x' }, k);
-  assert.equal(plain(reel[0].words.headline), 'Meet the 2 organizers', 'the hook says how many');
-  assert.deepEqual(reel.filter((s) => s.words?.kicker === 'Organizer').map((s) => plain(s.words.headline)), ['Anup Kumar', 'Devyanshi Wadhwa']);
-  assert.deepEqual(reel.find((s) => s.words?.kicker === 'All together').words.names, ['Anup Kumar', 'Devyanshi Wadhwa'], 'then all together, whole names');
+  const orgReel = scenesOf({ kind: 'post', label: 'Organizers', utm: 'organizers', content: { key: 'organizers', kicker: 'Organizers', headline: 'Meet the organizers', body: { type: 'photos', people: [] } } }, k);
+  assert.deepEqual(orgReel.filter((s) => s.kind === 'person_b').map((s) => plain(s.words.headline)), ['Anup Kumar', 'Devyanshi Wadhwa']);
+  const volReel = scenesOf({ kind: 'post', label: 'Volunteers', utm: 'volunteers', content: { key: 'volunteers', kicker: 'Volunteers', headline: 'Volunteers', body: { type: 'photos', people: [] } } }, k);
+  assert.deepEqual(volReel.find((s) => s.kind === 'volunteers_3').words.names, ['Pranav Mehta', 'Sunil Sharma']);
   const leads = scenesOf({ kind: 'people', role: 'table_lead', label: 'Table leads', people: k.people.filter((p) => p.roles.includes('table_lead')), first: 0, total: 1, utm: 't' }, k);
   assert.equal(plain(leads[1].words.headline), 'Nidhi Jain');
 });
@@ -171,8 +191,13 @@ test('reels run from 20 seconds to 2 minutes', () => {
 
 
 test('no two reels of an event look or sound the same, and neighbours share no part', () => {
-  const people = Array.from({ length: 40 }, (_, i) => person(i, ['organizer', 'speaker', 'volunteer'][i % 3]));
-  const list = reelList(kit(people), posts);
+  const manyPosts = Array.from({ length: 12 }, (_, i) => ({
+    key: `post-${i}`,
+    label: `Post ${i}`,
+    content: () => ({}),
+    captions: () => ({ instagram: 'c', linkedin: 'c', x: 'c' }),
+  }));
+  const list = reelList(kit([]), manyPosts);
   assert.deepEqual(list.map((r) => r.variant), list.map((_, i) => i), 'each reel knows its place');
   for (const seed of [0, 7, 123456]) {
     const looks = Array.from({ length: 60 }, (_, i) => lookFor(i, seed));
@@ -238,13 +263,16 @@ test('reels take Blueprint unless the studio picks; rotating gives neighbours di
   assert.equal(v2TemplateOf({ template: 'minimal' }, 0), 'minimal');
 
   // Topic motif maps correctly to CampBuddy line icons
-  assert.equal(topicIconFor({ item: { key: 'speaker-1' } }), 'mic');
-  assert.equal(topicIconFor({ item: { key: 'spotlight-12' } }), 'mic');
+  assert.equal(topicIconFor({ item: { key: 'post-speakers' } }), 'mic');
   assert.equal(topicIconFor({ item: { key: 'post-save-the-date' } }), 'calendar');
-  assert.equal(topicIconFor({ item: { key: 'post-countdown' } }), 'calendar');
+  assert.equal(topicIconFor({ item: { key: 'post-schedule' } }), 'calendar');
   assert.equal(topicIconFor({ item: { key: 'post-sponsors' } }), 'handshake');
-  assert.equal(topicIconFor({ item: { key: 'table-lead' } }), 'handshake');
+  assert.equal(topicIconFor({ item: { key: 'post-contributor' } }), 'handshake');
   assert.equal(topicIconFor({ item: { key: 'post-venue' } }), 'map-pin');
-  assert.equal(topicIconFor({ item: { key: 'organizer' } }), 'users');
-  assert.equal(topicIconFor({ item: { key: 'volunteer' } }), 'users');
+  assert.equal(topicIconFor({ item: { key: 'post-organizers' } }), 'users');
+  assert.equal(topicIconFor({ item: { key: 'post-volunteers' } }), 'users');
+  assert.equal(topicIconFor({ item: { key: 'post-news' } }), 'calendar');
+  assert.equal(topicIconFor({ item: { key: 'post-tickets' } }), 'users');
+  assert.equal(topicIconFor({ item: { key: 'post-app' } }), 'users');
+  assert.equal(topicIconFor({ item: { key: 'post-thank-you' } }), 'users');
 });

@@ -39,18 +39,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import club.campbuddy.shared.DeviceTransferCrypto
 import club.campbuddy.shared.data.ApiException
 import club.campbuddy.shared.data.MyDiscovery
 import club.campbuddy.shared.domain.CampCard
 import club.campbuddy.shared.domain.Discovery
 import club.campbuddy.shared.domain.Onboarding
 import club.campbuddy.shared.domain.ProfileSync
+import club.campbuddy.shared.model.ApproveTransferRequest
 import club.campbuddy.shared.model.DiscoveryCard
 import club.campbuddy.shared.model.DiscoveryForm
 import club.campbuddy.shared.model.MessageRequest
 import club.campbuddy.shared.model.MutualWave
+import club.campbuddy.shared.model.PendingTransferInfo
 import club.campbuddy.shared.model.ReportRequest
 import club.campbuddy.shared.model.RosterEntry
 import club.campbuddy.shared.model.WaveRequest
@@ -179,12 +183,22 @@ private fun DiscoveryTop(model: DiscoveryModel, roster: List<RosterEntry>, onSha
     var chat by remember { mutableStateOf<String?>(null) }
     var reportFor by remember { mutableStateOf<DiscoveryCard?>(null) }
     var confirmLeave by remember { mutableStateOf(false) }
+    var pendingIncoming by remember { mutableStateOf<PendingTransferInfo?>(null) }
+    val dismissedTransfers = remember { androidx.compose.runtime.mutableStateListOf<String>() }
     val slugKey = model.mine?.discoveryId
     val eventTick by env.repository.eventTick.collectAsState()
 
     LaunchedEffect(slugKey, eventTick) {
         model.refresh()
         while (true) {
+            val activeMine = model.mine
+            if (activeMine != null && DeviceTransferCrypto.supported) {
+                runCatching { env.api.pendingTransfer(model.slug, activeMine.discoveryId, activeMine.ownerToken) }.getOrNull()?.let { info ->
+                    if (info.transferId !in dismissedTransfers && pendingIncoming?.transferId != info.transferId) {
+                        pendingIncoming = info
+                    }
+                }
+            }
             delay(20_000)
             model.refreshWaves()
         }
@@ -427,6 +441,27 @@ private fun DiscoveryTop(model: DiscoveryModel, roster: List<RosterEntry>, onSha
 
     // A fresh start for the form when the profile appears or goes.
     LaunchedEffect(slugKey) { if (slugKey != null) joining = false }
+
+    pendingIncoming?.let { req ->
+        val activeMine = model.mine
+        if (activeMine != null) {
+            DeviceTransferApproveSheet(
+                slug = model.slug,
+                discoveryId = activeMine.discoveryId,
+                ownerToken = activeMine.ownerToken,
+                transfer = req,
+                onMoved = {
+                    dismissedTransfers += req.transferId
+                    pendingIncoming = null
+                    model.refresh()
+                },
+                onClose = {
+                    dismissedTransfers += req.transferId
+                    pendingIncoming = null
+                },
+            )
+        }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -734,6 +769,23 @@ private fun JoinForm(model: DiscoveryModel, roster: List<RosterEntry>, startTags
     var wporg by remember { mutableStateOf(if (mineCard == null) prefill.wporgUsername.orEmpty() else Onboarding.wporgUsername(mineCard.wporgUrl).orEmpty()) }
     val joining = model.mine == null
     var agreed by remember { mutableStateOf(false) }
+    var transferEntry by remember { mutableStateOf<RosterEntry?>(null) }
+    val claimedIds = remember(model.cards) { model.cards.mapNotNull { it.rosterId }.toSet() }
+
+    transferEntry?.let { entry ->
+        DeviceTransferRequestSheet(
+            slug = model.slug,
+            eventId = null,
+            eventName = model.slug,
+            entry = entry,
+            onMoved = {
+                transferEntry = null
+                model.refresh()
+                onClose()
+            },
+            onClose = { transferEntry = null },
+        )
+    }
 
     Card {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -749,7 +801,13 @@ private fun JoinForm(model: DiscoveryModel, roster: List<RosterEntry>, startTags
             if (how == "list") {
                 SearchField(search, "Search the attendee list…") { search = it }
                 val shown = ProfileSync.findName(roster, search, 6) { it.name }
-                shown.forEach { entry -> ChoicePill(entry.name, pick == entry.id) { pick = entry.id } }
+                shown.forEach { entry ->
+                    val alreadyLinked = entry.id in claimedIds && entry.id != mineCard?.rosterId
+                    val label = if (alreadyLinked) "${entry.name} · Linked elsewhere" else entry.name
+                    ChoicePill(label, pick == entry.id) {
+                        if (alreadyLinked) transferEntry = entry else pick = entry.id
+                    }
+                }
                 if (pick != null && shown.none { it.id == pick }) {
                     Text(
                         "Picked: " + (roster.firstOrNull { it.id == pick }?.name ?: "your name") + if (pick == sharedRosterId) " (the name your Camp Card is linked to)" else "",
@@ -923,6 +981,263 @@ private fun WhoToMeetField(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * New-device flow ("Move plan from desktop / another device"): asks the existing device holding [entry]'s
+ * profile to send its data, displays the 6-digit verification code, polls until approved, decrypts the
+ * AES-GCM bundle, and writes it into [Env.user].
+ */
+@Composable
+fun DeviceTransferRequestSheet(
+    slug: String,
+    eventId: Long?,
+    eventName: String,
+    entry: RosterEntry,
+    onMoved: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val env = LocalEnv.current
+    val brand = LocalBrand.current
+    val scope = rememberCoroutineScope()
+    var step by remember { mutableStateOf("ask") } // ask | code | moving | done | declined | expired | failed
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var code by remember { mutableStateOf("") }
+    var transferId by remember { mutableStateOf<String?>(null) }
+    var secret by remember { mutableStateOf<String?>(null) }
+
+    fun cancelAndClose() {
+        val tid = transferId
+        val sec = secret
+        if (tid != null && sec != null && step == "code") {
+            scope.launch { env.api.cancelDeviceTransfer(slug, tid, sec) }
+        }
+        onClose()
+    }
+
+    fun startTransfer() {
+        if (!DeviceTransferCrypto.supported) {
+            error = "Device transfer requires Android security support."
+            return
+        }
+        scope.launch {
+            busy = true
+            error = null
+            try {
+                val keys = DeviceTransferCrypto.newKeyPair()
+                val started = env.api.startDeviceTransfer(slug, entry.id, keys.publicKey)
+                transferId = started.transferId
+                secret = started.secret
+                code = started.code ?: DeviceTransferCrypto.codeFor(keys.publicKey)
+                step = "code"
+
+                var ticks = 0
+                while (step == "code" && ticks < 200) {
+                    delay(3_000)
+                    ticks++
+                    val state = runCatching { env.api.deviceTransferStatus(slug, started.transferId, started.secret) }.getOrNull()
+                    if (state == null) continue
+                    when (state.status) {
+                        "cancelled", "expired" -> { step = "expired"; return@launch }
+                        "declined" -> { step = "declined"; return@launch }
+                        "completed" -> { step = "done"; return@launch }
+                        "approved" -> {
+                            val senderKey = state.senderKey
+                            val iv = state.iv
+                            val cipherPayload = state.payload
+                            if (senderKey.isNullOrBlank() || iv.isNullOrBlank() || cipherPayload.isNullOrBlank()) {
+                                step = "failed"; return@launch
+                            }
+                            step = "moving"
+                            runCatching {
+                                val plain = DeviceTransferCrypto.open(senderKey, iv, cipherPayload, keys.privateKey, started.transferId)
+                                val done = env.api.completeDeviceTransfer(slug, started.transferId, started.secret)
+                                env.user.importTransferBundle(slug, eventId, plain, done.discoveryId, done.ownerToken)
+                            }.onSuccess {
+                                step = "done"
+                            }.onFailure {
+                                step = "failed"
+                            }
+                            return@launch
+                        }
+                    }
+                }
+                if (step == "code") step = "expired"
+            } catch (e: ApiException) {
+                error = e.message
+            } catch (_: Exception) {
+                error = "Couldn't send the request. Check your connection and try again."
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    Sheet(
+        onClose = ::cancelAndClose,
+        head = {
+            Column {
+                Text("MOVE CAMPBUDDY", style = MaterialTheme.typography.labelSmall.copy(color = brand.primaryText, fontWeight = FontWeight.ExtraBold))
+                Text(entry.name, style = MaterialTheme.typography.titleLarge)
+            }
+        },
+        actions = {
+            when (step) {
+                "ask" -> SheetActions(if (busy) "Starting…" else "Bring it here", { if (!busy) startTransfer() }, "Not now", ::cancelAndClose)
+                "code" -> QuietButton("Cancel", ::cancelAndClose, Modifier.fillMaxWidth())
+                "done" -> PrimaryButton("Done ✓", onMoved, Modifier.fillMaxWidth())
+                else -> QuietButton("Close", onClose, Modifier.fillMaxWidth())
+            }
+        },
+    ) {
+        when (step) {
+            "ask" -> {
+                Text(
+                    "This name is already linked on another device for $eventName. Bring everything to this phone: your Camp Card, discovery profile, saved sessions, quests and people to meet.",
+                    style = MaterialTheme.typography.bodyMedium.copy(color = brand.muted),
+                )
+                Text(
+                    "Your other device will ask to approve with a 6-digit code, then clear its copy.",
+                    style = MaterialTheme.typography.bodySmall.copy(color = brand.muted),
+                )
+                error?.let { Text(it, style = MaterialTheme.typography.bodyMedium.copy(color = brand.danger)) }
+            }
+            "code" -> {
+                Text(
+                    "Open CampBuddy on your laptop or other phone. When the transfer prompt pops up (within ~30 seconds), enter this code:",
+                    style = MaterialTheme.typography.bodyMedium.copy(color = brand.muted),
+                )
+                val formatted = if (code.length == 6) "${code.take(3)} ${code.drop(3)}" else code
+                Box(
+                    Modifier.fillMaxWidth().clip(Radii.row).background(brand.peach).border(1.dp, brand.primary.copy(alpha = 0.25f), Radii.row).padding(vertical = 18.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        formatted,
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            color = brand.primaryText,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 4.sp,
+                        ),
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                Text("Waiting for approval… Keep this popup open.", style = MaterialTheme.typography.bodySmall.copy(color = brand.muted), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            }
+            "moving" -> Text("Approved! Moving your plan and Camp Card here…", style = MaterialTheme.typography.bodyLarge)
+            "done" -> Text("All here! Your Camp Card, discovery profile, saved sessions, quests and people to meet are now on this phone.", style = MaterialTheme.typography.bodyMedium.copy(color = brand.success, fontWeight = FontWeight.Medium))
+            "declined" -> Text("Your other device declined the transfer, so nothing was changed.", style = MaterialTheme.typography.bodyMedium.copy(color = brand.muted))
+            "expired" -> Text("The transfer request timed out or was cancelled. Try again with CampBuddy open on your other device.", style = MaterialTheme.typography.bodyMedium.copy(color = brand.muted))
+            "failed" -> Text("Something went wrong unlocking the transfer bundle. Nothing was lost on your other device.", style = MaterialTheme.typography.bodyMedium.copy(color = brand.danger))
+        }
+    }
+}
+
+/**
+ * Old-device approval sheet: pops up when another device requests this phone's profile.
+ */
+@Composable
+private fun DeviceTransferApproveSheet(
+    slug: String,
+    discoveryId: String,
+    ownerToken: String,
+    transfer: PendingTransferInfo,
+    onMoved: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val env = LocalEnv.current
+    val brand = LocalBrand.current
+    val scope = rememberCoroutineScope()
+    var step by remember { mutableStateOf("ask") } // ask | sending | moved
+    var codeInput by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+
+    fun decline() {
+        scope.launch {
+            runCatching { env.api.declineTransfer(slug, discoveryId, transfer.transferId, ownerToken) }
+            onClose()
+        }
+    }
+
+    fun approve() {
+        val digits = codeInput.filter { it.isDigit() }
+        if (digits.length != 6) {
+            error = "Enter the 6-digit code shown on your new device."
+            return
+        }
+        scope.launch {
+            busy = true
+            error = null
+            try {
+                val bundle = env.user.exportTransferBundle(slug, null)
+                val sealed = DeviceTransferCrypto.seal(bundle, transfer.requesterKey, transfer.transferId)
+                val senderSecret = env.api.approveTransfer(
+                    slug,
+                    discoveryId,
+                    transfer.transferId,
+                    ownerToken,
+                    ApproveTransferRequest(sealed.senderKey, sealed.iv, sealed.payload, digits),
+                )
+                step = "sending"
+                var ticks = 0
+                while (ticks < 120) {
+                    delay(3_000)
+                    ticks++
+                    val s = runCatching { env.api.senderTransferStatus(slug, transfer.transferId, senderSecret) }.getOrNull()
+                    if (s?.status == "completed") {
+                        env.user.eraseEvent(slug)
+                        step = "moved"
+                        return@launch
+                    }
+                    if (s == null) break
+                }
+            } catch (e: ApiException) {
+                error = e.message
+            } catch (_: Exception) {
+                error = "Could not approve right now. Check the code and try again."
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    Sheet(
+        onClose = onClose,
+        head = {
+            Column {
+                Text("MOVE YOUR CAMPBUDDY?", style = MaterialTheme.typography.labelSmall.copy(color = brand.primaryText, fontWeight = FontWeight.ExtraBold))
+                Text(transfer.requesterLabel ?: "Asked from another device", style = MaterialTheme.typography.titleLarge)
+            }
+        },
+        actions = {
+            when (step) {
+                "ask" -> SheetActions(if (busy) "Moving…" else "Move it", { if (!busy) approve() }, "Not me", ::decline)
+                "moved" -> PrimaryButton("OK", onMoved, Modifier.fillMaxWidth())
+                else -> QuietButton("Close", onClose, Modifier.fillMaxWidth())
+            }
+        },
+    ) {
+        when (step) {
+            "ask" -> {
+                Text(
+                    "Someone picked your name on another device. If that's you, type the 6-digit code shown there to move your plan.",
+                    style = MaterialTheme.typography.bodyMedium.copy(color = brand.muted),
+                )
+                OutlinedTextField(
+                    value = codeInput,
+                    onValueChange = { if (it.length <= 7) codeInput = it.filter { ch -> ch.isDigit() }.take(6) },
+                    label = { Text("6-digit code") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                error?.let { Text(it, style = MaterialTheme.typography.bodyMedium.copy(color = brand.danger)) }
+            }
+            "sending" -> Text("Sent! Waiting for your new device to confirm receipt…", style = MaterialTheme.typography.bodyMedium.copy(color = brand.muted))
+            "moved" -> Text("Moved! Your CampBuddy is on your new device now and cleared from this one.", style = MaterialTheme.typography.bodyMedium.copy(color = brand.success))
         }
     }
 }

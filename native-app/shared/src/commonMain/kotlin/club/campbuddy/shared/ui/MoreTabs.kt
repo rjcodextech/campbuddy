@@ -152,11 +152,25 @@ fun QuestTab(slug: String, onTab: (String) -> Unit = {}) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = pagePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when (val st = state) {
             LoadState.Loading -> {
-                item { Text(words("tabs.quest"), style = MaterialTheme.typography.headlineSmall) }
+                item {
+                    BasicText(
+                        words("tabs.quest"),
+                        style = MaterialTheme.typography.headlineSmall.copy(fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.ExtraBold, color = brand.ink),
+                        maxLines = 1, softWrap = false,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 15.sp, maxFontSize = 20.sp, stepSize = 0.5.sp),
+                    )
+                }
                 item { Loading() }
             }
             is LoadState.Failed -> {
-                item { Text(words("tabs.quest"), style = MaterialTheme.typography.headlineSmall) }
+                item {
+                    BasicText(
+                        words("tabs.quest"),
+                        style = MaterialTheme.typography.headlineSmall.copy(fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.ExtraBold, color = brand.ink),
+                        maxLines = 1, softWrap = false,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 15.sp, maxFontSize = 20.sp, stepSize = 0.5.sp),
+                    )
+                }
                 item { ErrorState(st.message, loader.reload) }
             }
             is LoadState.Ready -> {
@@ -168,7 +182,12 @@ fun QuestTab(slug: String, onTab: (String) -> Unit = {}) {
 
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(words("tabs.quest"), style = MaterialTheme.typography.headlineSmall)
+                        BasicText(
+                            words("tabs.quest"),
+                            style = MaterialTheme.typography.headlineSmall.copy(fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.ExtraBold, color = brand.ink),
+                            maxLines = 1, softWrap = false,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 15.sp, maxFontSize = 20.sp, stepSize = 0.5.sp),
+                        )
                         if (total > 0) {
                             val level = (count / 2) + 1
                             Column(
@@ -356,7 +375,12 @@ fun ContributeTab(slug: String) {
                         style = MaterialTheme.typography.labelMedium.copy(color = Color.White, fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
                         modifier = Modifier.background(brand.primaryText, RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 4.dp),
                     )
-                    Text("Where could you help?", style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, lineHeight = 27.6.sp, letterSpacing = (-0.48).sp))
+                    BasicText(
+                        "Where could you help?",
+                        style = MaterialTheme.typography.headlineSmall.copy(fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.4).sp, color = brand.ink),
+                        maxLines = 1, softWrap = false,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 15.sp, maxFontSize = 20.sp, stepSize = 0.5.sp),
+                    )
                     Text(
                         buildAnnotatedString {
                             append("You don't need to code. Writers, designers, translators and people who are just curious all have a table. Answer a few quick questions to find your team. ")
@@ -657,12 +681,19 @@ fun ContributorLeadCard(lead: club.campbuddy.shared.model.ContributorLeadDetail)
 @Composable
 fun ExploreTab(slug: String, start: String? = null, onOpenCampCard: () -> Unit = {}) {
     val words = LocalWords.current
+    val brand = LocalBrand.current
     // The website's five sections (explore.blade.php). Quests live in their own bottom tab, not here.
     var section by rememberSaveable(slug) { mutableStateOf(start?.takeIf { it in setOf("people", "sponsors", "deals", "steals", "info") } ?: "people") }
 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(start = pageSide(), end = pageSide(), top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(words("tabs.explore"), style = MaterialTheme.typography.headlineSmall)
+            BasicText(
+                words("tabs.explore"),
+                style = MaterialTheme.typography.headlineSmall.copy(fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.ExtraBold, color = brand.ink),
+                maxLines = 1,
+                softWrap = false,
+                autoSize = TextAutoSize.StepBased(minFontSize = 15.sp, maxFontSize = 20.sp, stepSize = 0.5.sp),
+            )
             // Equal tiles, but never narrower than a label's longest word ("Sponsors" in large system text).
             FitTabsRow(Modifier.bleedX(4.dp), byWord = true) {
                 listOf(
@@ -732,7 +763,12 @@ private fun PeopleList(slug: String, onOpenCampCard: () -> Unit = {}) {
     var query by rememberSaveable { mutableStateOf("") }
     var role by rememberSaveable { mutableStateOf("") }
     var visibleLimit by rememberSaveable(slug, query, role) { mutableStateOf(50) }
+    var inspected by remember { mutableStateOf<club.campbuddy.shared.model.RosterEntry?>(null) }
     val model = remember(slug) { DiscoveryModel(slug, env, scope) }
+
+    inspected?.let { person ->
+        PersonDetailSheet(person = person, slug = slug, onClose = { inspected = null })
+    }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = pagePadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         discoveryItems(model, (state as? LoadState.Ready)?.value.orEmpty(), onOpenCampCard)
@@ -758,52 +794,57 @@ private fun PeopleList(slug: String, onOpenCampCard: () -> Unit = {}) {
                 val shown = s.value.filter { (query.isBlank() || it.name.contains(query, ignoreCase = true)) && (role.isBlank() || role in it.roles) }
                 if (shown.isEmpty()) item { Text("Nobody matches.", style = MaterialTheme.typography.bodyMedium) }
                 val displayed = shown.take(visibleLimit)
-                item {
-                    Card(Modifier.padding(top = 4.dp)) {
-                        Column {
-                            displayed.forEachIndexed { index, person ->
-                                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Box(Modifier.size(44.dp).clip(CircleShape).background(brand.peach).border(2.dp, brand.peach, CircleShape), contentAlignment = Alignment.Center) {
-                                        RemoteImage(person.avatarUrl, Modifier.size(44.dp)) { Image(painterResource(Res.drawable.art_avatar), contentDescription = null, modifier = Modifier.size(44.dp)) }
+                // Each person card reflects the website's role tint gradient & clean card framing; speaker talk details stay inside the popup on tap.
+                items(displayed, key = { it.id }) { person ->
+                    val primaryRole = ROLE_ORDER.firstOrNull { it in person.roles }
+                    val (cardBg, cardBorder) = roleCardColors(primaryRole, brand)
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(Radii.card)
+                            .background(cardBg, Radii.card)
+                            .border(1.dp, cardBorder, Radii.card)
+                            .clickable(role = Role.Button, onClickLabel = "View ${person.name} details") { inspected = person }
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(44.dp).clip(CircleShape).background(brand.peach).border(2.dp, brand.peach, CircleShape), contentAlignment = Alignment.Center) {
+                            RemoteImage(person.avatarUrl, Modifier.size(44.dp)) { Image(painterResource(Res.drawable.art_avatar), contentDescription = null, modifier = Modifier.size(44.dp)) }
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(person.name, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
+                            if (person.links.isNotEmpty()) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 2.dp)) {
+                                    person.links.take(4).forEach { link ->
+                                        Box(
+                                            Modifier.size(28.dp).background(brand.peach, CircleShape).clickable(role = Role.Button, onClickLabel = link.type ?: "Link") { env.deps.openUrl(link.url) },
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            if (link.type == "linkedin") Text("in", style = MaterialTheme.typography.labelLarge.copy(color = brand.ink, fontWeight = FontWeight.ExtraBold))
+                                            else if (link.type == "twitter" || link.type == "x") Text("𝕏", style = MaterialTheme.typography.labelLarge.copy(color = brand.ink, fontWeight = FontWeight.ExtraBold))
+                                            else LineIcon("globe", brand.ink, size = 14.dp)
+                                        }
                                     }
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text(person.name, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
-                                        if (person.links.isNotEmpty()) {
-                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-                                                person.links.take(4).forEach { link ->
-                                                    Box(
-                                                        Modifier.size(28.dp).background(brand.peach, CircleShape).clickable(role = Role.Button, onClickLabel = link.type ?: "Link") { env.deps.openUrl(link.url) },
-                                                        contentAlignment = Alignment.Center,
-                                                    ) {
-                                                        if (link.type == "linkedin") Text("in", style = MaterialTheme.typography.labelLarge.copy(color = brand.ink, fontWeight = FontWeight.ExtraBold))
-                                                        else if (link.type == "twitter" || link.type == "x") Text("𝕏", style = MaterialTheme.typography.labelLarge.copy(color = brand.ink, fontWeight = FontWeight.ExtraBold))
-                                                        else LineIcon("globe", brand.ink, size = 14.dp)
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        if (person.openToMeet) {
-                                            Row(
-                                                Modifier.background(Color(0x1A049395), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 2.dp),
-                                                horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                LineIcon("hand", Color(0xFF03676A), size = 14.dp)
-                                                Text("Open to meet", style = MaterialTheme.typography.labelMedium.copy(color = Color(0xFF03676A)))
-                                            }
-                                        }
-                                        val badges = ROLE_ORDER.filter { it in person.roles } + if (person.campCard != null && person.campCard !is kotlinx.serialization.json.JsonNull) listOf("camp_card") else emptyList()
-                                        if (badges.isNotEmpty()) {
-                                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                badges.forEach { r -> RoleBadge(r) }
-                                            }
-                                        }
-                                        person.talks.firstOrNull()?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                                    }
-                                    MeetButton(person, slug)
                                 }
-                                if (index < displayed.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(brand.line))
+                            }
+                            if (person.openToMeet) {
+                                Row(
+                                    Modifier.background(Color(0x1A049395), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 2.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    LineIcon("hand", Color(0xFF03676A), size = 14.dp)
+                                    Text("Open to meet", style = MaterialTheme.typography.labelMedium.copy(color = Color(0xFF03676A)))
+                                }
+                            }
+                            val badges = ROLE_ORDER.filter { it in person.roles } + if (person.campCard != null && person.campCard !is kotlinx.serialization.json.JsonNull) listOf("camp_card") else emptyList()
+                            if (badges.isNotEmpty()) {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    badges.forEach { r -> RoleBadge(r) }
+                                }
                             }
                         }
+                        MeetButton(person, slug)
                     }
                 }
                 if (shown.size > visibleLimit) {
@@ -848,10 +889,11 @@ private fun SponsorList(slug: String) {
                                     pair.forEach { sponsor ->
                                         val key = tier.lowercase()
                                         val (bg, border) = when {
-                                            "platinum" in key -> brand.peach to brand.accent
+                                            "platinum" in key -> Color(0xFFFFFBEB) to brand.accent
                                             "gold" in key -> Color(0xFFFFFBEB) to brand.accent
-                                            "bronze" in key -> Color(0xFFFDFBF7) to Color(0xFFE2E8F0)
-                                            else -> Color(0xFFFDFBF7) to brand.line
+                                            "silver" in key -> Color.White to Color(0xFFCBD5E1)
+                                            "bronze" in key -> Color.White to Color(0xFFFED7AA)
+                                            else -> Color.White to brand.line
                                         }
                                         val host = sponsor.website?.removePrefix("https://")?.removePrefix("http://")?.trimEnd('/')?.substringBefore('/')
                                         Box(
@@ -1048,8 +1090,7 @@ private fun LeadDialog(slug: String, deal: Deal, onDone: () -> Unit, onCancel: (
             }
         }
         error?.let { Text(it, style = MaterialTheme.typography.bodyMedium.copy(color = brand.danger)) }
-        Text("By tapping ${deal.ctaLabel ?: "Continue"} you agree that we pass these details to ${deal.brand.ifBlank { "the sponsor" }}. We delete our copy about 90 days after the event.", style = MaterialTheme.typography.bodySmall.copy(color = brand.muted))
-        PrivacyLinks()
+        Text("By tapping ${deal.ctaLabel ?: "Continue"} you agree that we pass these details to ${deal.brand.ifBlank { "the sponsor" }}.", style = MaterialTheme.typography.bodySmall.copy(color = brand.muted))
     }
 }
 
@@ -1317,4 +1358,137 @@ private fun RoleBadge(role: String) {
         style = MaterialTheme.typography.labelMedium.copy(color = ink),
         modifier = Modifier.background(bg, RoundedCornerShape(50)).border(1.dp, border, RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 1.dp),
     )
+}
+
+private fun roleCardColors(role: String?, brand: Brand): Pair<Color, Color> = when (role) {
+    "organizer" -> Color(0xFFFFF6F3) to brand.primary.copy(alpha = 0.25f)
+    "speaker" -> Color(0xFFFFFBEB) to brand.accent.copy(alpha = 0.35f)
+    "volunteer" -> Color(0xFFF2FBF6) to Color(0xFF9FD3B2)
+    "microsponsor" -> brand.peach.copy(alpha = 0.6f) to brand.accent.copy(alpha = 0.35f)
+    "sponsor" -> Color(0xFFF4F8FE) to Color(0xFFA9C2E8)
+    "media_partner" -> Color(0xFFFAF5FF) to Color(0xFFCFA9E8)
+    "table_lead" -> Color(0xFFFFFDF7) to brand.accent.copy(alpha = 0.45f)
+    else -> Color.White to brand.line
+}
+
+/**
+ * Full details popup when tapping a person card in Explore -> People: shows avatar, roles, speaker
+ * session titles, shared Camp Card details, social links, and + Meet action.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PersonDetailSheet(
+    person: club.campbuddy.shared.model.RosterEntry,
+    slug: String,
+    onClose: () -> Unit,
+) {
+    val env = LocalEnv.current
+    val brand = LocalBrand.current
+    val cc = person.campCard as? kotlinx.serialization.json.JsonObject
+    fun ccStr(k: String) = (cc?.get(k) as? kotlinx.serialization.json.JsonPrimitive)?.content?.takeIf { it.isNotBlank() }
+    val ccInterests = (cc?.get("interests") as? kotlinx.serialization.json.JsonArray)
+        ?.mapNotNull { (it as? kotlinx.serialization.json.JsonPrimitive)?.content?.takeIf { s -> s.isNotBlank() } }
+        .orEmpty()
+    val ccQrObj = cc?.get("qr") as? kotlinx.serialization.json.JsonObject
+    val ccQrUrl = (ccQrObj?.get("url") as? kotlinx.serialization.json.JsonPrimitive)?.content?.takeIf { it.isNotBlank() }
+
+    Sheet(
+        onClose = onClose,
+        grab = true,
+        head = {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(56.dp).clip(CircleShape).background(brand.peach).border(2.dp, brand.peach, CircleShape), contentAlignment = Alignment.Center) {
+                    RemoteImage(person.avatarUrl, Modifier.size(56.dp)) { Image(painterResource(Res.drawable.art_avatar), contentDescription = null, modifier = Modifier.size(56.dp)) }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(person.name, style = MaterialTheme.typography.titleLarge)
+                    val roleSubtitle = ccStr("role")?.let { r -> ccStr("company")?.let { "$r · $it" } ?: r }
+                        ?: ccStr("company")
+                    roleSubtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall.copy(color = brand.muted)) }
+                }
+            }
+        },
+        actions = {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                MeetButton(person, slug)
+                QuietButton("Close", onClose)
+            }
+        },
+    ) {
+        val badges = ROLE_ORDER.filter { it in person.roles } + if (cc != null) listOf("camp_card") else emptyList()
+        if (badges.isNotEmpty() || person.openToMeet) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                badges.forEach { r -> RoleBadge(r) }
+                if (person.openToMeet) {
+                    Row(
+                        Modifier.background(Color(0x1A049395), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        LineIcon("hand", Color(0xFF03676A), size = 14.dp)
+                        Text("Open to meet", style = MaterialTheme.typography.labelMedium.copy(color = Color(0xFF03676A)))
+                    }
+                }
+            }
+        }
+
+        if (person.talks.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("SESSIONS & TALKS", style = MaterialTheme.typography.labelSmall.copy(color = brand.primaryText, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp))
+                person.talks.forEach { talk ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(Radii.row).background(Color.White).border(1.dp, brand.line, Radii.row).padding(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        LineIcon("mic", brand.primary, size = 18.dp)
+                        Text(talk, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+
+        if (cc != null) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("CAMP CARD", style = MaterialTheme.typography.labelSmall.copy(color = brand.primaryText, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp))
+                Column(
+                    Modifier.fillMaxWidth().clip(Radii.row).background(Color.White).border(1.dp, brand.line, Radii.row).padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    ccStr("city")?.let { Text("City: $it", style = MaterialTheme.typography.bodySmall.copy(color = brand.muted)) }
+                    ccStr("askMeAbout")?.let { Text("Ask me about: $it", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)) }
+                    if (ccInterests.isNotEmpty()) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            ccInterests.forEach { tag ->
+                                Text(
+                                    tag,
+                                    style = MaterialTheme.typography.labelSmall.copy(color = brand.ink, fontWeight = FontWeight.SemiBold),
+                                    modifier = Modifier.background(brand.peach, RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 3.dp),
+                                )
+                            }
+                        }
+                    }
+                    ccQrUrl?.let { url ->
+                        ActionButton("Open Camp Card link ↗", filled = false) { env.deps.openUrl(url) }
+                    }
+                }
+            }
+        }
+
+        if (person.links.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("LINKS", style = MaterialTheme.typography.labelSmall.copy(color = brand.primaryText, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    person.links.forEach { link ->
+                        val label = when (link.type?.lowercase()) {
+                            "linkedin" -> "LinkedIn ↗"
+                            "twitter", "x" -> "X / Twitter ↗"
+                            "wordpress", "wordpressorg" -> "WordPress.org ↗"
+                            else -> "Website ↗"
+                        }
+                        ActionButton(label, filled = false) { env.deps.openUrl(link.url) }
+                    }
+                }
+            }
+        }
+    }
 }

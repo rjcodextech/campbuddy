@@ -603,3 +603,19 @@ fun Modifier.ticketPerforation(atY: Dp, line: Color, ground: Color): Modifier = 
         drawCircle(line, radius = r, center = Offset(x, y), style = Stroke(width = 1.dp.toPx()))
     }
 }
+
+/**
+ * Vertical ticket perforation at [atX] from the left edge (the website's departure-ticket date stub,
+ * components/_event-card.scss): a vertical dashed line with top and bottom semicircle notches in [ground].
+ */
+fun Modifier.verticalTicketPerforation(atX: Dp, line: Color, ground: Color): Modifier = this.drawWithContent {
+    drawContent()
+    val x = atX.toPx()
+    val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()), 0f)
+    drawLine(line, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.5.dp.toPx(), pathEffect = dash)
+    val r = 7.dp.toPx()
+    for (y in listOf(0f, size.height)) {
+        drawCircle(ground, radius = r, center = Offset(x, y))
+        drawCircle(line, radius = r, center = Offset(x, y), style = Stroke(width = 1.dp.toPx()))
+    }
+}

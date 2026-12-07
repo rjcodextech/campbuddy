@@ -223,10 +223,6 @@ fun EventScreen(
         HelpSheet(
             event = (event as? LoadState.Ready)?.value,
             onClose = { helpOpen = false },
-            onLegal = {
-                helpOpen = false
-                legalSlug = it
-            },
         )
     }
 
@@ -907,7 +903,6 @@ private fun StickyHelpBar(onHelp: () -> Unit) {
 private fun HelpSheet(
     event: EventDetail?,
     onClose: () -> Unit,
-    onLegal: (String) -> Unit,
 ) {
     val brand = LocalBrand.current
     val env = LocalEnv.current
@@ -920,27 +915,6 @@ private fun HelpSheet(
         onClose = onClose,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(
-                    Modifier.weight(1f).clip(RoundedCornerShape(50)).background(Color(0xFFDC2626)).padding(vertical = 8.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("Help Desk", style = MaterialTheme.typography.labelMedium.copy(color = Color.White, fontWeight = FontWeight.Bold))
-                }
-                Box(
-                    Modifier.weight(1f).clip(RoundedCornerShape(50)).background(Color.White).border(1.dp, brand.line, RoundedCornerShape(50)).clickable { onLegal("privacy") }.padding(vertical = 8.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("Privacy", style = MaterialTheme.typography.labelMedium.copy(color = brand.ink))
-                }
-                Box(
-                    Modifier.weight(1f).clip(RoundedCornerShape(50)).background(Color.White).border(1.dp, brand.line, RoundedCornerShape(50)).clickable { onLegal("terms") }.padding(vertical = 8.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("Safety Code", style = MaterialTheme.typography.labelMedium.copy(color = brand.ink))
-                }
-            }
-
             // Urgent Safety Desk Card
             Column(
                 Modifier
@@ -1268,11 +1242,18 @@ private fun EventStage(
                     Image(painterResource(Res.drawable.app_icon), contentDescription = null, modifier = Modifier.size(38.dp))
                 }
             }
-            Text(
+            BasicText(
                 event.name,
-                style = MaterialTheme.typography.headlineMedium.copy(color = brand.ink, fontWeight = FontWeight.ExtraBold, fontSize = 26.sp, lineHeight = 30.sp),
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    color = brand.ink,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 20.sp,
+                    lineHeight = 24.sp,
+                ),
+                maxLines = 1,
+                softWrap = false,
+                autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 20.sp, stepSize = 0.5.sp),
+                modifier = Modifier.weight(1f),
             )
         }
 

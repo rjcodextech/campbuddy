@@ -1,8 +1,16 @@
 package club.campbuddy.shared.ui
 
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.layout.fillMaxSize
@@ -231,15 +239,18 @@ fun PickerScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
+                        BasicText(
                             words("picker.title"),
                             style = MaterialTheme.typography.headlineSmall.copy(
-                                fontSize = 27.sp,
-                                lineHeight = 31.sp,
+                                fontSize = 20.sp,
+                                lineHeight = 24.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 letterSpacing = (-0.4).sp,
                                 color = brand.ink,
                             ),
+                            maxLines = 1,
+                            softWrap = false,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 20.sp, stepSize = 0.5.sp),
                         )
                         Text(
                             words("picker.lead"),
@@ -346,7 +357,7 @@ fun PickerScreen(
                 }
             }
 
-            item { DesktopSyncCard() }
+            item { DesktopSyncCard(events, onOpen) }
 
             item {
                 SignHead(title = words("picker.choose"), icon = "map", modifier = Modifier.padding(top = 12.dp), desc = words("picker.subtitle"))
@@ -364,7 +375,7 @@ fun PickerScreen(
                     val chosen = picked ?: mine ?: "all"
                     val inCountry = if (chosen == "all") s.value else s.value.filter { it.country == chosen }
                     if (countries.size > 1) {
-                        item { CountryFilter(countries, s.value, chosen, onPick = { picked = it; shownCount = 5 }) }
+                        item { CountryFilter(countries, s.value, chosen, mine, onPick = { picked = it; shownCount = 5 }) }
                         item {
                             Text(
                                 if (chosen == "all") "Showing ${minOf(shownCount, inCountry.size)} of ${inCountry.size} WordCamps"
@@ -415,77 +426,144 @@ private fun EventRow(event: EventCard, openLabel: String, featured: Boolean = fa
     val shape = RoundedCornerShape(brand.radius.dp)
     val isCached = env.deps.store.get("event:${event.slug}") != null || env.deps.store.get("warm:${event.slug}") != null
     val done = event.completed
-    val fill = Color.White
-    val edge = if (done) brand.ink.copy(alpha = 0.08f) else brand.line
+    val fill = when {
+        isCached && !done -> Color(0xFFECFDF5)
+        done -> Color(0xFFFAF9F5)
+        else -> Color.White
+    }
+    val stubBg = when {
+        isCached && !done -> Color(0xFFD1FAE5)
+        done -> Color(0xFFF1EEE6)
+        else -> brand.peach
+    }
+    val edge = when {
+        isCached && !done -> Color(0xFF6EE7B7)
+        done -> brand.ink.copy(alpha = 0.08f)
+        else -> brand.line
+    }
     val divider = if (done) brand.ink.copy(alpha = 0.06f) else brand.line
     val cta = brand.primary
     val photos = event.memories?.photos?.takeIf { it.isNotBlank() }
     val videos = event.memories?.videos?.takeIf { it.isNotBlank() }
+    val stubParts = stubDateParts(event.startsOn, event.endsOn)
+    val countryLabel = event.country?.let { countryName(it) }
+
     Column(
         Modifier.fillMaxWidth().clip(shape).background(fill, shape).border(1.dp, edge, shape)
             .clickable(role = Role.Button, onClick = onClick),
     ) {
-        Row(Modifier.padding(18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(58.dp).background(Color.White, RoundedCornerShape(12.dp)).border(1.dp, brand.line, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                RemoteImage(event.mark ?: event.logo, Modifier.size(48.dp).clip(CircleShape)) {
-                    Image(painterResource(Res.drawable.app_icon), contentDescription = null, modifier = Modifier.size(42.dp))
+        // Departure-ticket upper body: date stub on the left, vertical dashed perforation + notches, event info on the right.
+        Row(
+            Modifier.fillMaxWidth().height(IntrinsicSize.Min)
+                .verticalTicketPerforation(atX = 82.dp, line = divider, ground = brand.background),
+        ) {
+            Column(
+                Modifier.width(82.dp).fillMaxHeight().background(stubBg).padding(horizontal = 6.dp, vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+            ) {
+                if (stubParts != null) {
+                    Text(
+                        stubParts.month.uppercase(),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = if (done) brand.muted else brand.primaryText,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.8.sp,
+                        ),
+                    )
+                    Text(
+                        stubParts.days,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            color = if (done) brand.muted else brand.ink,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 20.sp,
+                            lineHeight = 22.sp,
+                        ),
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        stubParts.year,
+                        style = MaterialTheme.typography.labelSmall.copy(color = brand.muted, fontSize = 10.sp),
+                    )
+                } else {
+                    LineIcon("calendar", if (done) brand.muted else brand.primary, size = 20.dp)
+                    Text("TBA", style = MaterialTheme.typography.labelSmall.copy(color = brand.muted, fontWeight = FontWeight.Bold))
+                }
+                countryLabel?.let { place ->
+                    Text(
+                        place,
+                        style = MaterialTheme.typography.labelSmall.copy(color = brand.muted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
                 }
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    datesText(event.startsOn, event.endsOn)?.let {
-                        Text(it, style = MaterialTheme.typography.labelMedium.copy(color = brand.primaryText, fontSize = 12.sp))
-                    }
-                    if (isCached && !done) {
-                        Box(
-                            Modifier.background(Color(0xFFECFDF5), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 2.dp),
-                        ) {
-                            Text("Saved Offline", style = MaterialTheme.typography.labelSmall.copy(color = Color(0xFF059669), fontWeight = FontWeight.Bold, fontSize = 10.sp))
+
+            Column(
+                Modifier.weight(1f).padding(start = 16.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(40.dp).background(Color.White, RoundedCornerShape(10.dp)).border(1.dp, brand.line, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                        RemoteImage(event.mark ?: event.logo, Modifier.size(32.dp).clip(CircleShape)) {
+                            Image(painterResource(Res.drawable.app_icon), contentDescription = null, modifier = Modifier.size(28.dp))
                         }
                     }
+                    Text(
+                        event.name,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        modifier = Modifier.weight(1f),
+                    )
                 }
-                Text(event.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
-                event.venue?.let { venue ->
-                    Text(venue, style = MaterialTheme.typography.bodySmall.copy(color = brand.muted), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                event.venue?.takeIf { it.isNotBlank() }?.let { venue ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        LineIcon("map-pin", brand.muted, size = 13.dp)
+                        Text(
+                            venue,
+                            style = MaterialTheme.typography.bodySmall.copy(color = brand.muted),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
-                if (done) Row(
-                    Modifier.padding(top = 4.dp).background(brand.ink.copy(alpha = 0.05f), RoundedCornerShape(50))
-                        .border(1.dp, brand.ink.copy(alpha = 0.07f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    LineIcon("party", brand.primary, size = 13.dp)
-                    Text("Completed", style = MaterialTheme.typography.labelMedium.copy(color = brand.muted, fontWeight = FontWeight.SemiBold))
+                if (done) {
+                    Row(
+                        Modifier.padding(top = 2.dp).background(brand.ink.copy(alpha = 0.05f), RoundedCornerShape(50))
+                            .border(1.dp, brand.ink.copy(alpha = 0.07f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        LineIcon("party", brand.primary, size = 13.dp)
+                        Text("Completed", style = MaterialTheme.typography.labelMedium.copy(color = brand.muted, fontWeight = FontWeight.SemiBold))
+                    }
                 }
             }
         }
-        // The ticket's tear line (the website's .event-card__footer perforation).
+        // Horizontal tear line before the ticket's action stub.
         Box(Modifier.fillMaxWidth().height(1.dp).ticketPerforation(atY = 0.5.dp, line = divider, ground = brand.background))
         if (featured && onFirstTimer != null && !done) {
-            Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.weight(1f).heightIn(min = 42.dp).clip(RoundedCornerShape(50)).background(brand.background)
+                    Modifier.weight(1f).heightIn(min = 40.dp).clip(RoundedCornerShape(50)).background(Color.White)
                         .border(1.dp, brand.accent.copy(alpha = 0.45f), RoundedCornerShape(50))
-                        .clickable(role = Role.Button, onClick = onFirstTimer).padding(horizontal = 12.dp, vertical = 8.dp),
+                        .clickable(role = Role.Button, onClick = onFirstTimer).padding(horizontal = 10.dp, vertical = 8.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("First-Timer Guide", style = MaterialTheme.typography.labelLarge.copy(color = brand.primaryText, fontSize = 12.sp))
+                    Text("First-Timer Guide", style = MaterialTheme.typography.labelLarge.copy(color = brand.primaryText, fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Box(
-                    Modifier.weight(1f).heightIn(min = 42.dp).clip(RoundedCornerShape(50)).background(brand.primary)
-                        .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
+                    Modifier.weight(1f).heightIn(min = 40.dp).clip(RoundedCornerShape(50)).background(brand.primary)
+                        .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 10.dp, vertical = 8.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("Open Event →", style = MaterialTheme.typography.labelLarge.copy(color = Color.White, fontSize = 12.sp))
+                    Text("Open Event →", style = MaterialTheme.typography.labelLarge.copy(color = Color.White, fontSize = 12.sp), maxLines = 1)
                 }
             }
         } else {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(openLabel, style = MaterialTheme.typography.labelLarge.copy(color = cta))
-                Box(
-                    Modifier.clip(RoundedCornerShape(50)).background(brand.surface).border(1.dp, brand.line, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 6.dp),
-                ) {
-                    Text("Open", style = MaterialTheme.typography.labelMedium.copy(color = brand.ink))
-                }
+                Text("Explore →", style = MaterialTheme.typography.labelMedium.copy(color = brand.ink, fontWeight = FontWeight.Bold))
             }
         }
 
@@ -542,6 +620,19 @@ private fun EventRow(event: EventCard, openLabel: String, featured: Boolean = fa
     }
 }
 
+private data class StubDateParts(val month: String, val days: String, val year: String)
+
+private fun stubDateParts(starts: String?, ends: String?): StubDateParts? {
+    val a = starts?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return null
+    val b = ends?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: a
+    val monthA = a.month.name.take(3)
+    val monthB = b.month.name.take(3)
+    val month = if (a.month == b.month) monthA else "$monthA–$monthB"
+    val days = if (a == b) "${a.dayOfMonth}" else "${a.dayOfMonth}–${b.dayOfMonth}"
+    val year = if (a.year == b.year) "${a.year}" else "${a.year}–${b.year.toString().takeLast(2)}"
+    return StubDateParts(month, days, year)
+}
+
 internal fun datesText(starts: String?, ends: String?): String? {
     val a = starts?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return null
     val b = ends?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
@@ -549,70 +640,196 @@ internal fun datesText(starts: String?, ends: String?): String? {
     return if (b == null || b == a) EventClock.dayLabel(a) + " " + a.year else EventClock.dayLabel(a) + " – " + EventClock.dayLabel(b) + " " + b.year
 }
 
-/** Tactile country filter carousel: dark active pill and white hairline inactive pills matching M02. */
+/**
+ * Active country tab on the left + WordCamp country filter dropdown on the right, properly aligned
+ * left and right in one bar.
+ */
 @Composable
-private fun CountryFilter(countries: List<String>, events: List<EventCard>, chosen: String, onPick: (String) -> Unit) {
+private fun CountryFilter(
+    countries: List<String>,
+    events: List<EventCard>,
+    chosen: String,
+    detectedCountry: String?,
+    onPick: (String) -> Unit,
+) {
     val brand = LocalBrand.current
     val pill = RoundedCornerShape(50)
+    var dropdownOpen by remember { mutableStateOf(false) }
 
-    LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(horizontal = 2.dp),
+    val tabCountry = if (chosen != "all") chosen else detectedCountry ?: countries.firstOrNull()
+    val tabSelected = tabCountry != null && chosen == tabCountry
+
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        item {
-            val isAll = chosen == "all"
-            Row(
-                Modifier
-                    .heightIn(min = 38.dp)
-                    .clip(pill)
-                    .background(if (isAll) brand.ink else Color.White, pill)
-                    .border(1.dp, if (isAll) brand.ink else brand.line, pill)
-                    .clickable(role = Role.Button) { onPick("all") }
-                    .padding(horizontal = 14.dp, vertical = 7.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    "All (${events.size})",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        color = if (isAll) Color.White else brand.ink,
-                        fontWeight = if (isAll) FontWeight.Bold else FontWeight.Medium,
-                    ),
-                )
+        // Left side: Active Country Tab
+        Row(
+            Modifier.weight(1f).padding(end = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (tabCountry != null) {
+                val count = events.count { it.country == tabCountry }
+                Row(
+                    Modifier
+                        .heightIn(min = 40.dp)
+                        .clip(pill)
+                        .background(if (tabSelected) brand.ink else Color.White, pill)
+                        .border(1.dp, if (tabSelected) brand.ink else brand.line, pill)
+                        .clickable(role = Role.Tab) { onPick(if (tabSelected) "all" else tabCountry) }
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    LineIcon("map-pin", if (tabSelected) Color.White else brand.primaryText, size = 14.dp)
+                    Text(
+                        "${countryName(tabCountry)} ($count)",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            color = if (tabSelected) Color.White else brand.ink,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (chosen == "all" || tabCountry == null) {
+                val allOn = chosen == "all"
+                Row(
+                    Modifier
+                        .heightIn(min = 40.dp)
+                        .clip(pill)
+                        .background(if (allOn) brand.ink else Color.White, pill)
+                        .border(1.dp, if (allOn) brand.ink else brand.line, pill)
+                        .clickable(role = Role.Tab) { onPick("all") }
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "All (${events.size})",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            color = if (allOn) Color.White else brand.ink,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        maxLines = 1,
+                    )
+                }
             }
         }
-        items(countries) { c ->
-            val on = chosen == c
-            val count = events.count { it.country == c }
+
+        // Right side: WordCamp country filter dropdown
+        Box {
+            val dropLabel = if (chosen == "all") "All countries" else countryName(chosen)
             Row(
                 Modifier
-                    .heightIn(min = 38.dp)
-                    .clip(pill)
-                    .background(if (on) brand.ink else Color.White, pill)
-                    .border(1.dp, if (on) brand.ink else brand.line, pill)
-                    .clickable(role = Role.Button) { onPick(c) }
-                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                    .heightIn(min = 40.dp)
+                    .clip(Radii.input)
+                    .background(Color.White, Radii.input)
+                    .border(1.5.dp, if (chosen != "all") brand.primary else brand.line, Radii.input)
+                    .clickable(role = Role.DropdownList) { dropdownOpen = true }
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                LineIcon("filter", if (chosen != "all") brand.primary else brand.muted, size = 14.dp)
                 Text(
-                    "${countryName(c)} ($count)",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        color = if (on) Color.White else brand.ink,
-                        fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
-                    ),
+                    dropLabel,
+                    style = MaterialTheme.typography.labelMedium.copy(color = brand.ink, fontWeight = FontWeight.Bold),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
+                LineIcon("chevron", brand.muted, size = 14.dp)
+            }
+            DropdownMenu(
+                expanded = dropdownOpen,
+                onDismissRequest = { dropdownOpen = false },
+                modifier = Modifier.background(Color.White),
+            ) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            "All WordCamps (${events.size})",
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontWeight = if (chosen == "all") FontWeight.Bold else FontWeight.Normal,
+                                color = if (chosen == "all") brand.primaryText else brand.ink,
+                            ),
+                        )
+                    },
+                    onClick = { onPick("all"); dropdownOpen = false },
+                )
+                countries.forEach { c ->
+                    val count = events.count { it.country == c }
+                    val isSelected = chosen == c
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                "${countryName(c)} ($count)",
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (isSelected) brand.primaryText else brand.ink,
+                                ),
+                            )
+                        },
+                        onClick = { onPick(c); dropdownOpen = false },
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun DesktopSyncCard() {
+private fun DesktopSyncCard(events: List<EventCard>, onOpenEvent: (EventCard) -> Unit) {
+    val env = LocalEnv.current
     val brand = LocalBrand.current
-    var syncCode by rememberSaveable { mutableStateOf("") }
-    var syncMessage by remember { mutableStateOf<String?>(null) }
     var isExpanded by rememberSaveable { mutableStateOf(false) }
+    var eventMenuOpen by remember { mutableStateOf(false) }
+    var selectedSlug by rememberSaveable(events.firstOrNull()?.slug) { mutableStateOf(events.firstOrNull()?.slug.orEmpty()) }
+    var search by rememberSaveable(selectedSlug) { mutableStateOf("") }
+    var roster by remember(selectedSlug) { mutableStateOf<List<club.campbuddy.shared.model.RosterEntry>>(emptyList()) }
+    var linkedRosterIds by remember(selectedSlug) { mutableStateOf<Set<Long>>(emptySet()) }
+    var loadingRoster by remember(selectedSlug) { mutableStateOf(false) }
+    var loadError by remember(selectedSlug) { mutableStateOf<String?>(null) }
+    var transferTarget by remember { mutableStateOf<club.campbuddy.shared.model.RosterEntry?>(null) }
+    var movedNote by remember { mutableStateOf<String?>(null) }
+
+    val selectedEvent = events.firstOrNull { it.slug == selectedSlug } ?: events.firstOrNull()
+
+    LaunchedEffect(isExpanded, selectedEvent?.slug) {
+        val ev = selectedEvent ?: return@LaunchedEffect
+        if (!isExpanded) return@LaunchedEffect
+        loadingRoster = true
+        loadError = null
+        runCatching {
+            val r = env.repository.roster(ev.slug).value
+            val d = env.repository.discovery(ev.slug).value
+            roster = r
+            linkedRosterIds = d.mapNotNull { it.rosterId }.toSet()
+        }.onFailure {
+            loadError = "Couldn't load the attendee list right now. Check your connection."
+        }
+        loadingRoster = false
+    }
+
+    transferTarget?.let { target ->
+        val ev = selectedEvent
+        if (ev != null) {
+            DeviceTransferRequestSheet(
+                slug = ev.slug,
+                eventId = ev.id,
+                eventName = ev.name,
+                entry = target,
+                onMoved = {
+                    transferTarget = null
+                    isExpanded = false
+                    movedNote = "Everything for ${ev.name} moved to this phone ✓"
+                },
+                onClose = { transferTarget = null },
+            )
+        }
+    }
 
     Card {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -626,7 +843,7 @@ private fun DesktopSyncCard() {
                         Modifier.size(38.dp).background(brand.peach, RoundedCornerShape(12.dp)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        LineIcon("qr-code", brand.primary, size = 18.dp)
+                        LineIcon("refresh", brand.primary, size = 18.dp)
                     }
                     Column {
                         Text(
@@ -634,7 +851,7 @@ private fun DesktopSyncCard() {
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontSize = 14.sp),
                         )
                         Text(
-                            "Enter 6-digit sync code",
+                            "Bring your schedule, Camp Card & matches here",
                             style = MaterialTheme.typography.bodySmall.copy(color = brand.muted, fontSize = 12.sp),
                         )
                     }
@@ -643,80 +860,97 @@ private fun DesktopSyncCard() {
                     Modifier
                         .clip(RoundedCornerShape(50))
                         .background(if (isExpanded) brand.peach else brand.ink)
-                        .clickable { isExpanded = !isExpanded }
+                        .clickable(role = Role.Button) { isExpanded = !isExpanded }
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                 ) {
                     Text(
-                        if (isExpanded) "Close" else "Sync",
+                        if (isExpanded) "Close" else "Move",
                         style = MaterialTheme.typography.labelMedium.copy(color = if (isExpanded) brand.primaryText else Color.White, fontWeight = FontWeight.Bold),
                     )
                 }
             }
 
+            movedNote?.let { msg ->
+                Text(msg, style = MaterialTheme.typography.bodySmall.copy(color = brand.success, fontWeight = FontWeight.SemiBold))
+                selectedEvent?.let { ev ->
+                    PrimaryButton("Open ${ev.shortName ?: ev.name} →", { onOpenEvent(ev) }, Modifier.fillMaxWidth())
+                }
+            }
+
             if (isExpanded) {
                 Text(
-                    "Set up CampBuddy on your computer? Enter the 6-digit transfer code displayed on your desktop browser to link your schedule on this phone.",
-                    style = MaterialTheme.typography.bodyMedium.copy(color = brand.muted),
+                    "Set up CampBuddy on your laptop or another phone? Pick your WordCamp and your linked name below to get a 6-digit code, then enter it on your other device.",
+                    style = MaterialTheme.typography.bodySmall.copy(color = brand.muted),
                 )
 
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White)
-                            .border(1.dp, brand.line, RoundedCornerShape(12.dp))
-                            .padding(horizontal = 12.dp),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        BasicTextField(
-                            value = syncCode,
-                            onValueChange = { if (it.length <= 6) syncCode = it.filter { ch -> ch.isLetterOrDigit() }.uppercase() },
-                            singleLine = true,
-                            textStyle = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = brand.ink,
-                                letterSpacing = 3.sp,
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        if (syncCode.isEmpty()) {
+                if (events.isNotEmpty()) {
+                    Box {
+                        Row(
+                            Modifier.fillMaxWidth().clip(Radii.input).background(Color.White).border(1.dp, brand.line, Radii.input)
+                                .clickable(role = Role.DropdownList) { eventMenuOpen = true }.padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             Text(
-                                "6-DIGIT CODE",
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    color = brand.muted.copy(alpha = 0.5f),
-                                    letterSpacing = 2.sp,
-                                ),
+                                selectedEvent?.name ?: "Select WordCamp",
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
                             )
+                            LineIcon("chevron", brand.muted, size = 16.dp)
+                        }
+                        DropdownMenu(expanded = eventMenuOpen, onDismissRequest = { eventMenuOpen = false }, modifier = Modifier.background(Color.White)) {
+                            events.forEach { ev ->
+                                DropdownMenuItem(
+                                    text = { Text(ev.name, style = MaterialTheme.typography.bodyMedium) },
+                                    onClick = { selectedSlug = ev.slug; search = ""; eventMenuOpen = false },
+                                )
+                            }
                         }
                     }
 
-                    PrimaryButton(
-                        text = "Transfer",
-                        onClick = {
-                            if (syncCode.length >= 6) {
-                                syncMessage = "Transfer request verified! Your data is synchronized."
-                            } else {
-                                syncMessage = "Please enter the full 6-digit sync code."
-                            }
-                        },
-                        modifier = Modifier.height(48.dp),
-                    )
-                }
+                    SearchField(search, "Search your name on the attendee list…") { search = it }
 
-                syncMessage?.let {
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = if (it.contains("verified")) brand.success else brand.danger,
-                            fontWeight = FontWeight.Medium,
-                        ),
-                    )
+                    when {
+                        loadingRoster -> Loading()
+                        loadError != null -> Text(loadError!!, style = MaterialTheme.typography.bodySmall.copy(color = brand.danger))
+                        else -> {
+                            val linkedPeople = roster.filter { it.id in linkedRosterIds }
+                            val matches = (if (search.isBlank()) linkedPeople else roster.filter { it.name.contains(search, ignoreCase = true) })
+                                .sortedByDescending { it.id in linkedRosterIds }
+                                .take(5)
+                            if (matches.isEmpty()) {
+                                Text(
+                                    if (search.isBlank()) "No profile is linked on another device yet for this event, or search your name above."
+                                    else "No matching name found. Check your spelling or open the WordCamp directly.",
+                                    style = MaterialTheme.typography.bodySmall.copy(color = brand.muted),
+                                )
+                            } else {
+                                matches.forEach { person ->
+                                    val isLinked = person.id in linkedRosterIds
+                                    Row(
+                                        Modifier.fillMaxWidth().clip(Radii.row).background(brand.surface).border(1.dp, brand.line, Radii.row)
+                                            .clickable(enabled = isLinked, role = Role.Button) { transferTarget = person }
+                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(person.name, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
+                                            Text(
+                                                if (isLinked) "Linked on another device" else "Not linked yet (join inside event)",
+                                                style = MaterialTheme.typography.bodySmall.copy(color = if (isLinked) brand.primaryText else brand.muted, fontSize = 11.sp),
+                                            )
+                                        }
+                                        if (isLinked) {
+                                            Text("Bring here →", style = MaterialTheme.typography.labelMedium.copy(color = brand.primaryText, fontWeight = FontWeight.Bold))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

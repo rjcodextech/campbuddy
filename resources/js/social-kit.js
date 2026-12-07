@@ -726,25 +726,38 @@ function initials(name) {
  * a whole number of pixels at the scale being drawn (a fractional module blurs into its neighbours and a
  * phone camera can't read it off a screen), centred in `size` with a quiet zone of at least two modules.
  */
+const qrCache = new Map();
+
 function drawQr(ctx, url, x, y, size, dark, light) {
-  const qr = QRCode(0, 'M');
-  qr.addData(url);
-  qr.make();
-  const count = qr.getModuleCount();
-  const scale = Math.max(1, ctx.getTransform?.().a ?? RES);
-  const cellPx = Math.max(1, Math.floor((size * scale) / (count + 4)));
-  const cell = cellPx / scale;
-  const ox = Math.round((x + (size - count * cell) / 2) * scale) / scale;
-  const oy = Math.round((y + (size - count * cell) / 2) * scale) / scale;
-  ctx.fillStyle = light;
-  roundRect(ctx, x, y, size, size, size * 0.08);
-  ctx.fill();
-  ctx.fillStyle = dark;
-  for (let r = 0; r < count; r++) {
-    for (let c = 0; c < count; c++) {
-      if (qr.isDark(r, c)) ctx.fillRect(ox + c * cell, oy + r * cell, cell, cell);
+  const scale = Math.max(1, Math.min(3, Math.abs(ctx.getTransform?.().a ?? RES) || RES));
+  const pxSize = Math.max(32, Math.round(size * scale));
+  const key = `${url}|${pxSize}|${dark}|${light}`;
+  let tile = qrCache.get(key);
+  if (!tile) {
+    const qr = QRCode(0, 'M');
+    qr.addData(url);
+    qr.make();
+    const count = qr.getModuleCount();
+    const cell = Math.max(1, Math.floor(pxSize / (count + 4)));
+    const ox = Math.floor((pxSize - count * cell) / 2);
+    const oy = Math.floor((pxSize - count * cell) / 2);
+    tile = document.createElement('canvas');
+    tile.width = pxSize;
+    tile.height = pxSize;
+    const tctx = tile.getContext('2d');
+    tctx.fillStyle = light;
+    roundRect(tctx, 0, 0, pxSize, pxSize, pxSize * 0.08);
+    tctx.fill();
+    tctx.fillStyle = dark;
+    for (let r = 0; r < count; r++) {
+      for (let c = 0; c < count; c++) {
+        if (qr.isDark(r, c)) tctx.fillRect(ox + c * cell, oy + r * cell, cell, cell);
+      }
     }
+    if (qrCache.size >= 48) qrCache.delete(qrCache.keys().next().value);
+    qrCache.set(key, tile);
   }
+  ctx.drawImage(tile, x, y, size, size);
 }
 
 /**
@@ -780,6 +793,11 @@ function watermark(ctx, mark, W, H, opacity = 0.06, step = 220) {
 }
 
 const recolours = new Map();
+const MAX_RECOLOUR_CACHE = 80;
+function rememberRecolour(key, canvas) {
+  if (recolours.size >= MAX_RECOLOUR_CACHE) recolours.delete(recolours.keys().next().value);
+  recolours.set(key, canvas);
+}
 
 /**
  * The site's artwork in one brand colour, keeping only its shape: a
@@ -828,7 +846,7 @@ export function recolour(img, color) {
     // Not readable (shouldn't happen through the proxy): no artwork rather than a foreign colour.
     return null;
   }
-  recolours.set(key, c);
+  rememberRecolour(key, c);
   return c;
 }
 
@@ -856,7 +874,7 @@ export function duotone(img, dark, light, maxSide = 1400) {
   } catch {
     return null;
   }
-  recolours.set(key, c);
+  rememberRecolour(key, c);
   return c;
 }
 
@@ -917,17 +935,29 @@ function artFor(img, pal, under) {
  * The site's pattern as a crisp strip (a border, a divider): in its own
  * colours on light ground, or one-colour art in the brand colour that reads.
  */
+const patternTileCache = new Map();
+function cachedTile(art, tw, th, hq = false) {
+  const key = `${art.src ?? ''}|${art.width}x${art.height}|${tw}x${th}|${hq ? 1 : 0}`;
+  let t = patternTileCache.get(key);
+  if (!t) {
+    t = document.createElement('canvas');
+    t.width = tw;
+    t.height = th;
+    const tc = t.getContext('2d');
+    if (hq) tc.imageSmoothingQuality = 'high';
+    tc.drawImage(art, 0, 0, tw, th);
+    if (patternTileCache.size >= 48) patternTileCache.delete(patternTileCache.keys().next().value);
+    patternTileCache.set(key, t);
+  }
+  return t;
+}
+
 function patternStrip(ctx, img, pal, under, x, y, w, h) {
   const art = artFor(img, pal, under);
   if (!art) return;
-  const t = document.createElement('canvas');
   const scale = ctx.getTransform().a || 1;
   const k = (h * scale) / art.height;
-  t.width = Math.max(1, Math.round(art.width * k));
-  t.height = Math.max(1, Math.round(h * scale));
-  const tc = t.getContext('2d');
-  tc.imageSmoothingQuality = 'high';
-  tc.drawImage(art, 0, 0, t.width, t.height);
+  const t = cachedTile(art, Math.max(1, Math.round(art.width * k)), Math.max(1, Math.round(h * scale)), true);
   ctx.save();
   ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
   ctx.translate(x, y);
@@ -941,11 +971,8 @@ function patternStrip(ctx, img, pal, under, x, y, w, h) {
 function fillWithPattern(ctx, img, color, x, y, w, h, tile = 130, opacity = 1) {
   const art = recolour(img, color);
   if (!art) return false;
-  const t = document.createElement('canvas');
   const k = tile / art.height;
-  t.width = Math.max(1, Math.round(art.width * k));
-  t.height = Math.max(1, Math.round(tile));
-  t.getContext('2d').drawImage(art, 0, 0, t.width, t.height);
+  const t = cachedTile(art, Math.max(1, Math.round(art.width * k)), Math.max(1, Math.round(tile)), false);
   ctx.save();
   ctx.globalAlpha = opacity;
   ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
@@ -1117,9 +1144,9 @@ export function daysToGo(kit, now = new Date()) {
 
 /** The drawable content of a post: kicker, headline, line, and a body. */
 export function postContent(post, fields, kit, pick) {
-  const base = { key: post.key, kicker: post.kicker ?? '', headline: fields.headline, line: fields.line, card: post.card ?? null, body: { type: 'none' } };
+  const base = { key: post.key, kicker: fields.kicker ?? post.kicker ?? '', headline: fields.headline, line: fields.line, card: post.card ?? null, body: { type: 'none' } };
   // Posts that list their own points, drawn like the app's features; `rows` (icon, words, a line under them) for Blueprint.
-  if (post.body === 'points') return { ...base, body: post.points?.length ? { type: 'features', items: post.points, ...(post.rows?.length ? { rows: post.rows } : {}) } : { type: 'none' } };
+  if (post.key !== 'news' && post.body === 'points') return { ...base, body: post.points?.length ? { type: 'features', items: post.points, ...(post.rows?.length ? { rows: post.rows } : {}) } : { type: 'none' } };
 
   switch (post.key) {
     case 'countdown': {
@@ -1127,9 +1154,34 @@ export function postContent(post, fields, kit, pick) {
       return { ...base, body: days ? { type: 'countdown', days } : { type: 'none' } };
     }
     case 'app':
-      return { ...base, body: { type: 'features', items: FEATURES, ...(post.rows?.length ? { rows: post.rows } : {}) } };
-    case 'speakers':
-      return { ...base, body: { type: 'photos', people: kit.speakers.filter((p) => p.photo) } };
+      return { ...base, body: { type: 'features', items: (post.rows ?? []).map((r) => r.title).length ? post.rows.map((r) => r.title) : FEATURES, ...(post.rows?.length ? { rows: post.rows } : {}) } };
+    case 'organizers': {
+      const people = (kit.people ?? []).filter((p) => (p.roles ?? []).includes('organizer'));
+      return { ...base, body: { type: 'photos', people } };
+    }
+    case 'volunteers': {
+      const people = (kit.people ?? []).filter((p) => (p.roles ?? []).includes('volunteer'));
+      return { ...base, body: { type: 'photos', people } };
+    }
+    case 'speakers': {
+      const fromPeople = (kit.people ?? []).filter((p) => (p.roles ?? []).includes('speaker'));
+      const people = fromPeople.length ? fromPeople : (kit.speakers ?? []).filter((p) => p.photo);
+      return { ...base, body: { type: 'photos', people } };
+    }
+    case 'news': {
+      const items = kit.news ?? [];
+      const chosen = items.find((n) => String(n.id) === String(pick)) ?? items[0];
+      const rows = items.length
+        ? items.slice(0, 4).map((n) => ({ icon: 'book', title: n.title, meta: n.date_label || n.summary || null }))
+        : (post.rows ?? []);
+      return {
+        ...base,
+        kicker: fields.kicker || (chosen?.date_label ? `Blog · ${chosen.date_label}` : base.kicker),
+        headline: fields.headline || chosen?.title || '',
+        line: fields.line || chosen?.summary || '',
+        body: rows.length ? { type: 'features', items: rows.map((r) => r.title), rows } : { type: 'none' },
+      };
+    }
     case 'sponsors':
       return { ...base, body: { type: 'logos', logos: kit.sponsors } };
     case 'today': {
@@ -1188,12 +1240,15 @@ function grid(W, H, side = 0) {
 const CTA = {
   'save-the-date': 'Scan: schedule, venue and tickets',
   countdown: 'Scan: schedule, venue and tickets',
+  organizers: 'Scan to meet the organizers',
   tickets: 'Scan: schedule, venue and tickets',
   venue: 'Scan for the venue details',
+  news: 'Scan for the latest event updates',
   schedule: 'Scan for the full schedule',
   app: 'Scan to open the event in CampBuddy',
   speakers: 'Scan to save their talks',
   sponsors: 'Scan to see their deals for you',
+  volunteers: 'Scan to meet the volunteers',
   today: "Scan for today's schedule",
   spotlight: 'Scan to save this talk',
   contributor: 'Scan to find your table',
@@ -1254,72 +1309,98 @@ export function paginate(content, room, H) {
 function layoutFor(design, g, pal) {
   const { W, H, blockTop } = g;
   const base = {
+    design,
+    align: 'left',
     bg: pal.paper, ink: pal.ink, muted: alpha(pal.ink, 0.72), accent: pal.primary, bar: pal.secondary,
     art: { x: 0, y: 0, w: W, h: blockTop, on: pal.paper },
     head: { x: g.x, y: g.headerTop, w: g.w, onPicture: false },
     area: { x: g.x, y: g.headerTop + g.logo.h + (g.square ? 36 : 56), w: g.w, bottom: blockTop - (g.square ? 24 : 40) },
-    block: { color: pal.primary, x0: 0, x1: W },
+    block: { design, color: pal.primary, x0: 0, x1: W },
     panel: null, ticket: null, split: null, frameLine: false,
   };
   switch (design) {
+    case 'classic': {
+      const topH = g.square ? 155 : (g.tall ? 230 : 185);
+      return {
+        ...base,
+        align: 'center',
+        topBand: topH,
+        art: { x: 0, y: topH, w: W, h: blockTop - topH, on: pal.paper },
+        head: { x: g.x, y: g.headerTop, w: g.w, onPicture: true, centered: true },
+        area: { x: g.x, y: topH + (g.square ? 44 : 60), w: g.w, bottom: blockTop - (g.square ? 24 : 40) },
+        block: { design, color: pal.primary, x0: 0, x1: W, slanted: true },
+      };
+    }
     case 'poster':
       return {
-        ...base, bg: pal.primary, ink: pal.paper, muted: alpha(pal.paper, 0.86), accent: pal.paper, bar: pal.secondary,
-        art: { ...base.art, on: pal.primary },
-        head: { ...base.head, onPicture: true },
-        block: { color: pal.paper, x0: 0, x1: W },
+        ...base,
+        bg: pal.ink, ink: pal.paper, muted: alpha(pal.paper, 0.84), accent: pal.secondary, bar: pal.secondary,
+        art: { ...base.art, on: pal.ink },
+        head: { ...base.head, onPicture: true, brutalist: true },
+        area: { x: g.x, y: g.headerTop + g.logo.h + (g.square ? 30 : 48), w: g.w, bottom: blockTop - (g.square ? 24 : 40) },
+        block: { design, color: pal.secondary, x0: 0, x1: W, sharp: true },
       };
     case 'frame': {
-      const m = g.square ? 28 : 40;
-      const panel = { x: m, y: m, w: W - 2 * m, h: g.side ? H - 2 * m : blockTop - 2 * m + 10 };
+      const m = g.square ? 32 : 44;
+      const panel = { x: m, y: m, w: W - 2 * m, h: g.side ? H - 2 * m : H - 2 * m };
+      const footIn = g.side ? panel.y + panel.h - 32 : blockTop - 16;
       return {
-        ...base, bg: pal.primary,
-        art: { ...base.art, on: pal.primary },
+        ...base,
+        align: 'center',
+        bg: mix(pal.primary, pal.ink, 0.25),
+        art: { x: 0, y: 0, w: W, h: H, on: mix(pal.primary, pal.ink, 0.25) },
         panel,
-        head: { x: panel.x + 36, y: panel.y + 30, w: panel.w - 72, onPicture: false },
-        area: { x: panel.x + 36, y: panel.y + 30 + g.logo.h + (g.square ? 26 : 44), w: panel.w - 72, bottom: panel.y + panel.h - 34 },
-        block: { color: mix(pal.primary, pal.ink, 0.35), x0: 0, x1: W },
+        head: { x: panel.x + 42, y: panel.y + 34, w: panel.w - 84, onPicture: false, museum: true },
+        area: { x: panel.x + 42, y: panel.y + 34 + g.logo.h + (g.square ? 32 : 48), w: panel.w - 84, bottom: footIn - (g.square ? 20 : 30) },
+        block: { design, color: mix(pal.paper, pal.ink, 0.06), x0: panel.x, x1: panel.x + panel.w, bottom: panel.y + panel.h, framed: true, line: true },
       };
     }
     case 'ticket': {
       const m = g.square ? 30 : 44;
       const ticket = { x: m, y: m, w: W - 2 * m, h: H - 2 * m };
       return {
-        ...base, bg: pal.deep,
+        ...base,
+        bg: pal.deep,
         art: { x: 0, y: 0, w: W, h: H, on: pal.deep },
         ticket,
-        head: { x: ticket.x + 40, y: ticket.y + 30, w: ticket.w - 80, onPicture: false },
-        area: { x: ticket.x + 40, y: ticket.y + 30 + g.logo.h + (g.square ? 26 : 44), w: ticket.w - 80, bottom: blockTop - 34 },
-        block: { color: pal.primary, x0: ticket.x, x1: ticket.x + ticket.w, bottom: ticket.y + ticket.h, ticket: true },
+        head: { x: ticket.x + 44, y: ticket.y + 42, w: ticket.w - 88, onPicture: false, pass: true },
+        area: { x: ticket.x + 44, y: ticket.y + 42 + g.logo.h + (g.square ? 32 : 48), w: ticket.w - 88, bottom: blockTop - 34 },
+        block: { design, color: pal.primary, x0: ticket.x, x1: ticket.x + ticket.w, bottom: ticket.y + ticket.h, ticket: true },
       };
     }
     case 'magazine': {
-      // The artwork is the hero of the top: shown big, in its own colours, on a soft ground.
-      const show = Math.round(blockTop * (g.square ? 0.4 : 0.44));
-      // Below the logo and the label: the art never sits behind them (it used to run under the label pill).
-      const artTop = g.headerTop + g.logo.h + (g.square ? 10 : 16);
+      const mastH = g.headerTop + g.logo.h + (g.square ? 18 : 26);
+      const show = Math.round(blockTop * (g.square ? 0.36 : 0.4));
       return {
         ...base,
-        art: { x: 0, y: artTop, w: W, h: show - artTop, on: pal.soft, showcase: true, groundY: 0 },
-        head: { ...base.head, onPicture: true },
-        area: { x: g.x, y: show + (g.square ? 30 : 50), w: g.w, bottom: blockTop - (g.square ? 24 : 40) },
+        mastH,
+        art: { x: 0, y: mastH, w: W, h: Math.max(80, show - mastH), on: pal.soft, showcase: true, groundY: mastH },
+        head: { x: g.x, y: g.headerTop, w: g.w, onPicture: false, masthead: true },
+        area: { x: g.x, y: show + (g.square ? 28 : 44), w: g.w, bottom: blockTop - (g.square ? 24 : 38) },
+        block: { design, color: pal.ink, x0: 0, x1: W, editorial: true },
       };
     }
     case 'split': {
-      const side = Math.round(W * (g.side ? 0.26 : 0.34));
+      const side = Math.round(W * (g.side ? 0.28 : 0.34));
+      const pad = 42;
       return {
         ...base,
-        art: { x: 0, y: 0, w: side, h: blockTop, on: pal.primary },
+        art: { x: side, y: 0, w: W - side, h: blockTop, on: pal.paper },
         split: side,
-        head: { x: side + 44, y: g.headerTop, w: W - side - 44 - SAFE, onPicture: false, logoInSide: true },
-        area: { x: side + 44, y: g.headerTop + (g.square ? 96 : 120), w: W - side - 44 - SAFE, bottom: blockTop - (g.square ? 24 : 40) },
+        head: { x: side + pad, y: g.headerTop, w: W - side - pad - SAFE, onPicture: false, logoInSide: true },
+        area: { x: side + pad, y: g.headerTop + (g.square ? 86 : 112), w: W - side - pad - SAFE, bottom: blockTop - (g.square ? 24 : 40) },
+        block: { design, color: mix(pal.ink, pal.primary, 0.14), x0: side, x1: W, splitLeft: side },
       };
     }
     case 'minimal':
       return {
-        ...base, frameLine: true,
-        art: { x: W * 0.4, y: blockTop * 0.45, w: W * 0.6, h: blockTop * 0.55, on: pal.paper, corner: true },
-        block: { color: pal.paper, x0: 0, x1: W, line: true },
+        ...base,
+        bg: mix(pal.paper, '#ffffff', 0.55),
+        frameLine: true,
+        art: { x: W * 0.45, y: blockTop * 0.48, w: W * 0.55, h: blockTop * 0.52, on: pal.paper, corner: true },
+        head: { x: g.x + 12, y: g.headerTop + 8, w: g.w - 24, onPicture: false, minimal: true },
+        area: { x: g.x + 12, y: g.headerTop + g.logo.h + (g.square ? 44 : 68), w: g.w - 24, bottom: blockTop - (g.square ? 24 : 40) },
+        block: { design, color: mix(pal.paper, '#ffffff', 0.55), x0: 0, x1: W, line: true },
       };
     default:
       return base;
@@ -1384,6 +1465,7 @@ function paintArtBackground(ctx, box, pal) {
  */
 function paintBlock(ctx, g, block, pal, kit, brand, qrContent, cta, label = '') {
   if (g.side) return paintSideBlock(ctx, g, block, pal, kit, brand, qrContent, cta, label);
+  const design = block.design ?? 'classic';
   const color = block.color;
   const x0 = block.x0 ?? 0;
   const x1 = block.x1 ?? g.W;
@@ -1395,65 +1477,100 @@ function paintBlock(ctx, g, block, pal, kit, brand, qrContent, cta, label = '') 
   if (block.ticket) {
     // The ticket's stub: below a perforation, notches on both edges.
     ctx.beginPath(); roundRect(ctx, x0, top - 40, x1 - x0, h + 40, 36); ctx.clip();
+  } else if (block.framed) {
+    ctx.beginPath(); roundRect(ctx, x0, top - 30, x1 - x0, h + 30, 22); ctx.clip();
   }
-  ctx.fillStyle = color;
-  ctx.fillRect(x0, top, x1 - x0, h);
-  if (ART.pattern && !block.line) fillWithPattern(ctx, ART.pattern, on, x0, top, x1 - x0, h, 120, 0.07);
+  if (block.slanted) {
+    ctx.beginPath();
+    ctx.moveTo(x0, top + 24);
+    ctx.lineTo(x1, top - 14);
+    ctx.lineTo(x1, bottom);
+    ctx.lineTo(x0, bottom);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = pal.secondary;
+    ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(x0, top + 24); ctx.lineTo(x1, top - 14); ctx.stroke();
+  } else {
+    ctx.fillStyle = color;
+    ctx.fillRect(x0, top, x1 - x0, h);
+  }
+  if (block.splitLeft) {
+    ctx.fillStyle = pal.primary;
+    ctx.fillRect(0, top, block.splitLeft, h);
+    ctx.fillStyle = pal.secondary;
+    ctx.fillRect(block.splitLeft - 8, top, 8, h);
+    ctx.save();
+    ctx.fillStyle = pal.onPrimary;
+    ctx.font = `900 ${g.square ? 24 : 26}px ${FONT}`;
+    ctx.textAlign = 'center';
+    const shortTag = (kit.event.hashtags ?? '').split(' ')[2] || kit.short;
+    ctx.fillText(ellipsize(ctx, shortTag.toUpperCase(), block.splitLeft - 32), block.splitLeft / 2, top + h / 2 + 8);
+    ctx.restore();
+  }
+  if (ART.pattern && !block.line && !block.sharp) fillWithPattern(ctx, ART.pattern, on, x0, top, x1 - x0, h, 120, 0.06);
   ctx.restore();
+
   if (block.line) {
-    ctx.fillStyle = alpha(pal.ink, 0.2);
-    ctx.fillRect(g.x, top, g.w, 2);
+    ctx.fillStyle = alpha(pal.ink, 0.22);
+    ctx.fillRect(block.framed ? x0 + 32 : g.x, top, (block.framed ? x1 - x0 - 64 : g.w), 2);
+  }
+  if (block.editorial) {
+    // Magazine: top double accent rule + barcode motif edge
+    ctx.fillStyle = pal.secondary;
+    ctx.fillRect(x0, top, x1 - x0, 8);
+  }
+  if (block.sharp) {
+    ctx.fillStyle = pal.ink;
+    ctx.fillRect(x0, top, x1 - x0, 6);
   }
   if (block.ticket) {
     ctx.fillStyle = pal.deep;
-    for (const x of [x0, x1]) { ctx.beginPath(); ctx.arc(x, top, 26, 0, Math.PI * 2); ctx.fill(); }
-    ctx.strokeStyle = alpha(pal.paper, 0.6);
+    for (const x of [x0, x1]) { ctx.beginPath(); ctx.arc(x, top, 28, 0, Math.PI * 2); ctx.fill(); }
+    ctx.strokeStyle = alpha(pal.paper, 0.7);
     ctx.setLineDash([14, 12]);
     ctx.lineWidth = 4;
     ctx.beginPath(); ctx.moveTo(x0 + 40, top); ctx.lineTo(x1 - 40, top); ctx.stroke();
     ctx.setLineDash([]);
   }
 
-  const inner = block.ticket ? 36 : 0;
-  const left = (block.ticket ? x0 + 40 : SAFE);
-  const right = (block.ticket ? x1 - 40 : g.W - SAFE);
+  const left = block.ticket ? x0 + 44 : (block.framed ? x0 + 42 : (block.splitLeft ? block.splitLeft + 38 : SAFE));
+  const right = block.ticket ? x1 - 44 : (block.framed ? x1 - 42 : g.W - SAFE);
   const pad = g.square ? 28 : (g.tall ? 50 : 38);
   const chipH = g.square ? 44 : (g.tall ? 64 : 52);
-  const qr = Math.min(h - 2 * pad - chipH - 10, g.tall ? 270 : 210);
+  const qr = Math.min(h - 2 * pad - chipH - 10, g.tall ? 260 : 206);
   const qx = right - qr;
-  const qy = top + (h - qr - chipH - 10) / 2;
-  drawQr(ctx, cardQr(kit, qrContent), qx, qy, qr, pal.ink, color === pal.paper || block.line ? mix(pal.paper, '#ffffff', 0.5) : pal.paper);
-  ctx.fillStyle = block.line || color === pal.paper ? mix(pal.paper, pal.ink, 0.06) : pal.paper;
-  roundRect(ctx, qx, qy + qr + 10, qr, chipH, 12);
+  const qy = top + (h - qr - chipH - 10) / 2 + (block.slanted ? 8 : 0);
+  const lightQrTile = color === pal.paper || block.line || block.framed;
+  drawQr(ctx, cardQr(kit, qrContent), qx, qy, qr, pal.ink, lightQrTile ? '#ffffff' : pal.paper);
+  ctx.fillStyle = lightQrTile ? mix(pal.paper, pal.ink, 0.08) : pal.paper;
+  roundRect(ctx, qx, qy + qr + 10, qr, chipH, block.sharp ? 0 : 12);
   ctx.fill();
   if (brand) drawContain(ctx, brand, qx + 8, qy + qr + 16, qr - 16, chipH - 12);
 
   const tw = qx - 36 - left;
-  let ty = top + pad;
-  if (label) {
-    // Who this is, first: "Organizer at WordCamp Delhi".
-    const lf = fitText(ctx, label, tw, g.tall ? 34 : (g.square ? 24 : 26), 24, 1, 800, FONT);
+  let ty = top + pad + (block.slanted ? 8 : 0);
+  const badgeLabel = block.ticket ? (label || 'ADMIT ONE · SCAN PASS') : label;
+  if (badgeLabel) {
+    const lf = fitText(ctx, badgeLabel, tw, g.tall ? 30 : 24, 24, 1, 800, FONT);
     ctx.font = `800 ${lf.size}px ${FONT}`;
-    ctx.fillStyle = alpha(on, 0.82);
+    ctx.fillStyle = block.ticket ? pal.secondary : alpha(on, 0.84);
     ctx.fillText(lf.lines[0], left, ty + lf.size * 0.9);
-    ty += lf.size * 1.5;
+    ty += lf.size * 1.45;
   }
   ctx.fillStyle = on;
-  // The site's text font here, not its display font: this line must read at a glance.
-  const c = fitText(ctx, cta, tw, label ? (g.tall ? 44 : (g.square ? 28 : 34)) : (g.tall ? 52 : (g.square ? 32 : 40)), 24, 2, 800, FONT);
+  const c = fitText(ctx, design === 'poster' ? cta.toUpperCase() : cta, tw, badgeLabel ? (g.tall ? 42 : (g.square ? 26 : 32)) : (g.tall ? 50 : (g.square ? 30 : 38)), 24, 2, 800, FONT);
   ctx.font = `800 ${c.size}px ${FONT}`;
   c.lines.forEach((l, i) => ctx.fillText(l, left, ty + c.size * (0.9 + i * 1.1)));
-  // Nothing on a card under 24 px: it has to read on a phone.
   const small = g.tall ? 28 : 24;
   ctx.font = `800 ${small}px ${FONT}`;
-  ctx.fillStyle = on;
+  ctx.fillStyle = alpha(on, 0.88);
   const tag = (kit.event.hashtags ?? '').split(' ')[2];
-  // The footer keeps 46px off the bottom edge; a line too long for the width drops the hashtag, then the dates,
-  // before the font would have to shrink.
   const foot = [[kit.event.name, kit.event.dates, tag], [kit.event.name, kit.event.dates], [kit.event.name]]
     .map((parts) => parts.filter(Boolean).join('  ·  '))
     .find((line) => ctx.measureText(line).width <= tw) ?? kit.event.name;
-  ctx.fillText(ellipsize(ctx, foot, tw), left, bottom - Math.max(pad, 46));
+  ctx.fillText(ellipsize(ctx, foot, tw), left, bottom - Math.max(pad, block.framed ? 32 : 46));
 }
 
 /**
@@ -1511,21 +1628,122 @@ function paintSideBlock(ctx, g, block, pal, kit, brand, qrContent, cta, label = 
   foot.lines.forEach((l, i) => ctx.fillText(l, left, H - pad - (foot.lines.length - 1 - i) * foot.size * 1.25));
 }
 
-/** The header: the event's logo, and the kicker (and page number) on the right. */
+/** The header: distinct layout per template (crest, masthead, museum rule, pass bar, brutalist tag, split column, minimal hairline). */
 function paintTop(ctx, g, L, pal, logo, kicker, page) {
   const head = L.head;
-  const lw = g.logo.w * (head.logoInSide ? 0.8 : 1);
-  const lh = g.logo.h * (head.logoInSide ? 0.8 : 1);
+  const design = L.design ?? 'classic';
+  const lw = g.logo.w * (head.logoInSide ? 0.82 : (design === 'magazine' || design === 'minimal' ? 0.86 : 1));
+  const lh = g.logo.h * (head.logoInSide ? 0.82 : (design === 'magazine' || design === 'minimal' ? 0.86 : 1));
+  const h = g.square ? 48 : 56;
+  const size = g.square ? 24 : 26;
+  const y = head.y + (lh - h) / 2;
+  const count = page.index === 1 ? `${page.index}/${page.total} · Swipe →` : `${page.index}/${page.total}`;
+
+  if (design === 'minimal') {
+    if (logo) logoTile(ctx, logo, head.x + head.w - lw, head.y, lw, lh, pal, 16);
+    const maxW = head.w - lw - 24;
+    ctx.fillStyle = pal.primary;
+    ctx.beginPath(); ctx.arc(head.x + 10, y + h / 2, 10, 0, Math.PI * 2); ctx.fill();
+    const labelText = [kicker, page.total > 1 ? count : null].filter(Boolean).join('  ·  ').toUpperCase();
+    if (labelText) {
+      ctx.font = `800 ${size}px ${FONT}`;
+      ctx.fillStyle = pal.ink;
+      ctx.fillText(ellipsize(ctx, labelText, maxW - 34), head.x + 32, y + h / 2 + size * 0.34);
+    }
+    ctx.fillStyle = alpha(pal.ink, 0.16);
+    ctx.fillRect(head.x, head.y + lh + 14, head.w, 2);
+    return;
+  }
+
+  if (design === 'poster') {
+    if (logo) logoTile(ctx, logo, head.x, head.y, lw, lh, pal, 0);
+    let right = head.x + head.w;
+    if (page.total > 1) {
+      ctx.font = `900 ${size}px ${FONT}`;
+      const cw = ctx.measureText(count).width + 32;
+      ctx.fillStyle = pal.secondary;
+      ctx.fillRect(right - cw, y, cw, h);
+      ctx.fillStyle = pal.onSecondary;
+      ctx.fillText(count, right - cw + 16, y + h / 2 + size * 0.34);
+      right -= cw + 12;
+    }
+    if (kicker) {
+      ctx.font = `900 ${size}px ${FONT}`;
+      const text = ellipsize(ctx, String(kicker).toUpperCase(), right - (head.x + lw + 28) - 24);
+      const kw = ctx.measureText(text).width + 36;
+      ctx.strokeStyle = pal.paper;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(right - kw, y, kw, h);
+      ctx.fillStyle = pal.paper;
+      ctx.fillText(text, right - kw + 18, y + h / 2 + size * 0.34);
+    }
+    ctx.fillStyle = alpha(pal.paper, 0.25);
+    ctx.fillRect(head.x, head.y + lh + 14, head.w, 2);
+    return;
+  }
+
+  if (design === 'frame') {
+    // Centered small logo top-left or compact museum label with flanking hairlines
+    if (logo) logoTile(ctx, logo, head.x, head.y, lw * 0.82, lh * 0.82, pal, 12);
+    let right = head.x + head.w;
+    if (page.total > 1) right -= pill(ctx, count, right, y, { bg: pal.ink, fg: pal.paper, size: 24, height: 46, pad: 18, align: 'right' }) + 12;
+    if (kicker) {
+      const lx = head.x + lw * 0.82 + 24;
+      const midX = (lx + right) / 2;
+      ctx.font = `800 ${size}px ${FONT}`;
+      const text = ellipsize(ctx, String(kicker).toUpperCase(), right - lx - 40);
+      const tw = ctx.measureText(text).width;
+      ctx.fillStyle = alpha(pal.primary, 0.35);
+      ctx.fillRect(lx, y + h / 2 - 1, Math.max(16, (right - lx - tw - 24) / 2), 2);
+      ctx.fillRect(midX + tw / 2 + 12, y + h / 2 - 1, Math.max(16, right - (midX + tw / 2 + 12)), 2);
+      ctx.fillStyle = pal.primary;
+      ctx.textAlign = 'center';
+      ctx.fillText(text, midX, y + h / 2 + size * 0.34);
+      ctx.textAlign = 'left';
+    }
+    return;
+  }
+
+  if (design === 'magazine') {
+    if (logo) logoTile(ctx, logo, head.x, head.y, lw, lh, pal, 10);
+    let right = head.x + head.w;
+    if (page.total > 1) right -= pill(ctx, count, right, y, { bg: pal.ink, fg: pal.paper, size, height: h, pad: 18, align: 'right' }) + 12;
+    if (kicker) {
+      ctx.font = `900 ${size}px ${FONT}`;
+      const text = ellipsize(ctx, String(kicker).toUpperCase(), right - (head.x + lw + 24));
+      ctx.fillStyle = pal.primary;
+      ctx.textAlign = 'right';
+      ctx.fillText(text, right, y + h / 2 + size * 0.34);
+      ctx.textAlign = 'left';
+    }
+    ctx.fillStyle = pal.ink;
+    ctx.fillRect(head.x, L.mastH - 8, head.w, 4);
+    ctx.fillStyle = pal.secondary;
+    ctx.fillRect(head.x, L.mastH - 2, head.w, 2);
+    return;
+  }
+
+  if (design === 'ticket') {
+    if (logo) logoTile(ctx, logo, head.x, head.y, lw * 0.85, lh * 0.85, pal, 16);
+    let right = head.x + head.w;
+    if (page.total > 1) right -= pill(ctx, count, right, y, { bg: pal.secondary, fg: pal.onSecondary, size: 24, height: 46, pad: 18, align: 'right' }) + 10;
+    const passTag = kicker ? `PASS · ${String(kicker).toUpperCase()}` : 'EVENT PASS';
+    ctx.font = `800 24px ${FONT}`;
+    const labelTxt = ellipsize(ctx, passTag, right - (head.x + lw * 0.85 + 24) - 24);
+    pill(ctx, labelTxt, right, y, { bg: mix(pal.paper, pal.ink, 0.08), fg: pal.ink, size: 24, height: 46, pad: 20, align: 'right' });
+    ctx.strokeStyle = alpha(pal.ink, 0.18);
+    ctx.setLineDash([8, 8]);
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(head.x, head.y + lh + 10); ctx.lineTo(head.x + head.w, head.y + lh + 10); ctx.stroke();
+    ctx.setLineDash([]);
+    return;
+  }
+
   if (head.logoInSide) logoTile(ctx, logo, (L.split - lw) / 2, g.headerTop, lw, lh, pal, 18);
   else logoTile(ctx, logo, head.x, head.y, lw, lh, pal, 20);
   let right = head.x + head.w;
-  const h = g.square ? 48 : 56;
-  const size = g.square ? 24 : 26;
   const colors = head.onPicture ? { bg: pal.paper, fg: pal.ink } : { bg: pal.primary, fg: pal.onPrimary };
-  const y = head.y + (lh - h) / 2;
   const leftEdge = head.logoInSide ? head.x : head.x + lw + 24;
-  // The first card of a carousel says there is more.
-  const count = page.index === 1 ? `${page.index}/${page.total} · Swipe →` : `${page.index}/${page.total}`;
   if (page.total > 1) right -= pill(ctx, count, right, y, { ...colors, size, height: h, pad: 18, align: 'right' }) + 12;
   if (kicker) {
     ctx.font = `800 ${size}px ${FONT}`;
@@ -1641,8 +1859,8 @@ export function planPost(content, size, styleName, colors) {
   const W = FW - side;
   const g = grid(W, H, side);
   const design = POST_DESIGNS.includes(styleName) ? styleName : 'classic';
-  // Only Daylight and Blueprint highlight *marked* words; the other designs show the words without the stars.
-  if (design !== 'daylight' && design !== 'blueprint') content = { ...content, headline: String(content.headline ?? '').replace(/\*/g, '') };
+  // Blueprint, Daylight and Poster highlight *marked* words; the other designs show the words without the stars.
+  if (design !== 'daylight' && design !== 'blueprint' && design !== 'poster') content = { ...content, headline: String(content.headline ?? '').replace(/\*/g, '') };
   const L = layoutFor(design, g, paletteOf(colors));
   const ctx = document.createElement('canvas').getContext('2d');
   useArt(content.artIndex ?? 0);
@@ -1679,30 +1897,104 @@ export function planPost(content, size, styleName, colors) {
 
 // ---- Painting a post --------------------------------------------------------
 
-async function paintBody(ctx, body, x, y, w, h, pal, kit, H, ink) {
+async function paintBody(ctx, body, x, y, w, h, pal, kit, H, ink, design = 'classic') {
   const tall = H >= 1900;
   // On a light card times are in the main colour; on a coloured one (Poster) in the accent, or the light colour when the accent wouldn't read.
   const onColour = ink !== pal.ink;
   const lineColor = alpha(ink, 0.16);
-  const muted = alpha(ink, 0.68);
+  const muted = alpha(ink, 0.7);
   const accent = !onColour ? pal.primary : (contrast(pal.secondary, pal.primary) >= 3 ? pal.secondary : pal.paper);
 
   if (body.type === 'features') {
-    const rowH = h / body.items.length;
-    // Everything scales with the row, so a short area still has clear rows.
-    const r = Math.min(24, rowH * 0.32);
+    const n = body.items.length;
+    const rowH = h / n;
+    const r = Math.min(22, rowH * 0.3);
     body.items.forEach((item, i) => {
-      const ry = y + i * rowH + rowH / 2;
-      ctx.fillStyle = pal.secondary;
-      ctx.beginPath(); ctx.arc(x + r, ry, r, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = pal.onSecondary;
-      ctx.lineWidth = Math.max(3, r / 5);
-      ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(x + r * 0.55, ry); ctx.lineTo(x + r * 0.88, ry + r * 0.33); ctx.lineTo(x + r * 1.45, ry - r * 0.33); ctx.stroke();
-      ctx.lineCap = 'butt';
-      ctx.fillStyle = ink;
-      const t = fitText(ctx, item, w - r * 3, Math.max(24, Math.min(tall ? 44 : 34, rowH * 0.42)), 24, rowH > 70 ? 2 : 1, 700);
-      t.lines.forEach((l, k) => ctx.fillText(l, x + r * 3, ry + t.size * 0.35 + (k - (t.lines.length - 1) / 2) * t.size * 1.15));
+      const ry = y + i * rowH;
+      const cy = ry + rowH / 2;
+      if (design === 'poster') {
+        // Brutalist 0px bordered blocks with inverted index box
+        ctx.strokeStyle = alpha(ink, 0.28);
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x, ry + 5, w, rowH - 10);
+        const bw = Math.max(46, Math.round(rowH * 0.62));
+        ctx.fillStyle = pal.secondary;
+        ctx.fillRect(x, ry + 5, bw, rowH - 10);
+        ctx.fillStyle = pal.onSecondary;
+        ctx.textAlign = 'center';
+        ctx.font = `900 ${Math.min(30, Math.round(bw * 0.45))}px ${FONT}`;
+        ctx.fillText(String(i + 1).padStart(2, '0'), x + bw / 2, cy + 10);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = ink;
+        const t = fitText(ctx, item, w - bw - 34, Math.max(24, Math.min(tall ? 40 : 32, rowH * 0.4)), 24, rowH > 72 ? 2 : 1, 700);
+        t.lines.forEach((l, k) => ctx.fillText(l, x + bw + 18, cy + t.size * 0.35 + (k - (t.lines.length - 1) / 2) * t.size * 1.15));
+      } else if (design === 'magazine') {
+        // Editorial callout card with left accent bar
+        ctx.fillStyle = mix(pal.paper, pal.ink, 0.04);
+        roundRect(ctx, x, ry + 6, w, rowH - 12, 8); ctx.fill();
+        ctx.fillStyle = pal.primary;
+        ctx.fillRect(x, ry + 6, 8, rowH - 12);
+        ctx.fillStyle = pal.primary;
+        ctx.font = `900 ${Math.min(34, Math.max(24, Math.round(rowH * 0.38)))}px ${HEAD ?? FONT_DISPLAY}`;
+        ctx.fillText(`${i + 1}.`, x + 22, cy + 11);
+        ctx.fillStyle = ink;
+        const t = fitText(ctx, item, w - 76, Math.max(24, Math.min(tall ? 40 : 32, rowH * 0.4)), 24, rowH > 72 ? 2 : 1, 700);
+        t.lines.forEach((l, k) => ctx.fillText(l, x + 62, cy + t.size * 0.35 + (k - (t.lines.length - 1) / 2) * t.size * 1.15));
+      } else if (design === 'ticket') {
+        // Conference pass tabular strip with dashed divider
+        if (i % 2 === 0) {
+          ctx.fillStyle = mix(pal.paper, pal.primary, 0.07);
+          roundRect(ctx, x, ry + 4, w, rowH - 8, 8); ctx.fill();
+        }
+        ctx.strokeStyle = alpha(pal.ink, 0.16);
+        ctx.setLineDash([6, 6]); ctx.lineWidth = 2;
+        if (i > 0) { ctx.beginPath(); ctx.moveTo(x, ry); ctx.lineTo(x + w, ry); ctx.stroke(); }
+        ctx.setLineDash([]);
+        ctx.fillStyle = pal.primary;
+        ctx.font = `800 24px ${FONT}`;
+        ctx.fillText(`0${i + 1}`, x + 16, cy + 8);
+        ctx.fillStyle = ink;
+        const t = fitText(ctx, item, w - 76, Math.max(24, Math.min(tall ? 40 : 32, rowH * 0.4)), 24, rowH > 72 ? 2 : 1, 700);
+        t.lines.forEach((l, k) => ctx.fillText(l, x + 64, cy + t.size * 0.35 + (k - (t.lines.length - 1) / 2) * t.size * 1.15));
+      } else if (design === 'minimal') {
+        // Pure open borderless row with 1px hairline & tiny dot
+        if (i > 0) { ctx.fillStyle = lineColor; ctx.fillRect(x, ry, w, 1.5); }
+        ctx.fillStyle = pal.primary;
+        ctx.beginPath(); ctx.arc(x + 8, cy, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = ink;
+        const t = fitText(ctx, item, w - 34, Math.max(24, Math.min(tall ? 42 : 33, rowH * 0.42)), 24, rowH > 72 ? 2 : 1, 600);
+        t.lines.forEach((l, k) => ctx.fillText(l, x + 28, cy + t.size * 0.35 + (k - (t.lines.length - 1) / 2) * t.size * 1.15));
+      } else if (design === 'frame') {
+        // Framed museum rows with diamond accent & fine line
+        if (i > 0) { ctx.fillStyle = alpha(pal.primary, 0.2); ctx.fillRect(x + 20, ry, w - 40, 1.5); }
+        ctx.save(); ctx.translate(x + 16, cy); ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = pal.secondary; ctx.fillRect(-7, -7, 14, 14);
+        ctx.restore();
+        ctx.fillStyle = ink;
+        const t = fitText(ctx, item, w - 46, Math.max(24, Math.min(tall ? 40 : 32, rowH * 0.4)), 24, rowH > 72 ? 2 : 1, 700);
+        t.lines.forEach((l, k) => ctx.fillText(l, x + 40, cy + t.size * 0.35 + (k - (t.lines.length - 1) / 2) * t.size * 1.15));
+      } else {
+        // Classic & Split: elevated subtle pill card + checkmark/numbered dot
+        ctx.fillStyle = '#ffffff';
+        roundRect(ctx, x, ry + 5, w, rowH - 10, 14); ctx.fill();
+        ctx.strokeStyle = alpha(pal.ink, 0.1); ctx.lineWidth = 1.5; ctx.stroke();
+        const cx = x + 16 + r;
+        ctx.fillStyle = design === 'split' ? pal.primary : pal.secondary;
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+        if (design === 'split') {
+          ctx.fillStyle = pal.onPrimary; ctx.textAlign = 'center';
+          ctx.font = `800 ${Math.max(20, Math.round(r * 0.9))}px ${FONT}`;
+          ctx.fillText(String(i + 1), cx, cy + 7);
+          ctx.textAlign = 'left';
+        } else {
+          ctx.strokeStyle = pal.onSecondary; ctx.lineWidth = Math.max(3, r / 5); ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(cx - r * 0.45, cy); ctx.lineTo(cx - r * 0.12, cy + r * 0.33); ctx.lineTo(cx + r * 0.45, cy - r * 0.33); ctx.stroke();
+          ctx.lineCap = 'butt';
+        }
+        ctx.fillStyle = ink;
+        const t = fitText(ctx, item, w - (r * 2 + 50), Math.max(24, Math.min(tall ? 40 : 32, rowH * 0.4)), 24, rowH > 72 ? 2 : 1, 700);
+        t.lines.forEach((l, k) => ctx.fillText(l, x + r * 2 + 34, cy + t.size * 0.35 + (k - (t.lines.length - 1) / 2) * t.size * 1.15));
+      }
     });
     return;
   }
@@ -1712,16 +2004,17 @@ async function paintBody(ctx, body, x, y, w, h, pal, kit, H, ink) {
     const gap = 16;
     const cellW = (w - gap * (cols - 1)) / cols;
     const rowH = ROWS.logos(H);
+    const radius = design === 'poster' || design === 'minimal' ? 0 : (design === 'frame' ? 8 : 18);
     const imgs = await Promise.all(body.logos.map((l) => loadRemote(kit, l.logo)));
     body.logos.forEach((l, i) => {
       const bx = x + (cellW + gap) * (i % cols);
       const by = y + rowH * Math.floor(i / cols);
       const look = logoLook(imgs[i]);
-      ctx.fillStyle = logoGround(look, pal.ink, mix(pal.paper, '#ffffff', 0.85));
-      roundRect(ctx, bx, by, cellW, rowH - gap, 18);
+      ctx.fillStyle = logoGround(look, pal.ink, mix(pal.paper, '#ffffff', 0.88));
+      roundRect(ctx, bx, by, cellW, rowH - gap, radius);
       ctx.fill();
-      ctx.strokeStyle = alpha(pal.ink, 0.1);
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = design === 'poster' ? pal.secondary : alpha(pal.ink, 0.14);
+      ctx.lineWidth = design === 'poster' ? 3 : 2;
       ctx.stroke();
       if (look.img) drawContain(ctx, look.img, bx + cellW * 0.12, by + (rowH - gap) * 0.18, cellW * 0.76, (rowH - gap) * 0.64);
       else {
@@ -1856,35 +2149,79 @@ async function paintPicture(ctx, box, content, pal, round, kit) {
   ctx.restore();
 }
 
-/** The parts of the words, drawn from `y` in the area. */
+/** The parts of the words, drawn from `y` in the area, adapted to the template's typography personality. */
 function paintWords(ctx, m, x, y, L) {
+  const design = L.design ?? 'classic';
+  const centered = L.align === 'center';
+  const cx = centered ? x + L.area.w / 2 : x;
+
   for (const p of m.parts) {
     if (p.kind === 'head') {
+      const rawHeadline = p.fit.lines.join(' ');
       ctx.font = `800 ${p.fit.size}px ${HEAD ?? FONT_DISPLAY}`;
-      ctx.fillStyle = L.ink;
-      p.fit.lines.forEach((l, i) => ctx.fillText(l, x, y + p.fit.size * (0.86 + i * 1.04)));
+      ctx.textAlign = centered ? 'center' : 'left';
+      if (design === 'magazine') {
+        // Editorial vertical bar along left edge of headline
+        const totalH = p.fit.lines.length * p.fit.size * 1.04;
+        ctx.fillStyle = L.accent;
+        ctx.fillRect(x, y + 6, 8, Math.max(24, totalH - 10));
+      }
+      p.fit.lines.forEach((l, i) => {
+        const ly = y + p.fit.size * (0.86 + i * 1.04);
+        if (design === 'poster') {
+          // Highlighter ribbon block on alternating or marked last word/line
+          const clean = l.replace(/\*/g, '');
+          if (/\*[^*]+\*/.test(l) || (i === p.fit.lines.length - 1 && !/\*/.test(rawHeadline))) {
+            const w = ctx.measureText(clean).width + 24;
+            ctx.fillStyle = L.accent;
+            ctx.fillRect(x - 10, ly - p.fit.size * 0.82, Math.min(L.area.w + 20, w), p.fit.size * 1.02);
+            ctx.fillStyle = L.ink === '#ffffff' || textOn(L.accent, '#000', '#fff') === '#000' ? '#0f172a' : '#ffffff';
+          } else {
+            ctx.fillStyle = L.ink;
+          }
+          ctx.fillText(clean, x, ly);
+        } else {
+          ctx.fillStyle = L.ink;
+          ctx.fillText(l, centered ? cx : (design === 'magazine' ? x + 22 : x), ly);
+        }
+      });
+      ctx.textAlign = 'left';
     } else if (p.kind === 'big') {
-      // Placed by the glyphs' real height: display fonts draw digits very differently.
       ctx.font = `900 ${p.fit.size}px ${HEAD ?? FONT_DISPLAY}`;
       ctx.fillStyle = L.accent;
+      ctx.textAlign = centered ? 'center' : 'left';
       const mt = ctx.measureText(p.fit.lines[0]);
       const asc = mt.actualBoundingBoxAscent || p.fit.size * 0.72;
       const desc = mt.actualBoundingBoxDescent || 0;
-      ctx.fillText(p.fit.lines[0], x - p.fit.size * 0.04, y + asc);
+      ctx.fillText(p.fit.lines[0], centered ? cx : x - p.fit.size * 0.04, y + asc);
+      ctx.textAlign = 'left';
       y += asc + desc + p.gap;
       continue;
     } else if (p.kind === 'month') {
       ctx.font = `800 ${p.size}px ${FONT}`;
       ctx.fillStyle = L.ink;
-      ctx.fillText(p.text, x, y + p.size * 0.86);
+      ctx.textAlign = centered ? 'center' : 'left';
+      ctx.fillText(p.text, centered ? cx : x, y + p.size * 0.86);
+      ctx.textAlign = 'left';
     } else if (p.kind === 'bar') {
-      ctx.fillStyle = L.bar;
-      roundRect(ctx, x, y, 120, 10, 5);
-      ctx.fill();
+      if (design === 'minimal' || design === 'frame') {
+        ctx.fillStyle = alpha(L.ink, 0.25);
+        ctx.fillRect(centered ? cx - 60 : x, y + 3, 120, 2);
+      } else if (design === 'ticket') {
+        ctx.strokeStyle = alpha(L.ink, 0.25); ctx.setLineDash([8, 6]); ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x, y + 4); ctx.lineTo(x + L.area.w, y + 4); ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        ctx.fillStyle = L.bar;
+        roundRect(ctx, centered ? cx - 60 : x, y, 120, 10, design === 'poster' ? 0 : 5);
+        ctx.fill();
+      }
     } else if (p.kind === 'line') {
       ctx.font = `600 ${p.fit.size}px ${FONT}`;
       ctx.fillStyle = L.muted;
-      p.fit.lines.forEach((l, i) => ctx.fillText(l, x, y + p.fit.size * (0.9 + i * 1.25)));
+      ctx.textAlign = centered ? 'center' : 'left';
+      p.fit.lines.forEach((l, i) => ctx.fillText(l, centered ? cx : x, y + p.fit.size * (0.9 + i * 1.25)));
+      ctx.textAlign = 'left';
     }
     y += m.heightOf(p) + p.gap;
   }
@@ -1949,27 +2286,71 @@ export async function drawEventPost(canvas, size, styleName, content, kit, color
     return { ...art, y, h: art.y + art.h - y, free: true };
   };
 
-  // Ground, the artwork, then the panel / ticket / side (a panel or ticket covers the art behind it).
+  // Ground, the artwork, then template-specific architecture (slanted banner, grid/ribbons, mat frame, ticket punch, split panel).
   ctx.fillStyle = L.bg;
   ctx.fillRect(0, 0, W, H);
+  if (L.topBand) {
+    // Classic slanted diagonal top banner
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(W, 0); ctx.lineTo(W, L.topBand - 26); ctx.lineTo(0, L.topBand + 22);
+    ctx.closePath(); ctx.fillStyle = pal.primary; ctx.fill();
+    ctx.strokeStyle = pal.secondary; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(0, L.topBand + 26); ctx.lineTo(W, L.topBand - 22); ctx.stroke();
+  }
+  if (L.design === 'poster') {
+    // Swiss brutalist vertical grid rules + corner flash
+    ctx.strokeStyle = alpha(pal.paper, 0.1);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(W * 0.5, 0); ctx.lineTo(W * 0.5, g.blockTop); ctx.stroke();
+    ctx.fillStyle = pal.secondary;
+    ctx.beginPath(); ctx.moveTo(W - 140, 0); ctx.lineTo(W, 0); ctx.lineTo(W, 140); ctx.closePath(); ctx.fill();
+  }
   if (L.split) {
     ctx.fillStyle = pal.primary;
     ctx.fillRect(0, 0, L.split, g.side ? H : g.blockTop);
+    // Decorative translucent concentric geometry inside Split's left column
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, L.split, g.side ? H : g.blockTop); ctx.clip();
+    ctx.strokeStyle = alpha(pal.secondary, 0.35);
+    ctx.lineWidth = 16;
+    ctx.beginPath(); ctx.arc(L.split * 0.2, g.blockTop * 0.65, L.split * 0.72, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = alpha(pal.paper, 0.08);
+    ctx.beginPath(); ctx.arc(L.split * 0.85, g.blockTop * 0.35, L.split * 0.5, 0, Math.PI * 2); ctx.fill();
+    // Vertical rotated event name along left spine
+    ctx.save();
+    ctx.translate(L.split * 0.5, g.blockTop * 0.62);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillStyle = alpha(pal.onPrimary, 0.55);
+    ctx.font = `900 ${Math.min(36, Math.round(L.split * 0.14))}px ${HEAD ?? FONT_DISPLAY}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(String(kit.short || kit.event.name).toUpperCase(), 0, 12);
+    ctx.restore();
+    ctx.restore();
   }
   const artBox = L.panel || L.ticket ? L.art : below(L.art);
   if (artBox.h > 40) paintArtBackground(ctx, artBox, pal);
   if (L.panel) {
     ctx.save();
-    ctx.shadowColor = alpha(pal.ink, 0.3); ctx.shadowBlur = 30; ctx.shadowOffsetY = 10;
+    ctx.shadowColor = alpha(pal.ink, 0.32); ctx.shadowBlur = 32; ctx.shadowOffsetY = 12;
     ctx.fillStyle = pal.paper;
-    roundRect(ctx, L.panel.x, L.panel.y, L.panel.w, L.panel.h, 30);
+    roundRect(ctx, L.panel.x, L.panel.y, L.panel.w, L.panel.h, 22);
     ctx.fill();
     ctx.restore();
+    // Double museum border & architectural corner L-brackets
+    ctx.strokeStyle = alpha(pal.primary, 0.25);
+    ctx.lineWidth = 2;
+    roundRect(ctx, L.panel.x + 14, L.panel.y + 14, L.panel.w - 28, L.panel.h - 28, 14);
+    ctx.stroke();
+    const bx0 = L.panel.x + 24, bx1 = L.panel.x + L.panel.w - 24, by0 = L.panel.y + 24, by1 = L.panel.y + L.panel.h - 24, arm = 22;
+    ctx.strokeStyle = pal.secondary; ctx.lineWidth = 4;
+    for (const [cx, cy, dx, dy] of [[bx0, by0, 1, 1], [bx1, by0, -1, 1], [bx0, by1, 1, -1], [bx1, by1, -1, -1]]) {
+      ctx.beginPath(); ctx.moveTo(cx + dx * arm, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + dy * arm); ctx.stroke();
+    }
     // The site's artwork on the panel too, below its words.
-    const inner = below({ x: L.panel.x, y: L.panel.y, w: L.panel.w, h: L.panel.h, on: pal.paper });
+    const inner = below({ x: L.panel.x, y: L.panel.y, w: L.panel.w, h: g.blockTop - L.panel.y, on: pal.paper });
     if (inner.h > 40) {
       ctx.save();
-      roundRect(ctx, L.panel.x, L.panel.y, L.panel.w, L.panel.h, 30);
+      roundRect(ctx, L.panel.x, L.panel.y, L.panel.w, L.panel.h, 22);
       ctx.clip();
       paintArtBackground(ctx, inner, pal);
       ctx.restore();
@@ -1977,12 +2358,15 @@ export async function drawEventPost(canvas, size, styleName, content, kit, color
   }
   if (L.ticket) {
     ctx.save();
-    ctx.shadowColor = alpha(pal.ink, 0.4); ctx.shadowBlur = 36; ctx.shadowOffsetY = 12;
+    ctx.shadowColor = alpha(pal.ink, 0.45); ctx.shadowBlur = 38; ctx.shadowOffsetY = 14;
     ctx.fillStyle = pal.paper;
     roundRect(ctx, L.ticket.x, L.ticket.y, L.ticket.w, L.ticket.h, 36);
     ctx.fill();
     ctx.restore();
-    // The site's artwork on the ticket too, below its words.
+    // Top lanyard punch hole on the ticket pass
+    ctx.fillStyle = pal.deep;
+    roundRect(ctx, L.ticket.x + L.ticket.w / 2 - 42, L.ticket.y + 16, 84, 16, 8);
+    ctx.fill();
     const inner = below({ x: L.ticket.x, y: L.ticket.y, w: L.ticket.w, h: g.blockTop - L.ticket.y, on: pal.paper });
     if (inner.h > 40) {
       ctx.save();
@@ -1993,23 +2377,21 @@ export async function drawEventPost(canvas, size, styleName, content, kit, color
     }
   }
   if (L.frameLine) {
-    const frameH = (g.side ? H - 34 : g.blockTop) - 34;
-    ctx.strokeStyle = alpha(pal.ink, 0.2);
-    ctx.lineWidth = 2;
-    ctx.strokeRect(34, 34, W - 68, frameH);
-    ctx.fillStyle = pal.primary;
-    ctx.fillRect(34, 34, 12, frameH);
+    // Minimal Swiss crosshair corners & ultra-clean thin 1.5px frame
+    const frameH = (g.side ? H - 36 : H - 36) - 36;
+    ctx.strokeStyle = alpha(pal.ink, 0.14);
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(36, 36, W - 72, frameH);
   }
   paintTop(ctx, g, L, pal, logo, content.kicker, page);
 
   if (picture) {
-    // The picture in its own box; the words below it, never on it.
     await paintPicture(ctx, box, content, pal, Boolean(L.panel || L.ticket || L.split || L.frameLine), kit);
     useArt(content.artIndex ?? 0);
     paintWords(ctx, m, L.area.x, top, L);
   } else {
     const y = paintWords(ctx, m, L.area.x, top, L);
-    if (withBody) await paintBody(ctx, content.body, L.area.x, y + m.gap, L.area.w, bH, pal, kit, H, L.ink);
+    if (withBody) await paintBody(ctx, content.body, L.area.x, y + m.gap, L.area.w, bH, pal, kit, H, L.ink, L.design);
     useArt(content.artIndex ?? 0);
   }
   paintBlock(ctx, g, L.block, pal, kit, brand, content.key, cta);
@@ -2800,10 +3182,10 @@ export async function drawPersonCard(canvas, size, design, person, kit, colors, 
   const footLabel = personHeadline(person, kit);
   const qrContent = `people-${String(person.roles?.[0] ?? 'camp-card').replace(/_/g, '-')}`;
   const fTop = g.blockTop - 20;
-  // The foot of every design: the block (a deeper tone where the design is already in the role's tone).
-  const foot = (under) => {
-    const color = under === rc ? mix(rc, pal.ink, 0.3) : rc;
-    paintBlock(ctx, g, { color }, pal, kit, brand, qrContent, cta, footLabel);
+  // Distinct footer architecture per people design
+  const foot = (under, extra = {}) => {
+    const color = extra.color ?? (under === rc ? mix(rc, pal.ink, 0.32) : rc);
+    paintBlock(ctx, g, { color, ...extra }, pal, kit, brand, qrContent, cta, footLabel);
   };
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
@@ -2918,60 +3300,77 @@ export async function drawPersonCard(canvas, size, design, person, kit, colors, 
       t.lines.forEach((l) => { y += t.size * 1.2; ctx.fillText(l, W / 2, y); });
     }
     ctx.textAlign = 'left';
-    foot(wall);
+    foot(wall, { framed: true, color: mix(pal.paper, pal.ink, 0.06), x0: SAFE, x1: W - SAFE, bottom: H - 20, line: true });
     return;
   }
 
   if (design === 'spotlight') {
-    // The photo, big, in two tones of the role's colour; a band in that colour
-    // with the name; the site's artwork faint across the foot of the photo.
-    // The role and talk under the name: up to two lines, never under 24px; a second line makes the band taller.
+    // Dramatic dark concert stage: glowing radial beam from top-center behind a sharp duotone/color hero portrait.
     const small = tall ? 34 : (square ? 24 : 28);
     const subText = [roles, talk].filter(Boolean).join('  ·  ');
     const subFit = subText ? fitText(ctx, subText, W - 2 * SAFE, small, 24, 2, 700, FONT) : null;
     const bandH = (square ? 150 : (tall ? 270 : 210)) + (subFit && subFit.lines.length > 1 ? Math.round(subFit.size * 1.2) : 0);
     const bandTop = g.blockTop - bandH;
-    const dark = mix(rc, pal.ink, 0.6);
-    const tone = photo ? duotone(photo, dark, mix(pal.paper, rc, 0.08)) : null;
+    const dark = mix(pal.ink, rc, 0.18);
     ctx.fillStyle = dark;
     ctx.fillRect(0, 0, W, bandTop);
-    if (tone) drawCover(ctx, tone, 0, 0, W, bandTop, 0.25);
-    else {
+    // Stage spotlight cone glowing behind subject
+    const beam = ctx.createRadialGradient(W / 2, bandTop * 0.28, 30, W / 2, bandTop * 0.45, Math.max(W, bandTop) * 0.72);
+    beam.addColorStop(0, alpha(pal.secondary, 0.48));
+    beam.addColorStop(0.55, alpha(rc, 0.25));
+    beam.addColorStop(1, alpha(dark, 0));
+    ctx.fillStyle = beam;
+    ctx.fillRect(0, 0, W, bandTop);
+    // Oversized faded background name watermark
+    ctx.save();
+    ctx.fillStyle = alpha(pal.paper, 0.06);
+    ctx.textAlign = 'center';
+    ctx.font = `900 ${Math.round(W * 0.16)}px ${HEAD ?? FONT_DISPLAY}`;
+    ctx.fillText(String(person.name).split(' ')[0].toUpperCase(), W / 2, bandTop * 0.46);
+    ctx.restore();
+
+    const tone = photo ? duotone(photo, dark, mix(pal.paper, pal.secondary, 0.22)) : null;
+    if (tone) {
+      ctx.save();
+      ctx.globalAlpha = 0.92;
+      drawCover(ctx, tone, 0, 0, W, bandTop, 0.25);
+      ctx.restore();
+    } else {
       ctx.fillStyle = pal.paper; ctx.textAlign = 'center';
       ctx.font = `900 ${Math.round(bandTop * 0.3)}px ${HEAD ?? FONT_DISPLAY}`;
       ctx.fillText(initials(person.name), W / 2, bandTop * 0.58);
       ctx.textAlign = 'left';
     }
-    // The art only where there is no photo: drawn over a face it looked like a sticker on the person.
     if (!tone) paintArtBackground(ctx, { x: 0, y: bandTop * 0.64, w: W, h: bandTop * 0.36, on: dark }, pal);
     const logo = await loadRemote(kit, kit.event.logo || kit.event.mark);
-    if (logo) logoTile(ctx, logo, W - SAFE - (square ? 150 : 180), SAFE - 22, square ? 150 : 180, square ? 84 : 100, pal, 18);
+    if (logo) logoTile(ctx, logo, W - SAFE - (square ? 150 : 180), SAFE - 22, square ? 150 : 180, square ? 84 : 100, pal, 0);
+    // Bold angled stage neon slash & name band
     ctx.fillStyle = rc;
     ctx.fillRect(0, bandTop, W, bandH);
+    ctx.fillStyle = pal.secondary;
+    ctx.fillRect(0, bandTop - 8, W, 8);
     ctx.fillStyle = onRc;
-    const n = fitText(ctx, person.name, W - 2 * SAFE, tall ? 110 : (square ? 60 : 80), 32, 1, 900, HEAD ?? FONT_DISPLAY);
+    const n = fitText(ctx, person.name.toUpperCase(), W - 2 * SAFE, tall ? 104 : (square ? 56 : 76), 30, 1, 900, HEAD ?? FONT_DISPLAY);
     ctx.font = `900 ${n.size}px ${HEAD ?? FONT_DISPLAY}`;
     let y = bandTop + (square ? 28 : 44) + n.size * 0.86;
     ctx.fillText(n.lines[0], SAFE, y);
     if (subFit) {
       ctx.font = `700 ${subFit.size}px ${FONT}`;
-      ctx.fillStyle = alpha(onRc, 0.88);
+      ctx.fillStyle = alpha(onRc, 0.9);
       subFit.lines.forEach((line, i) => ctx.fillText(line, SAFE, y + subFit.size + (square ? 12 : 20) + i * subFit.size * 1.2));
     }
-    foot(rc);
+    foot(rc, { sharp: true, color: mix(dark, pal.ink, 0.45) });
     return;
   }
 
   if (design === 'arch') {
-    // The photo in an arch (a jharokha, a doorway), outlined in the role's
-    // colour, on the light colour with the site's artwork behind.
+    // Architectural jharokha doorway with concentric scalloped rings & centered editorial divider
     ctx.fillStyle = pal.paper;
     ctx.fillRect(0, 0, W, H);
     const logo = await loadRemote(kit, kit.event.logo || kit.event.mark);
     const n = fitText(ctx, person.name, W - 2 * SAFE, tall ? 104 : (square ? 56 : 76), 30, 1, 800, HEAD ?? FONT_DISPLAY);
     const nameH = n.lines.length * n.size * 1.04;
     const small = tall ? 34 : (square ? 24 : 28);
-    // The talk on up to two lines at 24px or more; one too long for that stays in the caption.
     const talkFit = talk ? fitText(ctx, talk, W - 2 * SAFE, Math.max(24, small - 2), 24, 2, 600) : null;
     const talkLines = talkFit && talkFit.size >= 24 ? talkFit : null;
     const textH = nameH + small * 1.8 + (talkLines ? small * 0.4 + talkLines.lines.length * talkLines.size * 1.25 : 0) + 30;
@@ -2992,13 +3391,20 @@ export async function drawPersonCard(canvas, size, design, person, kit, colors, 
       ctx.lineTo(x + w, top + ah + inset);
       ctx.closePath();
     };
-    // The site's artwork behind the arch, standing on its foot (it shows either side), never under the name.
     paintArtBackground(ctx, { x: 0, y: 0, w: W, h: top + ah + 22, on: pal.paper }, pal);
     if (logo) logoTile(ctx, logo, SAFE, SAFE - 22, square ? 150 : 180, square ? 84 : 100, pal, 18);
+    // Concentric dashed decorative outer halo
+    ctx.save();
+    ctx.strokeStyle = alpha(pal.secondary, 0.7);
+    ctx.lineWidth = 4;
+    ctx.setLineDash([12, 10]);
+    arch(34); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
     ctx.fillStyle = rc;
-    arch(22); ctx.fill();
+    arch(20); ctx.fill();
     ctx.fillStyle = pal.paper;
-    arch(12); ctx.fill();
+    arch(10); ctx.fill();
     ctx.save();
     arch(0); ctx.clip();
     if (photo) drawCover(ctx, photo, ax, top, aw, ah, 0.3);
@@ -3017,26 +3423,106 @@ export async function drawPersonCard(canvas, size, design, person, kit, colors, 
     n.lines.forEach((l) => { y += n.size * 0.86; ctx.fillText(l, W / 2, y); y += n.size * 0.18; });
     ctx.font = `800 ${small}px ${FONT}`;
     ctx.fillStyle = rc;
-    if (roles) { y += small * 1.3; ctx.fillText(ellipsize(ctx, roles, W - 2 * SAFE), W / 2, y); }
+    if (roles) {
+      y += small * 1.3;
+      const roleTxt = ellipsize(ctx, roles.toUpperCase(), W - 2 * SAFE - 80);
+      const rw = ctx.measureText(roleTxt).width;
+      ctx.fillStyle = alpha(rc, 0.35);
+      ctx.fillRect(W / 2 - rw / 2 - 48, y - small * 0.32, 34, 2);
+      ctx.fillRect(W / 2 + rw / 2 + 14, y - small * 0.32, 34, 2);
+      ctx.fillStyle = rc;
+      ctx.fillText(roleTxt, W / 2, y);
+    }
     if (talkLines) {
       ctx.font = `600 ${talkLines.size}px ${FONT}`;
-      ctx.fillStyle = alpha(pal.ink, 0.75);
+      ctx.fillStyle = alpha(pal.ink, 0.78);
       y += small * 0.4;
       talkLines.lines.forEach((line) => { y += talkLines.size * 1.25; ctx.fillText(line, W / 2, y); });
     }
     ctx.textAlign = 'left';
-    foot(pal.paper);
+    foot(pal.paper, { framed: true, color: mix(pal.paper, pal.ink, 0.05), x0: SAFE - 16, x1: W - SAFE + 16, bottom: H - 16, line: true });
     return;
   }
 
   if (design === 'split') {
-    // The photo fills the top three quarters; the bottom quarter, in the role's
-    // tone, holds the words, the event and the QR. The site's artwork lives in
-    // the picture: its skyline rises from the colour block into the photo (in
-    // that tone), tall art (a sprig) grows from the corner, the pattern lines
-    // the block faintly.
-    // Landscape: the photo over a band with the name and role; the QR and the rest go in the side panel.
-    const ph = g.side ? H - (H < 700 ? 150 : 180) : Math.round(H * 0.75);
+    // Left/Right 46/54 vertical editorial split on Square/Portrait (Photo full-height left, Typography + integrated QR right).
+    if (!g.side) {
+      const splitX = Math.round(W * 0.46);
+      const logo = await loadRemote(kit, kit.event.logo || kit.event.mark);
+      // Left 46%: Edge-to-edge full height portrait photo
+      if (photo) drawCover(ctx, photo, 0, 0, splitX, H, 0.25);
+      else {
+        ctx.fillStyle = rc; ctx.fillRect(0, 0, splitX, H);
+        if (ART.pattern) fillWithPattern(ctx, ART.pattern, onRc, 0, 0, splitX, H, 160, 0.14);
+        ctx.fillStyle = onRc; ctx.textAlign = 'center';
+        ctx.font = `900 ${Math.round(splitX * 0.38)}px ${HEAD ?? FONT_DISPLAY}`;
+        ctx.fillText(initials(person.name), splitX / 2, H * 0.52);
+        ctx.textAlign = 'left';
+      }
+      // Subtle vertical accent bar separating photo & editorial column
+      ctx.fillStyle = rc;
+      ctx.fillRect(splitX - 10, 0, 10, H);
+      if (logo) logoTile(ctx, logo, SAFE - 12, SAFE - 22, square ? 140 : 170, square ? 78 : 94, pal, 16);
+
+      // Right 54%: Paper editorial column + bottom QR dock
+      const rx = splitX + 36;
+      const rw = W - rx - SAFE;
+      ctx.fillStyle = pal.paper;
+      ctx.fillRect(splitX, 0, W - splitX, H);
+      paintArtBackground(ctx, { x: splitX, y: 0, w: W - splitX, h: H, on: pal.paper, corner: true }, pal);
+
+      // Role pill at top-right column
+      let y = SAFE;
+      if (roles) {
+        y += pill(ctx, roles.toUpperCase(), rx, y, { bg: rc, fg: onRc, size: 24, height: 48, pad: 22 }) ? 48 + 30 : 0;
+      }
+      // Giant stacked name
+      ctx.fillStyle = pal.ink;
+      const nm = fitText(ctx, person.name, rw, tall ? 92 : (square ? 58 : 74), 30, 3, 900, HEAD ?? FONT_DISPLAY);
+      ctx.font = `900 ${nm.size}px ${HEAD ?? FONT_DISPLAY}`;
+      nm.lines.forEach((l) => { y += nm.size * 0.96; ctx.fillText(l, rx, y); y += nm.size * 0.08; });
+      ctx.fillStyle = pal.secondary;
+      ctx.fillRect(rx, y + 14, 96, 8);
+      y += 46;
+
+      // QR + brand lockup docked cleanly at bottom-right
+      const qr = Math.min(rw * 0.52, square ? 175 : (tall ? 230 : 200));
+      const chipH = 44;
+      const dockBottom = H - SAFE;
+      const qy = dockBottom - qr - chipH - 12;
+      const small = tall ? 28 : 24;
+      const talkRoom = qy - 28 - y - 54;
+      if (talk && talkRoom > 36) {
+        ctx.fillStyle = alpha(pal.ink, 0.8);
+        const tf = fitText(ctx, talk, rw, small + 4, 24, Math.max(1, Math.min(3, Math.floor(talkRoom / (small * 1.3)))), 600, FONT);
+        tf.lines.forEach((l) => { y += tf.size * 1.25; ctx.fillText(l, rx, y); });
+      } else if (cta && talkRoom > 36) {
+        ctx.fillStyle = alpha(pal.ink, 0.78);
+        const cf = fitText(ctx, cta, rw, small, 24, 2, 600, FONT);
+        cf.lines.forEach((l) => { y += cf.size * 1.25; ctx.fillText(l, rx, y); });
+      }
+
+      drawQr(ctx, cardQr(kit, qrContent), rx, qy, qr, pal.ink, '#ffffff');
+      ctx.fillStyle = mix(pal.paper, pal.ink, 0.06);
+      roundRect(ctx, rx, qy + qr + 10, qr, chipH, 10); ctx.fill();
+      if (brand) drawContain(ctx, brand, rx + 8, qy + qr + 16, qr - 16, chipH - 12);
+
+      // Event & hashtag vertical info right of QR
+      const tx = rx + qr + 22;
+      const tw = W - SAFE - tx;
+      if (tw > 80) {
+        ctx.fillStyle = pal.ink;
+        const ev = fitText(ctx, kit.event.name, tw, 24, 24, 3, 800, FONT);
+        let ey = qy + 24;
+        ev.lines.forEach((l) => { ctx.fillText(l, tx, ey); ey += 28; });
+        ctx.fillStyle = rc;
+        ctx.font = `700 24px ${FONT}`;
+        if (kit.event.dates) ctx.fillText(ellipsize(ctx, kit.event.dates, tw), tx, ey + 6);
+      }
+      return;
+    }
+    // Landscape falls through to wide photo + band + side panel
+    const ph = H - (H < 700 ? 150 : 180);
     const logo = await loadRemote(kit, kit.event.logo || kit.event.mark);
     if (photo) drawCover(ctx, photo, 0, 0, W, ph, 0.25);
     else {
@@ -3047,135 +3533,66 @@ export async function drawPersonCard(canvas, size, design, person, kit, colors, 
       ctx.fillText(initials(person.name), W / 2, ph * 0.5);
       ctx.textAlign = 'left';
     }
-    // The photo darkens into the role's tone where it meets the block.
-    const shade = ctx.createLinearGradient(0, ph * 0.55, 0, ph);
-    shade.addColorStop(0, alpha(rc, 0));
-    shade.addColorStop(1, alpha(rc, 0.75));
-    ctx.fillStyle = shade; ctx.fillRect(0, 0, W, ph);
-
-    // Not over the photo itself (it covered the person's shoulder); with no photo it fills the empty picture.
-    if (!photo) paintArtBackground(ctx, { x: 0, y: ph * 0.62, w: W, h: ph * 0.38, on: mix(rc, pal.ink, 0.2) }, pal);
-
-    // The block.
-    ctx.fillStyle = rc;
-    ctx.fillRect(0, ph, W, H - ph);
-    if (ART.pattern) fillWithPattern(ctx, ART.pattern, onRc, 0, ph, W, H - ph, 120, 0.08);
-
-    // On the photo: the event's logo (who this is goes in the block).
-    if (logo) logoTile(ctx, logo, W - SAFE - (square ? 150 : 180), SAFE - 22, square ? 150 : 180, square ? 84 : 100, pal, 18);
-
-    if (g.side) {
-      const bandH = H - ph;
-      const nm = fitText(ctx, person.name, W - 2 * SAFE, H < 700 ? 50 : 62, 30, 1, 900, HEAD ?? FONT_DISPLAY);
-      const rs = roles ? fitText(ctx, roles, W - 2 * SAFE, 26, 24, 1, 700, FONT) : null;
-      const stack = nm.size * 0.9 + (rs ? 14 + rs.size : 0);
-      // Centred in the band, but the last line never closer than 46px to the bottom edge.
-      let by = Math.min(ph + (bandH - stack) / 2, H - 46 - stack) + nm.size * 0.78;
-      ctx.font = `900 ${nm.size}px ${HEAD ?? FONT_DISPLAY}`;
-      ctx.fillStyle = onRc;
-      ctx.fillText(nm.lines[0], SAFE, by);
-      if (rs) {
-        by += 14 + rs.size;
-        ctx.font = `700 ${rs.size}px ${FONT}`;
-        ctx.fillStyle = alpha(onRc, 0.9);
-        ctx.fillText(rs.lines[0], SAFE, by);
-      }
-      foot(rc);
-      return;
-    }
-
-    // In the block: the QR (and CampBuddy's mark) on the right, the words on the left.
-    const pad = square ? 30 : (tall ? 56 : 40);
-    const blockH = H - ph;
-    const chipH = square ? 44 : (tall ? 70 : 54);
-    const qr = Math.min(blockH - 2 * pad - chipH - 10, tall ? 270 : 210);
-    const qx = W - SAFE - qr;
-    const qy = ph + (blockH - qr - chipH - 10) / 2;
-    drawQr(ctx, cardQr(kit, `people-${String(person.roles?.[0] ?? 'camp-card').replace(/_/g, '-')}`), qx, qy, qr, pal.ink, pal.paper);
-    ctx.fillStyle = pal.paper;
-    roundRect(ctx, qx, qy + qr + 10, qr, chipH, 12);
-    ctx.fill();
-    if (brand) drawContain(ctx, brand, qx + 8, qy + qr + 16, qr - 16, chipH - 12);
-
-    const tw = qx - 36 - SAFE;
-    let y = ph + pad;
+    ctx.fillStyle = rc; ctx.fillRect(0, ph, W, H - ph);
+    if (logo) logoTile(ctx, logo, W - SAFE - 150, SAFE - 22, 150, 84, pal, 18);
+    const bandH = H - ph;
+    const nm = fitText(ctx, person.name, W - 2 * SAFE, 52, 30, 1, 900, HEAD ?? FONT_DISPLAY);
+    ctx.font = `900 ${nm.size}px ${HEAD ?? FONT_DISPLAY}`;
     ctx.fillStyle = onRc;
-    const n = fitText(ctx, person.name, tw, tall ? 96 : (square ? 50 : 66), 30, 1, 900, HEAD ?? FONT_DISPLAY);
-    ctx.font = `900 ${n.size}px ${HEAD ?? FONT_DISPLAY}`;
-    y += n.size * 0.9;
-    ctx.fillText(n.lines[0], SAFE, y);
-    y += square ? 14 : 20;
-    const small = tall ? 34 : (square ? 24 : 26);
-    const eventLine = [kit.event.name, kit.event.dates].filter(Boolean).join(' · ');
-    // The event line keeps 46px off the bottom edge, like the QR band's footer.
-    const bottom = Math.min(ph + blockH - pad, H - 46);
-    // Who, then why: "Organizer at WordCamp Delhi", then the role's line.
-    ctx.font = `800 ${small}px ${FONT}`;
-    ctx.fillStyle = alpha(onRc, 0.9);
-    y += small;
-    ctx.fillText(ellipsize(ctx, footLabel, tw), SAFE, y);
-    if (!talk) {
-      // The role's line, on two lines if it needs them.
-      ctx.fillStyle = onRc;
-      const c = fitText(ctx, cta, tw, small, 24, 2, 600);
-      c.lines.forEach((l) => { y += c.size * 1.3; ctx.fillText(l, SAFE, y); });
-    }
-    const room = bottom - small - 16 - (y + 10);
-    if (talk && room > small) {
-      ctx.fillStyle = onRc;
-      const t = fitText(ctx, talk, tw, small + 2, 24, Math.max(1, Math.min(2, Math.floor(room / ((small + 2) * 1.25)))), 600);
-      // Only if it reads at 24px or more; a talk too long for the room stays in the caption instead.
-      if (t.size >= 24 && t.lines.length * t.size * 1.25 <= room) {
-        y += 10;
-        t.lines.forEach((l) => { y += t.size * 1.25; ctx.fillText(l, SAFE, y); });
-      }
-    }
-    ctx.font = `700 ${Math.max(24, small - 4)}px ${FONT}`;
-    ctx.fillStyle = alpha(onRc, 0.8);
-    ctx.fillText(ellipsize(ctx, eventLine, tw), SAFE, bottom);
+    ctx.fillText(nm.lines[0], SAFE, ph + bandH / 2 + 10);
+    foot(rc);
     return;
   }
 
   if (design === 'minimal') {
-    // Light colour, thin lines, lots of air: the name does the talking.
-    ctx.fillStyle = pal.paper;
+    // Pure Swiss gallery layout: sharp 0px square photo, huge asymmetrical bold name, 2px rules, bare paper footer.
+    const paper = mix(pal.paper, '#ffffff', 0.55);
+    ctx.fillStyle = paper;
     ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = alpha(pal.ink, 0.2);
-    ctx.lineWidth = 2;
-    ctx.strokeRect(40, 40, W - 80, H - 80);
+    ctx.strokeStyle = alpha(pal.ink, 0.14);
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(36, 36, W - 72, H - 72);
+    const photoSize = tall ? 380 : (square ? 210 : 270);
+    const px = SAFE + 20, py = SAFE + 16;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(px, py, photoSize, photoSize); ctx.clip();
+    if (photo) drawCover(ctx, photo, px, py, photoSize, photoSize, 0.28);
+    else {
+      ctx.fillStyle = pal.soft; ctx.fillRect(px, py, photoSize, photoSize);
+      ctx.fillStyle = pal.ink; ctx.textAlign = 'center';
+      ctx.font = `900 ${Math.round(photoSize * 0.36)}px ${HEAD ?? FONT_DISPLAY}`;
+      ctx.fillText(initials(person.name), px + photoSize / 2, py + photoSize * 0.62);
+      ctx.textAlign = 'left';
+    }
+    ctx.restore();
     ctx.fillStyle = rc;
-    ctx.fillRect(look.corner === 'left' ? 40 : W - 56, 40, 16, fTop - 60);
-    if (ART.pattern) fillWithPattern(ctx, ART.pattern, rc, look.corner === 'left' ? 64 : W - 140, 40, 76, fTop - 60, 76, 0.35);
-    const r = tall ? 210 : (square ? 100 : 130);
-    const photoLeft = look.corner === 'left';
-    circlePhoto(ctx, photo, photoLeft ? W - SAFE - 30 - r : SAFE + 30 + r, SAFE + 40 + r, r, 0, rc, pal.soft, pal.primary, person.name);
-    topLogo(photoLeft ? SAFE + 30 : W - SAFE - 30 - LW);
-    let y = SAFE + 40 + 2 * r + (tall ? 200 : (square ? 70 : 110));
+    ctx.fillRect(px, py + photoSize, photoSize, 8);
+    topLogo(W - SAFE - 20 - LW);
+
+    let y = py + photoSize + (tall ? 150 : (square ? 68 : 96));
     ctx.fillStyle = pal.ink;
-    const n = fitText(ctx, person.name, W - 2 * SAFE - 60, tall ? 140 : (square ? 76 : 100), 40, 1, 800, HEAD ?? FONT_DISPLAY);
+    const n = fitText(ctx, person.name, W - 2 * SAFE - 40, tall ? 136 : (square ? 74 : 96), 38, 2, 800, HEAD ?? FONT_DISPLAY);
     ctx.font = `800 ${n.size}px ${HEAD ?? FONT_DISPLAY}`;
-    n.lines.forEach((l) => { ctx.fillText(l, SAFE + 30, y); y += n.size * 1.02; });
-    ctx.fillStyle = rc; ctx.fillRect(SAFE + 30, y + 4, 120, 8);
-    y += 58;
-    ctx.font = `700 28px ${FONT}`; ctx.fillStyle = alpha(pal.ink, 0.8);
-    if (roles) { ctx.fillText(ellipsize(ctx, roles, W - 2 * SAFE - 60), SAFE + 30, y); y += 52; }
+    n.lines.forEach((l) => { ctx.fillText(l, SAFE + 20, y); y += n.size * 1.02; });
+    ctx.fillStyle = alpha(pal.ink, 0.22); ctx.fillRect(SAFE + 20, y + 4, 140, 2);
+    y += 52;
+    ctx.font = `700 28px ${FONT}`; ctx.fillStyle = rc;
+    if (roles) { ctx.fillText(ellipsize(ctx, roles.toUpperCase(), W - 2 * SAFE - 40), SAFE + 20, y); y += 48; }
     const room = fTop - 30 - y;
     if (talk && room > 40) {
-      const t = fitText(ctx, talk, W - 2 * SAFE - 60, tall ? 44 : 32, 24, Math.max(1, Math.min(4, Math.floor(room / 42))), 500, FONT);
-      ctx.font = `500 ${t.size}px ${FONT}`;
-      t.lines.forEach((l) => { ctx.fillText(l, SAFE + 30, y); y += t.size * 1.3; });
+      const t = fitText(ctx, talk, W - 2 * SAFE - 40, tall ? 40 : 30, 24, Math.max(1, Math.min(3, Math.floor(room / 40))), 500, FONT);
+      ctx.font = `500 ${t.size}px ${FONT}`; ctx.fillStyle = alpha(pal.ink, 0.78);
+      t.lines.forEach((l) => { ctx.fillText(l, SAFE + 20, y); y += t.size * 1.3; });
     }
-    // The site's artwork in the corner left under the words.
-    if (fTop - 20 - y > 100) paintArtBackground(ctx, { x: W * 0.25, y, w: W * 0.75 - 64, h: fTop - 20 - y, on: pal.paper, corner: true, free: true }, pal);
-    foot(pal.paper);
+    foot(paper, { color: paper, line: true });
     return;
   }
 
-  // Classic: the role's tone on top with a slanted edge, round photo, name below.
-  const top = fTop * (square ? 0.5 : 0.48);
+  // Classic: slanted color crest, double concentric orbit ring around circular photo, name + elevated talk card below.
+  const top = fTop * (square ? 0.46 : 0.44);
   ctx.fillStyle = pal.paper;
   ctx.fillRect(0, 0, W, H);
-  const s = look.tilt * 60;
+  const s = look.tilt * 56;
   ctx.save();
   ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W, 0); ctx.lineTo(W, top - s); ctx.lineTo(0, top + s); ctx.closePath();
   ctx.fillStyle = rc; ctx.fill(); ctx.clip();
@@ -3186,26 +3603,32 @@ export async function drawPersonCard(canvas, size, design, person, kit, colors, 
   ctx.strokeStyle = rc === pal.secondary ? pal.primary : pal.secondary;
   ctx.lineWidth = 14;
   ctx.beginPath(); ctx.moveTo(0, top + s + 16); ctx.lineTo(W, top - s + 16); ctx.stroke();
-  const r = tall ? 290 : (square ? 160 : 215);
-  const cy = top - (square ? 30 : 20);
+  const r = tall ? 280 : (square ? 150 : 205);
+  const cy = top - (square ? 24 : 16);
+  // Concentric orbit ring behind circular photo
+  ctx.strokeStyle = alpha(pal.secondary, 0.55); ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(W / 2, cy, r + 24, 0, Math.PI * 2); ctx.stroke();
   circlePhoto(ctx, photo, W / 2, cy, r, 14, pal.paper, pal.soft, pal.primary, person.name);
-  let y = cy + r + (square ? 70 : (tall ? 150 : 100));
+  let y = cy + r + (square ? 68 : (tall ? 140 : 94));
   ctx.fillStyle = pal.ink; ctx.textAlign = 'center';
-  const name = fitText(ctx, person.name, W - 2 * SAFE, square ? 60 : (tall ? 100 : 80), 34, 1, 900);
+  const name = fitText(ctx, person.name, W - 2 * SAFE, square ? 58 : (tall ? 96 : 76), 34, 1, 900);
   name.lines.forEach((l) => { ctx.fillText(l, W / 2, y); y += name.size * 1.1; });
   ctx.fillStyle = mix(rc, pal.ink, 0.2);
-  ctx.font = `800 32px ${FONT}`;
-  if (roles) { ctx.fillText(ellipsize(ctx, roles, W - 2 * SAFE), W / 2, y + 2); y += 54; }
+  ctx.font = `800 30px ${FONT}`;
+  if (roles) { ctx.fillText(ellipsize(ctx, roles, W - 2 * SAFE), W / 2, y + 2); y += 52; }
   const room = fTop - 30 - y;
-  if (talk && room > 40) {
+  if (talk && room > 56) {
+    const t = fitText(ctx, talk, W - 2 * SAFE - 80, tall ? 44 : 32, 24, Math.max(1, Math.min(3, Math.floor((room - 24) / 44))), 500);
+    const boxH = t.lines.length * t.size * 1.3 + 28;
+    ctx.fillStyle = '#ffffff';
+    roundRect(ctx, SAFE + 20, y - t.size * 0.85 - 12, W - 2 * SAFE - 40, boxH, 16); ctx.fill();
+    ctx.strokeStyle = alpha(pal.ink, 0.1); ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = pal.ink;
-    const t = fitText(ctx, talk, W - 2 * SAFE - 40, tall ? 48 : 36, 24, Math.max(1, Math.min(4, Math.floor(room / 46))), 500);
     t.lines.forEach((l) => { ctx.fillText(l, W / 2, y); y += t.size * 1.3; });
   }
   ctx.textAlign = 'left';
-  // The site's artwork in the room left under the words.
   if (g.blockTop - y > 80) paintArtBackground(ctx, { x: 0, y: y + 10, w: W, h: g.blockTop - y - 10, on: pal.paper, free: true }, pal);
-  foot(pal.paper);
+  foot(pal.paper, { slanted: true, color: rc });
 }
 
 // ---- On screen ------------------------------------------------------------
@@ -3404,6 +3827,10 @@ export function initSocialKit() {
   // Same role, same artwork: every organizer's card has one piece, every speaker's the next…
   const ROLE_ART = ['organizer', 'speaker', 'volunteer', 'sponsor', 'media_partner', 'microsponsor', 'table_lead'];
   kit.people.forEach((person) => { const i = ROLE_ART.indexOf(person.roles?.[0]); person.artIndex = i < 0 ? ROLE_ART.length : i; });
+  // Background redraw queue: visible posts render immediately; hidden posts draw sequentially cleanly without stalling interaction.
+  let bgChain = Promise.resolve();
+  const yieldTick = () => new Promise((r) => setTimeout(r, 0));
+
   const allPosts = [];
   const posts = [...document.querySelectorAll('[data-social-post]')].map((card, cardIndex) => {
     const post = kit.posts.find((p) => p.key === card.dataset.socialPost);
@@ -3490,18 +3917,30 @@ export function initSocialKit() {
     let drawn = null;
     let wanted = 0;
     awaitFirst(canvas, size());
+    const paintNow = async (mine) => {
+      if (mine !== wanted) return;
+      replan();
+      const next = document.createElement('canvas');
+      await drawEventPost(next, size(), style(), pages[pageIndex], kit, postColors(), { index: pageIndex + 1, total: pages.length });
+      if (mine !== wanted) return;
+      drawn = next;
+      reveal(canvas, next);
+      paintThumb(next);
+    };
     const redraw = () => {
       const mine = ++wanted;
-      drawing = drawing.then(async () => {
+      const visible = !card.hidden && card.offsetParent !== null;
+      if (visible) {
+        drawing = drawing.then(() => paintNow(mine)).catch(() => { delete canvas.dataset.drawing; });
+        return drawing;
+      }
+      bgChain = bgChain.then(async () => {
+        await kitReady;
         if (mine !== wanted) return;
-        replan();
-        const next = document.createElement('canvas');
-        await drawEventPost(next, size(), style(), pages[pageIndex], kit, postColors(), { index: pageIndex + 1, total: pages.length });
-        drawn = next;
-        reveal(canvas, next);
-        paintThumb(next);
+        await paintNow(mine);
+        await yieldTick();
       }).catch(() => { delete canvas.dataset.drawing; });
-      return drawing;
+      return bgChain;
     };
 
     pager?.querySelector('[data-prev]')?.addEventListener('click', () => { pageIndex = Math.max(0, pageIndex - 1); redraw(); });
@@ -3518,6 +3957,13 @@ export function initSocialKit() {
         field('line').value = '';
         field('headline').placeholder = s?.title ?? '';
         field('line').placeholder = [s?.time, s?.track].filter(Boolean).join(' · ');
+      } else if (post.key === 'news') {
+        const item = (kit.news ?? []).find((n) => String(n.id) === String(pickEl.value));
+        if (item) {
+          field('kicker').value = item.date_label ? `Blog · ${item.date_label}` : 'Event news';
+          field('headline').value = item.title ?? '';
+          field('line').value = item.summary ?? '';
+        }
       }
     };
     if (pickEl) {
@@ -3536,15 +3982,23 @@ export function initSocialKit() {
 
     // Every card of the post, at the chosen quality: one PNG, or a ZIP of them.
     const renderAll = async () => {
-      await drawing;
+      await kitReady;
+      replan();
       const q = QUALITY[quality()];
-      const out = document.createElement('canvas');
-      const files = [];
+      const pool = [document.createElement('canvas'), document.createElement('canvas')];
+      const slots = [Promise.resolve(), Promise.resolve()];
+      const jobs = [];
       for (const [i, page] of pages.entries()) {
+        const slot = i % pool.length;
+        await slots[slot];
+        const out = pool[slot];
         await drawEventPost(out, size(), style(), page, kit, postColors(), { index: i + 1, total: pages.length }, q.scale);
-        files.push({ name: `${kit.event.slug}-${post.key}${pages.length > 1 ? `-${i + 1}` : ''}-${quality()}.png`, blob: await canvasBlob(out, quality()) });
+        const name = `${kit.event.slug}-${post.key}${pages.length > 1 ? `-${i + 1}` : ''}-${quality()}.png`;
+        const encode = canvasBlob(out, quality()).then((blob) => ({ name, blob }));
+        slots[slot] = encode;
+        jobs.push(encode);
       }
-      return files;
+      return Promise.all(jobs);
     };
 
     card.querySelector('[data-action="download"]').addEventListener('click', async (e) => {
@@ -3934,19 +4388,26 @@ function setUpPeople(kit, colors, size, design, quality, kitReady) {
     const list = chosen();
     if (!list.length || btn.disabled) return;
     btn.disabled = true;
-    const canvas = document.createElement('canvas');
-    const files = [];
+    const pool = [document.createElement('canvas'), document.createElement('canvas')];
+    const slots = [Promise.resolve(), Promise.resolve()];
+    const jobs = [];
     const captions = [];
     const used = new Set();
     for (const [i, person] of list.entries()) {
       if (status) status.textContent = `Making ${i + 1} of ${list.length}…`;
+      const slot = i % pool.length;
+      await slots[slot];
+      const canvas = pool[slot];
       await drawPersonCard(canvas, size(), design(), person, kit, colors, QUALITY[quality()].scale);
       let name = `${slugify(person.name)}.png`;
       for (let n = 2; used.has(name); n++) name = `${slugify(person.name)}-${n}.png`;
       used.add(name);
-      files.push({ name, data: new Uint8Array(await (await canvasBlob(canvas, quality())).arrayBuffer()) });
+      const encode = canvasBlob(canvas, quality()).then(async (b) => ({ name, data: new Uint8Array(await b.arrayBuffer()) }));
+      slots[slot] = encode;
+      jobs.push(encode);
       captions.push(`${name}\n\n${captionsText(captionsOf(person))}\n`);
     }
+    const files = await Promise.all(jobs);
     files.push({ name: 'captions.txt', data: new TextEncoder().encode(captions.join('\n')) });
     save(new Blob([zipStore(files)], { type: 'application/zip' }), `${kit.event.slug}-people-${roleEl?.value || 'all'}-${design()}-${quality()}.zip`);
     if (status) status.textContent = `${list.length} cards saved in one ZIP, with captions.txt.`;

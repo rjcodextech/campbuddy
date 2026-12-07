@@ -39,21 +39,22 @@ class SocialPlanTest extends TestCase
         ]);
     }
 
-    public function test_fifteen_posts_in_the_order_an_event_is_promoted_each_with_its_day(): void
+    public function test_twelve_posts_in_the_order_an_event_is_promoted_each_with_its_day(): void
     {
         EventData::put($this->event->id, 'sessions', [['id' => 1, 'title' => 'Opening', 'starts_at' => '2026-12-12T03:30:00Z']]);
         $posts = SocialKit::posts($this->event, CarbonImmutable::parse('2026-10-22 10:00', 'Asia/Kolkata'));
 
         $this->assertSame(
-            ['save-the-date', 'venue', 'speakers', 'sponsors', 'schedule', 'first-timer', 'contributor', 'wpsimplified', 'app', 'meet', 'countdown', 'today', 'spotlight', 'moments', 'thank-you'],
+            ['save-the-date', 'venue', 'organizers', 'tickets', 'speakers', 'news', 'sponsors', 'volunteers', 'schedule', 'contributor', 'app', 'thank-you'],
             array_column($posts, 'key'),
         );
         $byKey = collect($posts)->keyBy('key');
         $this->assertSame('2026-10-31', $byKey['save-the-date']['date']);
         $this->assertSame('Sat 31 Oct', $byKey['save-the-date']['date_label']);
+        $this->assertSame('2026-12-11', $byKey['app']['date']);
         $this->assertSame('2026-12-14', $byKey['thank-you']['date']);
-        $this->assertSame('#wcdelhi', $byKey['moments']['kicker']);
-        $this->assertStringContainsString('https://wpsimplified.in', $byKey['wpsimplified']['caption']);
+        $this->assertSame('1 day before', $byKey['app']['when']);
+        $this->assertCount(12, $posts);
         foreach ($posts as $post) {
             $this->assertNotEmpty($post['when'], $post['key']);
         }
@@ -116,7 +117,7 @@ class SocialPlanTest extends TestCase
         $this->travelTo(CarbonImmutable::parse('2026-10-31 09:30', 'Asia/Kolkata'));
 
         $this->artisan('campbuddy:post-reminders', ['--dry-run' => true])
-            ->expectsOutputToContain('WordCamp Delhi 2026: Coming up')
+            ->expectsOutputToContain('WordCamp Delhi 2026: Event announcement')
             ->assertSuccessful();
 
         $this->travelTo(CarbonImmutable::parse('2026-11-01 09:30', 'Asia/Kolkata'));

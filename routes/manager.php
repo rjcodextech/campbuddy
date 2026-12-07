@@ -5,6 +5,7 @@ use App\Http\Controllers\Manager\AuthController;
 use App\Http\Controllers\Manager\ContributorTableController;
 use App\Http\Controllers\Manager\DashboardController;
 use App\Http\Controllers\Manager\EventController;
+use App\Http\Controllers\Manager\EventPhotosController;
 use App\Http\Controllers\Manager\MemoriesController;
 use App\Http\Controllers\AppPushController;
 use App\Http\Controllers\Manager\NotificationsController;
@@ -81,6 +82,9 @@ Route::prefix('manager')->group(function () {
         Route::put('events/{eventId}/tables/{tableId}', [ContributorTableController::class, 'update'])->whereNumber('tableId')->name('manager.events.tables.update');
         Route::delete('events/{eventId}/tables/{tableId}', [ContributorTableController::class, 'destroy'])->whereNumber('tableId')->name('manager.events.tables.destroy');
         Route::post('events/{eventId}/attendees/{entryId}/roles', [AttendeeController::class, 'roles'])->whereNumber('entryId')->name('manager.events.attendees.roles');
+        Route::get('events/{eventId}/photos', [EventPhotosController::class, 'index'])->name('manager.events.photos.index');
+        Route::post('events/{eventId}/photos', [EventPhotosController::class, 'store'])->name('manager.events.photos.store');
+        Route::delete('events/{eventId}/photos/{overrideId}', [EventPhotosController::class, 'destroy'])->whereNumber('overrideId')->name('manager.events.photos.destroy');
         Route::post('events/{eventId}/quests', [QuestController::class, 'store'])->name('manager.events.quests.store');
         Route::put('events/{eventId}/quests/{questId}', [QuestController::class, 'update'])->name('manager.events.quests.update');
         Route::delete('events/{eventId}/quests/{questId}', [QuestController::class, 'destroy'])->name('manager.events.quests.destroy');

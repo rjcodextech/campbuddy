@@ -635,6 +635,44 @@ class WordCampNormalizer
         return 'wall';
     }
 
+    /**
+     * Latest WordCamp blog / news posts, for the Social Studio's Event News reel and post.
+     *
+     * @param  array<int, array<string, mixed>>  $posts
+     * @return array<int, array{id: int, title: string, summary: ?string, date: ?string, date_label: ?string, link: ?string}>
+     */
+    public function normalizeBlogPosts(array $posts): array
+    {
+        return array_values(array_filter(array_map(function (array $post) {
+            $title = $this->decodeTitle($this->rendered($post['title'] ?? null));
+            if ($title === '') {
+                return null;
+            }
+
+            $rawDate = is_string($post['date'] ?? null) ? $post['date'] : null;
+            $date = null;
+            $dateLabel = null;
+            if ($rawDate !== null && $rawDate !== '') {
+                try {
+                    $parsed = new \DateTimeImmutable($rawDate);
+                    $date = $parsed->format('Y-m-d');
+                    $dateLabel = $parsed->format('j M Y');
+                } catch (\Throwable) {
+                    $date = null;
+                }
+            }
+
+            return [
+                'id' => (int) $post['id'],
+                'title' => $title,
+                'summary' => HtmlText::plain($this->rendered($post['excerpt'] ?? null), 180),
+                'date' => $date,
+                'date_label' => $dateLabel,
+                'link' => $this->httpUrl($post['link'] ?? null),
+            ];
+        }, $posts)));
+    }
+
     /** "10:00 am", "10:00 AM", "10.00", "22:00", "10h00" → minutes after midnight. */
     private static function minutesOfDay(string $text): ?int
     {

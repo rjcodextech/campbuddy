@@ -15,7 +15,15 @@ import club.campbuddy.shared.model.DiscoveryCard
 import club.campbuddy.shared.model.DiscoveryForm
 import club.campbuddy.shared.model.DiscoveryJoined
 import club.campbuddy.shared.model.MessageRequest
+import club.campbuddy.shared.model.ApproveTransferRequest
+import club.campbuddy.shared.model.DeviceTransferCompleteReply
+import club.campbuddy.shared.model.DeviceTransferStartReply
+import club.campbuddy.shared.model.DeviceTransferStartRequest
+import club.campbuddy.shared.model.DeviceTransferStateReply
+import club.campbuddy.shared.model.PendingTransferInfo
+import club.campbuddy.shared.model.PendingTransferReply
 import club.campbuddy.shared.model.ReportRequest
+import club.campbuddy.shared.model.SenderStatusReply
 import club.campbuddy.shared.model.WaveRequest
 import club.campbuddy.shared.model.WaveState
 import io.ktor.client.request.delete
@@ -226,6 +234,47 @@ class ApiClient(
 
     suspend fun reportDiscovery(slug: String, id: String, request: ReportRequest) {
         write<Unit>(io.ktor.http.HttpMethod.Post, "/events/$slug/discovery/$id/report", null, request)
+    }
+
+    // ---- Move plan between devices (DeviceTransferController) ----
+
+    suspend fun startDeviceTransfer(slug: String, rosterId: Long, publicKey: String): DeviceTransferStartReply =
+        write(io.ktor.http.HttpMethod.Post, "/events/$slug/device-transfers", null, DeviceTransferStartRequest(rosterId, publicKey))
+
+    suspend fun deviceTransferStatus(slug: String, transferId: String, secret: String): DeviceTransferStateReply? {
+        val response = http.get("$baseUrl/events/$slug/device-transfers/$transferId") { common(); bearerAuth(secret) }
+        if (response.status == HttpStatusCode.NotFound) return null
+        return checked(response).body()
+    }
+
+    suspend fun completeDeviceTransfer(slug: String, transferId: String, secret: String): DeviceTransferCompleteReply =
+        write(io.ktor.http.HttpMethod.Post, "/events/$slug/device-transfers/$transferId/complete", secret, kotlinx.serialization.json.buildJsonObject {})
+
+    suspend fun cancelDeviceTransfer(slug: String, transferId: String, secret: String) {
+        runCatching { http.delete("$baseUrl/events/$slug/device-transfers/$transferId") { common(); bearerAuth(secret) } }
+    }
+
+    suspend fun pendingTransfer(slug: String, discoveryId: String, token: String): PendingTransferInfo? =
+        get<PendingTransferReply>("/events/$slug/discovery/$discoveryId/transfer", token).transfer
+
+    suspend fun approveTransfer(slug: String, discoveryId: String, transferId: String, token: String, request: ApproveTransferRequest): String {
+        val obj = write<kotlinx.serialization.json.JsonObject>(
+            io.ktor.http.HttpMethod.Post,
+            "/events/$slug/discovery/$discoveryId/transfer/$transferId/approve",
+            token,
+            request,
+        )
+        return (obj["secret"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: ""
+    }
+
+    suspend fun declineTransfer(slug: String, discoveryId: String, transferId: String, token: String) {
+        write<Unit>(io.ktor.http.HttpMethod.Post, "/events/$slug/discovery/$discoveryId/transfer/$transferId/decline", token, kotlinx.serialization.json.buildJsonObject {})
+    }
+
+    suspend fun senderTransferStatus(slug: String, transferId: String, secret: String): SenderStatusReply? {
+        val response = http.get("$baseUrl/events/$slug/device-transfers/$transferId/sender") { common(); bearerAuth(secret) }
+        if (response.status == HttpStatusCode.NotFound) return null
+        return checked(response).body()
     }
 
     /** Tells the server this phone's push token for one event (asked for only after the person said yes to notifications). */

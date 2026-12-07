@@ -20,4 +20,19 @@ class SafeUrl
 
         return preg_match('#^https?://[^\s<>"\']+$#i', $url) === 1 && strlen($url) <= 500 ? $url : null;
     }
+
+    /** Accepts web http(s) URLs and CampBuddy's own /storage/ image paths. */
+    public static function image(mixed $url): ?string
+    {
+        if (! is_string($url)) {
+            return null;
+        }
+
+        $trimmed = trim($url);
+        if (str_starts_with($trimmed, '/storage/') && ! str_contains($trimmed, '..')) {
+            return preg_match('#^/storage/[^\s<>"\']+$#', $trimmed) === 1 && strlen($trimmed) <= 500 ? $trimmed : null;
+        }
+
+        return self::web($trimmed);
+    }
 }

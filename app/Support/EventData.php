@@ -16,7 +16,7 @@ use Throwable;
  */
 class EventData
 {
-    public const KINDS = ['sessions', 'speakers', 'sponsors', 'organizers', 'volunteers', 'media_partners'];
+    public const KINDS = ['sessions', 'speakers', 'sponsors', 'organizers', 'volunteers', 'media_partners', 'news'];
 
     private const CACHE_DAYS = 14;
 

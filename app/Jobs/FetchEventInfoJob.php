@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\Event;
 use App\Models\FetchLog;
 use App\Support\EventTime;
+use App\Support\FetchError;
 use App\Support\SafeSync;
 use App\Services\EventInfoFetcher;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -52,8 +53,9 @@ class FetchEventInfoJob implements ShouldQueue
         try {
             $fetched = $fetcher->fetch();
         } catch (Throwable $e) {
-            Log::warning('FetchEventInfoJob failed', ['event_id' => $this->event->id, 'error' => $e->getMessage()]);
-            $this->log('error', mb_substr($e->getMessage(), 0, 500));
+            $reason = FetchError::describe($e);
+            Log::warning('FetchEventInfoJob failed', ['event_id' => $this->event->id, 'error' => $reason]);
+            $this->log('error', $reason);
 
             throw $e;
         }

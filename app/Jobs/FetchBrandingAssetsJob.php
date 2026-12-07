@@ -5,11 +5,14 @@ namespace App\Jobs;
 use App\Models\Event;
 use App\Models\FetchLog;
 use App\Services\BrandingAssetFetcher;
+use App\Support\FetchError;
+use App\Support\RemoteImageFetcher;
 use App\Support\SvgGuard;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -94,7 +97,9 @@ class FetchBrandingAssetsJob implements ShouldQueue
 
             $this->log($status, $message);
         } catch (Throwable $e) {
-            $this->log('error', mb_substr($e->getMessage(), 0, 500));
+            $reason = FetchError::describe($e);
+            Log::warning('FetchBrandingAssetsJob failed', ['event_id' => $this->event->id, 'error' => $reason]);
+            $this->log('error', $reason);
 
             throw $e;
         }
@@ -114,23 +119,30 @@ class FetchBrandingAssetsJob implements ShouldQueue
      */
     private function downloadTo(string $url, string $baseName): bool
     {
-        try {
-            $response = Http::timeout(10)->get($url);
-        } catch (Throwable) {
-            // One unreachable asset host shouldn't stop the other asset from being fetched.
-            return false;
+        $candidates = RemoteImageFetcher::candidatesFor($url) ?: [$url];
+        $response = null;
+        foreach ($candidates as $candidate) {
+            try {
+                $res = Http::timeout(10)->get($candidate);
+            } catch (Throwable) {
+                continue;
+            }
+            if (! $res->successful()) {
+                continue;
+            }
+            $contentType = $res->header('Content-Type', '');
+            $isImage = collect(self::ALLOWED_MIME_PREFIXES)->contains(fn ($prefix) => str_starts_with($contentType, $prefix));
+            if ($isImage && strlen($res->body()) <= self::MAX_BYTES) {
+                $response = $res;
+                break;
+            }
         }
 
-        if (! $response->successful()) {
+        if ($response === null) {
             return false;
         }
 
         $contentType = $response->header('Content-Type', '');
-        $isImage = collect(self::ALLOWED_MIME_PREFIXES)->contains(fn ($prefix) => str_starts_with($contentType, $prefix));
-
-        if (! $isImage || strlen($response->body()) > self::MAX_BYTES) {
-            return false;
-        }
 
         $extension = match (true) {
             str_contains($contentType, 'svg') => 'svg',

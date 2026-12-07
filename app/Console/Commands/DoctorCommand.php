@@ -8,8 +8,11 @@ use App\Jobs\FetchSpeakersSponsorsSessionsJob;
 use App\Jobs\ParseAttendeeRosterJob;
 use App\Models\Event;
 use App\Support\EventTime;
+use App\Support\FetchError;
 use App\Support\SystemHealth;
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Process;
 use Throwable;
 
@@ -84,7 +87,7 @@ class DoctorCommand extends Command
         try {
             $this->call('migrate', ['--force' => true]);
         } catch (Throwable $e) {
-            $this->components->error('Migrations failed: '.$e->getMessage());
+            $this->components->error('Migrations failed: '.FetchError::describe($e));
             $this->line('  Nothing after this was run. Fix the error above, then run this command again.');
 
             return self::FAILURE;
@@ -103,7 +106,7 @@ class DoctorCommand extends Command
                 // Not caching is slower, never broken.
                 $this->callSilently('config:clear');
                 $this->callSilently('route:clear');
-                $this->components->warn('Couldn\'t cache ('.$e->getMessage().') — running uncached, which is fine.');
+                $this->components->warn('Couldn\'t cache ('.FetchError::describe($e).') — running uncached, which is fine.');
             }
         }
 
@@ -168,14 +171,33 @@ class DoctorCommand extends Command
     private function runStep(Event $event, string $label, string $jobType, callable $run): bool
     {
         $startedAt = now()->subSecond();
+        $error = null;
 
         try {
             $run();
-        } catch (Throwable) {
-            // The job has written why to the fetch log; shown below.
+        } catch (Throwable $e) {
+            $error = $e;
         }
 
         $log = $event->fetchLogs()->where('job_type', $jobType)->where('fetched_at', '>=', $startedAt)->latest('id')->first();
+
+        if ($log === null && $error !== null) {
+            $reason = FetchError::describe($error);
+
+            if ($error instanceof LockTimeoutException) {
+                $this->components->twoColumnDetail("    {$label} <fg=gray>— {$reason}</>", '<fg=yellow>skipped</>');
+
+                return true;
+            }
+
+            Log::warning("campbuddy:doctor step failed ({$jobType})", [
+                'event_id' => $event->id,
+                'error' => $reason,
+            ]);
+            $this->components->twoColumnDetail("    {$label} <fg=gray>— {$reason}</>", '<fg=red>failed</>');
+
+            return false;
+        }
 
         $status = match ($log?->status) {
             'ok' => '<fg=green>ok</>',
@@ -184,7 +206,8 @@ class DoctorCommand extends Command
             default => '<fg=red>failed</>',
         };
 
-        $this->components->twoColumnDetail("    {$label}".($log?->message ? " <fg=gray>— {$log->message}</>" : ''), $status);
+        $detail = $log?->message ? FetchError::line($log->message, 300) : '';
+        $this->components->twoColumnDetail("    {$label}".($detail !== '' ? " <fg=gray>— {$detail}</>" : ''), $status);
 
         return ! in_array($log?->status, ['error'], true);
     }
@@ -284,7 +307,7 @@ class DoctorCommand extends Command
         try {
             $result = Process::path(base_path())->timeout(900)->run($command);
         } catch (Throwable $e) {
-            $this->components->twoColumnDetail($label, '<fg=yellow>skipped — '.$e->getMessage().'</>');
+            $this->components->twoColumnDetail($label, '<fg=yellow>skipped — '.FetchError::describe($e).'</>');
             $this->line("    <fg=gray>{$hint}</>");
 
             return true;

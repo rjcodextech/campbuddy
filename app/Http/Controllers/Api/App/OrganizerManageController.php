@@ -128,19 +128,25 @@ class OrganizerManageController extends Controller
 
         @set_time_limit(120);
         $startedAt = now()->subSecond();
+        $error = null;
 
         try {
             $run();
-        } catch (Throwable) {
+        } catch (Throwable $e) {
             // Already written to the fetch log by the job itself.
+            $error = $e;
         }
 
         $log = $event->fetchLogs()->where('job_type', $type)->where('fetched_at', '>=', $startedAt)->latest('fetched_at')->latest('id')->first();
 
+        $fallback = $error !== null
+            ? \App\Support\FetchError::describe($error)
+            : 'nothing was recorded. Check the application log for details.';
+
         [$level, $message] = match ($log?->status) {
             'ok' => ['ok', "{$success} — {$log->message}"],
             'partial' => ['warning', "{$success}, with problems — {$log->message}"],
-            null => ['error', "{$failure} — nothing was recorded. Check the application log for details."],
+            null => ['error', "{$failure} — {$fallback}"],
             default => ['error', "{$failure} — {$log->message}"],
         };
 

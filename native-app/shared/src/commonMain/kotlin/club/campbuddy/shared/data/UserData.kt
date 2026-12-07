@@ -305,6 +305,175 @@ class UserData(private val store: KeyValueStore) {
         return kotlinx.serialization.json.Json { prettyPrint = true }.encodeToString(kotlinx.serialization.json.JsonObject.serializer(), data)
     }
 
+    /**
+     * Imports a decrypted DeviceTransfer v1 bundle (from desktop PWA or another phone) into local UserData
+     * and saves the newly issued discovery [ownerToken]. Reminders stay off until enabled on this phone.
+     */
+    fun importTransferBundle(slug: String, eventId: Long?, bundleJson: String, discoveryId: String, ownerToken: String) {
+        val root = runCatching { AppJson.parseToJsonElement(bundleJson) as? kotlinx.serialization.json.JsonObject }.getOrNull()
+        val kv = root?.get("kv") as? kotlinx.serialization.json.JsonObject
+
+        // 1. Onboarding / profile
+        (kv?.get("onboarding") as? kotlinx.serialization.json.JsonObject)?.let { ob ->
+            fun str(k: String) = (ob[k] as? kotlinx.serialization.json.JsonPrimitive)?.content?.takeIf { it.isNotBlank() }
+            val tags = (ob["interests"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? kotlinx.serialization.json.JsonPrimitive)?.content } ?: emptyList()
+            val merged = Profile(
+                firstWordCamp = str("firstWordCamp") ?: profile.firstWordCamp,
+                interests = tags.ifEmpty { profile.interests },
+                profession = str("profession") ?: profile.profession,
+                whoToMeet = str("whoToMeet") ?: profile.whoToMeet,
+                wporg = str("wporg") ?: profile.wporg,
+                attendingContributorDay = str("attendingContributorDay") ?: profile.attendingContributorDay,
+                completedAt = (ob["completedAt"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull()
+                    ?: profile.completedAt.takeIf { it > 0 } ?: kotlinx.datetime.Clock.System.now().toEpochMilliseconds(),
+            )
+            saveProfile(merged)
+        }
+
+        // 2. Camp Card
+        (kv?.get("campCard") as? kotlinx.serialization.json.JsonObject)?.let { cc ->
+            val map = mutableMapOf<String, String>()
+            cc.forEach { (k, v) ->
+                when {
+                    k == "interests" && v is kotlinx.serialization.json.JsonArray ->
+                        map["interests"] = v.mapNotNull { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }.joinToString("\n")
+                    k == "visibleFields" && v is kotlinx.serialization.json.JsonArray ->
+                        map["visible"] = v.mapNotNull { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }.joinToString(",")
+                    v is kotlinx.serialization.json.JsonPrimitive -> map[k] = v.content
+                }
+            }
+            if (map.isNotEmpty()) saveCard(map)
+        }
+
+        // 3. Saved sessions (bookmarks)
+        (root?.get("bookmarks") as? kotlinx.serialization.json.JsonArray)?.let { arr ->
+            val current = bookmarks(slug).toMutableList()
+            arr.forEach { el ->
+                val obj = el as? kotlinx.serialization.json.JsonObject ?: return@forEach
+                val rowEventId = (obj["eventId"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull()
+                if (eventId != null && rowEventId != null && rowEventId != eventId) return@forEach
+                val sid = (obj["sessionId"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull() ?: return@forEach
+                if (current.none { it.sessionId == sid }) {
+                    val title = (obj["title"] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty()
+                    val startMs = (obj["startMs"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull()
+                    val endMs = (obj["endMs"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull()
+                    val status = (obj["status"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                    val startsAt = startMs?.let { kotlinx.datetime.Instant.fromEpochMilliseconds(it).toString() }
+                        ?: (obj["startsAt"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                    val endsAt = endMs?.let { kotlinx.datetime.Instant.fromEpochMilliseconds(it).toString() }
+                        ?: (obj["endsAt"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                    current += Bookmark(sid, title, startsAt, endsAt, status)
+                }
+            }
+            bookmarkMap = bookmarkMap + (slug to current)
+            save("bookmarks", MapSerializer(String.serializer(), ListSerializer(Bookmark.serializer())), bookmarkMap)
+            revision++
+        }
+
+        // 4. Completed quests
+        (root?.get("questProgress") as? kotlinx.serialization.json.JsonArray)?.let { arr ->
+            val ids = completedQuests(slug).toMutableSet()
+            arr.forEach { el ->
+                val obj = el as? kotlinx.serialization.json.JsonObject ?: return@forEach
+                val rowEventId = (obj["eventId"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull()
+                if (eventId != null && rowEventId != null && rowEventId != eventId) return@forEach
+                val qid = (obj["questId"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull() ?: return@forEach
+                ids += qid
+            }
+            questMap = questMap + (slug to ids.toList())
+            save("quests", MapSerializer(String.serializer(), ListSerializer(Long.serializer())), questMap)
+        }
+
+        // 5. People to meet
+        (root?.get("meetings") as? kotlinx.serialization.json.JsonArray)?.let { arr ->
+            arr.forEach { el ->
+                val obj = el as? kotlinx.serialization.json.JsonObject ?: return@forEach
+                val rowEventId = (obj["eventId"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull()
+                if (eventId != null && rowEventId != null && rowEventId != eventId) return@forEach
+                val pk = (obj["personKey"] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty()
+                val rid = pk.removePrefix("roster:").toLongOrNull()
+                    ?: (obj["rosterId"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull()
+                    ?: return@forEach
+                val name = (obj["name"] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty().ifBlank { "Attendee" }
+                val avatar = (obj["avatarUrl"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                val note = (obj["note"] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty()
+                val at = (obj["at"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                val status = (obj["status"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+                saveMeeting(slug, Meeting(rid, name, avatar, "", note, at, status))
+            }
+        }
+
+        // 6. Discovery ownership (with the newly rotated ownerToken)
+        saveDiscovery(slug, MyDiscovery(discoveryId, ownerToken))
+    }
+
+    /** Exports an event's local state in the web transfer-crypto v1 bundle shape so desktop browsers can import it too. */
+    fun exportTransferBundle(slug: String, eventId: Long?): String {
+        val eid = eventId ?: 0L
+        val kv = kotlinx.serialization.json.buildJsonObject {
+            put("onboarding", AppJson.encodeToJsonElement(Profile.serializer(), profile))
+            if (cardMap.isNotEmpty()) {
+                put("campCard", kotlinx.serialization.json.buildJsonObject {
+                    cardMap.forEach { (k, v) ->
+                        when (k) {
+                            "interests" -> put("interests", kotlinx.serialization.json.JsonArray(v.split('\n', ',').filter { it.isNotBlank() }.map { kotlinx.serialization.json.JsonPrimitive(it.trim()) }))
+                            "visible" -> put("visibleFields", kotlinx.serialization.json.JsonArray(v.split(',').filter { it.isNotBlank() }.map { kotlinx.serialization.json.JsonPrimitive(it.trim()) }))
+                            else -> put(k, kotlinx.serialization.json.JsonPrimitive(v))
+                        }
+                    }
+                })
+            }
+            discovery(slug)?.let { mine ->
+                if (eid > 0L) {
+                    put("discovery:$eid", kotlinx.serialization.json.buildJsonObject {
+                        put("discoveryId", kotlinx.serialization.json.JsonPrimitive(mine.discoveryId))
+                        put("ownerToken", kotlinx.serialization.json.JsonPrimitive(mine.ownerToken))
+                    })
+                }
+            }
+        }
+        val bms = bookmarks(slug).map { b ->
+            kotlinx.serialization.json.buildJsonObject {
+                put("key", kotlinx.serialization.json.JsonPrimitive("$eid:${b.sessionId}"))
+                put("eventId", kotlinx.serialization.json.JsonPrimitive(eid))
+                put("sessionId", kotlinx.serialization.json.JsonPrimitive(b.sessionId))
+                put("title", kotlinx.serialization.json.JsonPrimitive(b.title))
+                b.startsAt?.let { put("startsAt", kotlinx.serialization.json.JsonPrimitive(it)) }
+                b.endsAt?.let { put("endsAt", kotlinx.serialization.json.JsonPrimitive(it)) }
+                b.status?.let { put("status", kotlinx.serialization.json.JsonPrimitive(it)) }
+            }
+        }
+        val quests = completedQuests(slug).map { qid ->
+            kotlinx.serialization.json.buildJsonObject {
+                put("key", kotlinx.serialization.json.JsonPrimitive("$eid:$qid"))
+                put("eventId", kotlinx.serialization.json.JsonPrimitive(eid))
+                put("questId", kotlinx.serialization.json.JsonPrimitive(qid))
+            }
+        }
+        val meets = meetings(slug).map { m ->
+            kotlinx.serialization.json.buildJsonObject {
+                put("key", kotlinx.serialization.json.JsonPrimitive("$eid:roster:${m.rosterId}"))
+                put("eventId", kotlinx.serialization.json.JsonPrimitive(eid))
+                put("personKey", kotlinx.serialization.json.JsonPrimitive("roster:${m.rosterId}"))
+                put("rosterId", kotlinx.serialization.json.JsonPrimitive(m.rosterId))
+                put("name", kotlinx.serialization.json.JsonPrimitive(m.name))
+                m.avatarUrl?.let { put("avatarUrl", kotlinx.serialization.json.JsonPrimitive(it)) }
+                put("note", kotlinx.serialization.json.JsonPrimitive(m.note))
+                m.at?.let { put("at", kotlinx.serialization.json.JsonPrimitive(it)) }
+                m.status?.let { put("status", kotlinx.serialization.json.JsonPrimitive(it)) }
+            }
+        }
+        val bundle = kotlinx.serialization.json.buildJsonObject {
+            put("v", kotlinx.serialization.json.JsonPrimitive(1))
+            put("kv", kv)
+            put("bookmarks", kotlinx.serialization.json.JsonArray(bms))
+            put("questProgress", kotlinx.serialization.json.JsonArray(quests))
+            put("metHistory", kotlinx.serialization.json.JsonArray(emptyList()))
+            put("meetings", kotlinx.serialization.json.JsonArray(meets))
+        }
+        return AppJson.encodeToString(kotlinx.serialization.json.JsonObject.serializer(), bundle)
+    }
+
     @Suppress("FunctionName")
     private fun Instant30(start: kotlinx.datetime.Instant) = kotlinx.datetime.Instant.fromEpochSeconds(start.epochSeconds + 30 * 60)
 }

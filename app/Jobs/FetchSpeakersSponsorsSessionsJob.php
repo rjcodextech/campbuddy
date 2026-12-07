@@ -10,6 +10,8 @@ use App\Services\WordCampRestClient;
 use App\Support\DataVersion;
 use App\Support\EventData;
 use App\Support\EventTime;
+use App\Support\FetchError;
+use App\Support\PhotoLogoSyncService;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -88,12 +90,13 @@ class FetchSpeakersSponsorsSessionsJob implements ShouldQueue
         try {
             $rawSessions = $client->fetchSessions();
         } catch (Throwable $e) {
+            $reason = $this->describe($e);
             Log::warning('FetchSpeakersSponsorsSessionsJob failed', [
                 'event_id' => $this->event->id,
-                'error' => $e->getMessage(),
+                'error' => $reason,
             ]);
 
-            $this->log('error', mb_substr('Sessions: '.$this->describe($e), 0, 500));
+            $this->log('error', mb_substr('Sessions: '.$reason, 0, 500));
 
             throw $e;
         }
@@ -119,12 +122,13 @@ class FetchSpeakersSponsorsSessionsJob implements ShouldQueue
             );
             $this->verifyAgainstSchedulePage($sessions, $shown, $zone, $page['zone_token'] ?? null, $problems, $notes);
         } catch (Throwable $e) {
+            $reason = $this->describe($e);
             Log::warning('FetchSpeakersSponsorsSessionsJob failed', [
                 'event_id' => $this->event->id,
-                'error' => $e->getMessage(),
+                'error' => $reason,
             ]);
 
-            $this->log('error', mb_substr('Sessions: '.$this->describe($e), 0, 500));
+            $this->log('error', mb_substr('Sessions: '.$reason, 0, 500));
 
             throw $e;
         }
@@ -173,6 +177,14 @@ class FetchSpeakersSponsorsSessionsJob implements ShouldQueue
         try {
             $mediaPartners = $normalizer->normalizeMediaPartners($sponsorsPageData['media_partners']);
             $this->store('media_partners', $mediaPartners, $problems, $changes);
+        } catch (Throwable) {
+            // Kept as it was.
+        }
+
+        // Latest blog / news posts from the WordCamp site (for the Event News post & reel).
+        try {
+            $news = $normalizer->normalizeBlogPosts($client->fetchBlogPosts());
+            $this->store('news', $news, $problems, $changes);
         } catch (Throwable) {
             // Kept as it was.
         }
@@ -357,6 +369,7 @@ class FetchSpeakersSponsorsSessionsJob implements ShouldQueue
      */
     private function store(string $key, array $items, array &$problems, array &$changes = []): int
     {
+        $items = PhotoLogoSyncService::applyToKind($this->event, $key, $items);
         $result = EventData::sync($this->event->id, $key, $items);
 
         $delta = array_filter([
@@ -385,15 +398,7 @@ class FetchSpeakersSponsorsSessionsJob implements ShouldQueue
     /** A short, admin-readable reason — an HTTP status beats a stack of Guzzle text. */
     private function describe(Throwable $e): string
     {
-        if ($e instanceof RequestException) {
-            return 'the site answered HTTP '.$e->response->status();
-        }
-
-        if ($e instanceof ConnectionException) {
-            return 'the site could not be reached';
-        }
-
-        return $e->getMessage();
+        return FetchError::describe($e);
     }
 
     private function log(string $status, string $message): void

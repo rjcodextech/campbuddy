@@ -3,11 +3,15 @@
 namespace App\Console\Commands;
 
 use App\Jobs\FetchBrandingAssetsJob;
+use App\Jobs\FetchContributorTablesJob;
 use App\Jobs\FetchEventInfoJob;
 use App\Jobs\FetchSpeakersSponsorsSessionsJob;
+use App\Jobs\FillMissingPhotosJob;
 use App\Jobs\ParseAttendeeRosterJob;
 use App\Models\Event;
+use App\Support\FetchError;
 use Illuminate\Console\Command;
+use Throwable;
 
 /**
  * Bootstraps one event's data: runs each job synchronously
@@ -33,43 +37,68 @@ class CampbuddyIngestCommand extends Command
         $ok = true;
 
         $this->info('Fetching branding assets...');
-        FetchBrandingAssetsJob::dispatchSync($event);
-        $ok = $this->reportLastLog($event, 'branding') && $ok;
+        $ok = $this->runStep($event, 'branding', fn () => FetchBrandingAssetsJob::dispatchSync($event)) && $ok;
 
         $this->info('Fetching event information (venue, links, contact)...');
-        FetchEventInfoJob::dispatchSync($event);
-        $ok = $this->reportLastLog($event, 'event_info') && $ok;
+        $ok = $this->runStep($event, 'event_info', fn () => FetchEventInfoJob::dispatchSync($event)) && $ok;
 
         $this->info("Fetching sessions, speakers, and sponsors for \"{$event->display_name}\"...");
-        FetchSpeakersSponsorsSessionsJob::dispatchSync($event);
-        $ok = $this->reportLastLog($event, 'sessions_speakers_sponsors') && $ok;
+        $ok = $this->runStep($event, 'sessions_speakers_sponsors', fn () => FetchSpeakersSponsorsSessionsJob::dispatchSync($event)) && $ok;
 
         $this->info('Fetching the attendee roster...');
-        ParseAttendeeRosterJob::dispatchSync($event);
-        $ok = $this->reportLastLog($event, 'roster') && $ok;
+        $ok = $this->runStep($event, 'roster', fn () => ParseAttendeeRosterJob::dispatchSync($event)) && $ok;
 
         $this->info('Finding photos for the attendee list...');
-        \App\Jobs\FillMissingPhotosJob::dispatchSync($event);
-        $this->reportLastLog($event, 'photos');
+        $this->runStep($event, 'photos', fn () => FillMissingPhotosJob::dispatchSync($event), required: false);
 
         $this->info('Reading Contributor Day tables from the site...');
-        \App\Jobs\FetchContributorTablesJob::dispatchSync($event);
-        $this->reportLastLog($event, 'tables');
+        $this->runStep($event, 'tables', fn () => FetchContributorTablesJob::dispatchSync($event), required: false);
 
         return $ok ? self::SUCCESS : self::FAILURE;
     }
 
-    private function reportLastLog(Event $event, string $jobType): bool
+    private function runStep(Event $event, string $jobType, callable $run, bool $required = true): bool
     {
-        $log = $event->fetchLogs()->where('job_type', $jobType)->latest('fetched_at')->first();
+        $startedAt = now()->subSecond();
+        $error = null;
 
-        if ($log?->status === 'ok') {
+        try {
+            $run();
+        } catch (Throwable $e) {
+            $error = $e;
+        }
+
+        $log = $event->fetchLogs()
+            ->where('job_type', $jobType)
+            ->where('fetched_at', '>=', $startedAt)
+            ->latest('id')
+            ->first();
+
+        if ($log === null && $error !== null) {
+            $this->error('  Failed: '.FetchError::describe($error));
+
+            return false;
+        }
+
+        if ($log === null) {
+            $this->line('  Nothing to update.');
+
+            return ! $required;
+        }
+
+        if ($log->status === 'ok') {
             $this->info("  Done: {$log->message}");
 
             return true;
         }
 
-        $this->error('  Failed: '.($log?->message ?? 'unknown error — check the logs.'));
+        if ($log->status === 'partial') {
+            $this->warn("  Partly done: {$log->message}");
+
+            return true;
+        }
+
+        $this->error('  Failed: '.($log->message ?: 'unknown error — check the logs.'));
 
         return false;
     }

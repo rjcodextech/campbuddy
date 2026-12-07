@@ -92,3 +92,52 @@ data class MessageRequest(val to: String, val body: String)
 
 @Serializable
 data class ReportRequest(@SerialName("device_id") val deviceId: String, val reason: String, val note: String? = null)
+
+@Serializable
+data class DeviceTransferStartRequest(@SerialName("attendee_roster_id") val attendeeRosterId: Long, @SerialName("public_key") val publicKey: String)
+
+@Serializable
+data class DeviceTransferStartReply(
+    @SerialName("transfer_id") val transferId: String,
+    val secret: String,
+    val code: String? = null,
+    @SerialName("expires_at") val expiresAt: String,
+)
+
+@Serializable
+data class DeviceTransferStateReply(
+    val status: String,
+    @SerialName("expires_at") val expiresAt: String? = null,
+    @SerialName("sender_key") val senderKey: String? = null,
+    val iv: String? = null,
+    val payload: String? = null,
+)
+
+@Serializable
+data class DeviceTransferCompleteReply(
+    @SerialName("discovery_id") val discoveryId: String,
+    @SerialName("owner_token") val ownerToken: String,
+)
+
+@Serializable
+data class PendingTransferInfo(
+    @SerialName("transfer_id") val transferId: String,
+    @SerialName("requester_key") val requesterKey: String,
+    @SerialName("requester_label") val requesterLabel: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("expires_at") val expiresAt: String? = null,
+)
+
+@Serializable
+data class PendingTransferReply(val transfer: PendingTransferInfo? = null)
+
+@Serializable
+data class ApproveTransferRequest(
+    @SerialName("sender_key") val senderKey: String,
+    val iv: String,
+    val payload: String,
+    val code: String,
+)
+
+@Serializable
+data class SenderStatusReply(val status: String)

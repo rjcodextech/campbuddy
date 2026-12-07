@@ -69,17 +69,19 @@ class FillMissingPhotosJob implements ShouldQueue
             ->where('is_suppressed', false);
 
         if ($this->retryMissing) {
-            $entries = $query->where(fn ($q) => $q->whereNull('photo_url')->orWhereIn('photo_source', ['none', 'failed']))
+            $entries = $query->where(fn ($q) => $q->whereNull('photo_source')->orWhere('photo_source', '!=', 'manual'))
+                ->where(fn ($q) => $q->whereNull('photo_url')->orWhereIn('photo_source', ['none', 'failed']))
                 ->orderByRaw('photo_checked_at IS NOT NULL')
                 ->orderBy('photo_checked_at')
                 ->limit(self::PER_RUN)
                 ->get();
         } else {
-            $entries = $query->where(fn ($q) => $q->whereNull('photo_checked_at')
-                ->orWhere('photo_source', 'failed')
-                ->orWhere(fn ($q) => $q->whereNull('photo_url')->where('photo_checked_at', '<', now()->subDays(self::RECHECK_NONE_DAYS)))
-                ->orWhere(fn ($q) => $q->where('photo_source', 'none')->where('photo_checked_at', '<', now()->subDays(self::RECHECK_NONE_DAYS)))
-                ->orWhere('photo_checked_at', '<', now()->subDays(self::RECHECK_DAYS)))
+            $entries = $query->where(fn ($q) => $q->whereNull('photo_source')->orWhere('photo_source', '!=', 'manual'))
+                ->where(fn ($q) => $q->whereNull('photo_checked_at')
+                    ->orWhere('photo_source', 'failed')
+                    ->orWhere(fn ($q) => $q->whereNull('photo_url')->where('photo_checked_at', '<', now()->subDays(self::RECHECK_NONE_DAYS)))
+                    ->orWhere(fn ($q) => $q->where('photo_source', 'none')->where('photo_checked_at', '<', now()->subDays(self::RECHECK_NONE_DAYS)))
+                    ->orWhere('photo_checked_at', '<', now()->subDays(self::RECHECK_DAYS)))
                 ->orderByRaw('photo_checked_at IS NOT NULL')
                 ->orderBy('photo_checked_at')
                 ->limit(self::PER_RUN)

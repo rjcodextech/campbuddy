@@ -61,6 +61,40 @@ class WordCampRestClient
         return $this->fetchCollection('sessions');
     }
 
+    /**
+     * Latest news / blog posts from the WordCamp site (`wp/v2/posts`), capped
+     * to one small page so ingestion stays fast. Returns [] on 404.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function fetchBlogPosts(int $limit = 5): array
+    {
+        try {
+            $response = Http::timeout(self::TIMEOUT_SECONDS)
+                ->acceptJson()
+                ->retry(2, 500, fn (\Throwable $e) => $this->isTransient($e), throw: true)
+                ->get("{$this->baseUrl}/wp-json/wp/v2/posts", [
+                    'per_page' => max(1, min(10, $limit)),
+                    'page' => 1,
+                    '_fields' => 'id,date,link,title,excerpt',
+                ])
+                ->throw();
+        } catch (RequestException $e) {
+            if ($e->response->status() === 404) {
+                return [];
+            }
+
+            throw $e;
+        }
+
+        $batch = $response->json();
+        if (! is_array($batch) || ! array_is_list($batch)) {
+            return [];
+        }
+
+        return array_values(array_filter($batch, fn ($item) => is_array($item) && isset($item['id']) && is_int($item['id'])));
+    }
+
     /** @return array<int, array<string, mixed>> */
     public function fetchSpeakers(): array
     {

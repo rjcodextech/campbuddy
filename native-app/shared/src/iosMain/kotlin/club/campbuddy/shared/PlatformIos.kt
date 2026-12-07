@@ -26,6 +26,14 @@ actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) {
     // iOS: the swipe-back gesture is the user's; screens still have a visible Back button.
 }
 
+actual object DeviceTransferCrypto {
+    actual val supported: Boolean = false
+    actual fun newKeyPair(): DeviceKeyPair = error("Device transfer crypto is not available on this target.")
+    actual fun codeFor(publicKey: String): String = ""
+    actual fun seal(plaintextJson: String, peerPublicKey: String, transferId: String): SealedEnvelope = error("Unsupported")
+    actual fun open(senderKey: String, iv: String, payload: String, privateKey: ByteArray, transferId: String): String = error("Unsupported")
+}
+
 /**
  * Plain settings in UserDefaults; the organizer sign-in (token, role, name) in the Keychain, as Android keeps it
  * encrypted. The Keychain outlives a reinstall, so a fresh install clears what an old one left there.

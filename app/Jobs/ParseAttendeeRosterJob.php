@@ -6,6 +6,7 @@ use App\Models\AttendeeRoster;
 use App\Models\Event;
 use App\Models\FetchLog;
 use App\Services\AttendeeRosterScraper;
+use App\Support\FetchError;
 use App\Support\SafeSync;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -172,8 +173,9 @@ class ParseAttendeeRosterJob implements ShouldQueue
                 $pruned['held'] > 0 ? ", {$pruned['held']} no longer listed — kept until the next run confirms it" : ''
             ));
         } catch (Throwable $e) {
-            Log::warning('ParseAttendeeRosterJob failed', ['event_id' => $this->event->id, 'error' => $e->getMessage()]);
-            $this->log('error', mb_substr($e->getMessage(), 0, 500));
+            $reason = FetchError::describe($e);
+            Log::warning('ParseAttendeeRosterJob failed', ['event_id' => $this->event->id, 'error' => $reason]);
+            $this->log('error', $reason);
 
             throw $e;
         }

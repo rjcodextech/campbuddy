@@ -60,7 +60,7 @@
                 <x-button type="button" icon="download" data-posts-zip>Download all posts (ZIP)</x-button>
             </div>
             <div class="grid gap-4 sm:grid-cols-3">
-                @foreach ([['posts', 'Posts', count($kit['posts']).' posts, in the order to share them', 'image'], ['people', 'People cards', $peopleCount.' '.($peopleCount === 1 ? 'card' : 'cards').' for speakers, organizers, volunteers…', 'users'], ['reels', 'Reels', 'Videos with music, 30 s or more, in the Blueprint look (six more to pick)', 'megaphone']] as [$key, $label, $hint, $icon])
+                @foreach ([['posts', 'Posts', count($kit['posts']).' posts, in the order to share them', 'image'], ['people', 'People cards', $peopleCount.' '.($peopleCount === 1 ? 'card' : 'cards').' for speakers, organizers, volunteers…', 'users'], ['reels', 'Reels', count($kit['posts']).' announcement reels with music and custom slide layouts', 'megaphone']] as [$key, $label, $hint, $icon])
                     <button type="button" data-studio-open="{{ $key }}" class="group flex items-start gap-4 rounded-xl border border-line bg-white p-5 text-left shadow-xs transition hover:-translate-y-1 hover:border-maroon/30 hover:shadow-lg focus:outline-hidden focus-visible:ring-2 focus-visible:ring-maroon/40">
                         <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-maroon/10 text-maroon-text"><x-icon :name="$icon" class="h-5 w-5" /></span>
                         <span class="min-w-0">
@@ -78,9 +78,9 @@
             @php($remindersUrl ??= null)
             @php($weeks = \App\Support\SocialPlan::calendar($event, $kit['posts']))
             @php($phase = fn (string $key) => match (true) {
-                in_array($key, ['save-the-date', 'venue', 'tickets', 'speakers', 'sponsors', 'schedule'], true) => 'bg-navy/10 text-navy ring-navy/20',
-                in_array($key, ['first-timer', 'contributor', 'wpsimplified', 'app', 'meet', 'countdown'], true) => 'bg-teal/10 text-teal ring-teal/20',
-                in_array($key, ['today', 'spotlight', 'moments'], true) => 'bg-maroon/10 text-maroon-text ring-maroon/20',
+                in_array($key, ['save-the-date', 'venue', 'organizers', 'tickets', 'speakers', 'news'], true) => 'bg-navy/10 text-navy ring-navy/20',
+                in_array($key, ['sponsors', 'volunteers', 'schedule', 'contributor'], true) => 'bg-teal/10 text-teal ring-teal/20',
+                in_array($key, ['app'], true) => 'bg-maroon/10 text-maroon-text ring-maroon/20',
                 default => 'bg-gold/15 text-ink ring-gold/30',
             })
             <x-card title="Posting plan" description="A tentative day to share each post, counted back from the event's first day. Click a post to open it in the studio.">
@@ -406,6 +406,15 @@
                                             <select id="post-{{ $post['key'] }}-pick" class="cb-input" data-pick>
                                                 @foreach ($kit['schedule']['sessions'] as $session)
                                                     <option value="{{ $session['id'] }}" @selected($session['id'] === $kit['schedule']['next'])>{{ $session['time'] }} · {{ \Illuminate\Support\Str::limit($session['title'], 60) }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    @elseif (($post['picker'] ?? null) === 'news' && ($kit['news'] ?? []) !== [])
+                                        <div>
+                                            <label class="cb-label" for="post-{{ $post['key'] }}-pick">Blog post</label>
+                                            <select id="post-{{ $post['key'] }}-pick" class="cb-input" data-pick>
+                                                @foreach ($kit['news'] as $newsItem)
+                                                    <option value="{{ $newsItem['id'] }}">{{ $newsItem['date_label'] ? $newsItem['date_label'].' · ' : '' }}{{ \Illuminate\Support\Str::limit($newsItem['title'], 55) }}</option>
                                                 @endforeach
                                             </select>
                                         </div>

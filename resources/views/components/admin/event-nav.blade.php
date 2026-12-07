@@ -30,6 +30,7 @@
         ],
         'People' => [
             'roster' => ['Roster', route('admin.events.roster.index', $event), $event->attendee_roster_count, 'users'],
+            'photos' => ['Photos & Logos', route('admin.events.photos.index', $event), null, 'photo'],
             'leads' => ['Deal leads', route('admin.events.deal-leads.index', $event), $leadCount, 'inbox'],
             'tables' => ['Contributor Day', route('admin.events.tables.index', $event), null, 'code'],
         ],

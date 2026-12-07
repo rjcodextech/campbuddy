@@ -65,7 +65,20 @@ const GROUPS = [
   ['table_lead', 'Table leads', 'warm'],
 ];
 
-const POST_MOODS = { countdown: 'drive', speakers: 'drive', 'thank-you': 'soft', meet: 'warm', contribute: 'warm', tables: 'warm' };
+const POST_MOODS = {
+  'save-the-date': 'bright',
+  venue: 'bright',
+  organizers: 'warm',
+  tickets: 'drive',
+  speakers: 'drive',
+  news: 'bright',
+  sponsors: 'bright',
+  volunteers: 'warm',
+  schedule: 'drive',
+  contributor: 'warm',
+  app: 'bright',
+  'thank-you': 'soft',
+};
 
 // ---- Timing ----------------------------------------------------------------
 
@@ -267,14 +280,39 @@ function backdrop(ctx, time, reel) {
  * drift (where they sit follows the reel's look, so reels still differ), a
  * faint dot grid on the right half and four thin waves rolling at the foot.
  */
+const dotsLayerCache = new Map();
+function dotsLayer(color, rightHalfOnly = false) {
+  const key = `${W}x${H}|${color}|${rightHalfOnly ? 1 : 0}`;
+  let c = dotsLayerCache.get(key);
+  if (c) return c;
+  c = canvas();
+  const dctx = c.getContext('2d');
+  dctx.fillStyle = color;
+  const startX = rightHalfOnly ? W / 2 + 13 : 13;
+  for (let y = 13; y < H; y += 26) {
+    for (let x = startX; x < W; x += 26) dctx.fillRect(x - 1, y - 1, 2, 2);
+  }
+  if (dotsLayerCache.size >= 16) dotsLayerCache.delete(dotsLayerCache.keys().next().value);
+  dotsLayerCache.set(key, c);
+  return c;
+}
+
 function daylightGround(ctx, time, reel, kind) {
   const { pal } = reel;
-  const white = T.mix(pal.paper, '#ffffff', 0.85);
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, T.mix(pal.paper, '#ffffff', 0.25));
-  g.addColorStop(1, white);
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
+  const cache = (reel._cache ??= {});
+  if (!cache.daylightBase) {
+    const bc = canvas();
+    const bctx = bc.getContext('2d');
+    const white = T.mix(pal.paper, '#ffffff', 0.85);
+    const g = bctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, T.mix(pal.paper, '#ffffff', 0.25));
+    g.addColorStop(1, white);
+    bctx.fillStyle = g;
+    bctx.fillRect(0, 0, W, H);
+    bctx.drawImage(dotsLayer(T.alpha(pal.primary, 0.12), true), 0, 0, W, H);
+    cache.daylightBase = bc;
+  }
+  ctx.drawImage(cache.daylightBase, 0, 0, W, H);
   const corners = { pattern: [0.94, 0.04, 0.04, 0.72], aurora: [0.06, 0.06, 0.94, 0.7], stripes: [0.9, 0.3, 0.1, 0.8], rings: [0.5, 0.02, 0.5, 0.84], dotwave: [0.96, 0.5, 0.04, 0.2] }[kind] ?? [0.94, 0.04, 0.04, 0.72];
   const glow = (x, y, r, color, a) => {
     const rg = ctx.createRadialGradient(x, y, 0, x, y, r);
@@ -285,10 +323,6 @@ function daylightGround(ctx, time, reel, kind) {
   };
   glow(W * corners[0] + Math.sin(time * 0.3) * 40, H * corners[1] + Math.cos(time * 0.25) * 40, W * 0.8, pal.secondary, 0.22);
   glow(W * corners[2] + Math.cos(time * 0.27) * 40, H * corners[3] + Math.sin(time * 0.2) * 40, W * 0.7, pal.primary, 0.1);
-  ctx.fillStyle = T.alpha(pal.primary, 0.12);
-  for (let y = 13; y < H; y += 26) {
-    for (let x = W / 2 + 13; x < W; x += 26) ctx.fillRect(x - 1, y - 1, 2, 2);
-  }
   ctx.save();
   ctx.lineWidth = 3;
   ctx.lineCap = 'round';
@@ -1346,14 +1380,22 @@ function v2Ground(ctx, time, reel, kind) {
   if (kind === 'paper') {
     daylightGround(ctx, time, reel, reel.look?.backdrop ?? 'pattern');
   } else if (kind === 'mono') {
-    ctx.fillStyle = T.mix(pal.paper, '#ffffff', 0.5);
-    ctx.fillRect(0, 0, W, H);
-    if (fx.grid !== false) {
-      ctx.strokeStyle = T.alpha(pal.ink, 0.06);
-      ctx.lineWidth = 2;
-      for (let x = 60; x < W; x += 120) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-      for (let y = 60; y < H; y += 120) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    const cache = (reel._cache ??= {});
+    const key = `mono:${fx.grid !== false ? 1 : 0}`;
+    if (!cache[key]) {
+      const mc = canvas();
+      const mctx = mc.getContext('2d');
+      mctx.fillStyle = T.mix(pal.paper, '#ffffff', 0.5);
+      mctx.fillRect(0, 0, W, H);
+      if (fx.grid !== false) {
+        mctx.strokeStyle = T.alpha(pal.ink, 0.06);
+        mctx.lineWidth = 2;
+        for (let x = 60; x < W; x += 120) { mctx.beginPath(); mctx.moveTo(x, 0); mctx.lineTo(x, H); mctx.stroke(); }
+        for (let y = 60; y < H; y += 120) { mctx.beginPath(); mctx.moveTo(0, y); mctx.lineTo(W, y); mctx.stroke(); }
+      }
+      cache[key] = mc;
     }
+    ctx.drawImage(cache[key], 0, 0, W, H);
   } else if (kind === 'bold-a' || kind === 'bold-b') {
     ctx.fillStyle = v2GroundColor(reel, kind);
     ctx.fillRect(0, 0, W, H);
@@ -1371,19 +1413,32 @@ function v2Ground(ctx, time, reel, kind) {
     const img = reel.art.photo;
     const k = Math.max(W / img.width, H / img.height) * (1.06 + 0.02 * Math.sin(time * 0.3));
     ctx.drawImage(img, (W - img.width * k) / 2, (H - img.height * k) / 2, img.width * k, img.height * k);
-    const veil = ctx.createLinearGradient(0, 0, 0, H);
-    // A scrim firm enough for white words over a busy or bright photo (3:1 at least), the photo still there.
-    veil.addColorStop(0, T.alpha(inkGround(pal), 0.8));
-    veil.addColorStop(0.5, T.alpha(inkGround(pal), 0.78));
-    veil.addColorStop(1, T.alpha(inkGround(pal), 0.9));
-    ctx.fillStyle = veil;
-    ctx.fillRect(0, 0, W, H);
+    const cache = (reel._cache ??= {});
+    if (!cache.photoVeil) {
+      const vc = canvas();
+      const vctx = vc.getContext('2d');
+      const veil = vctx.createLinearGradient(0, 0, 0, H);
+      veil.addColorStop(0, T.alpha(inkGround(pal), 0.8));
+      veil.addColorStop(0.5, T.alpha(inkGround(pal), 0.78));
+      veil.addColorStop(1, T.alpha(inkGround(pal), 0.9));
+      vctx.fillStyle = veil;
+      vctx.fillRect(0, 0, W, H);
+      cache.photoVeil = vc;
+    }
+    ctx.drawImage(cache.photoVeil, 0, 0, W, H);
   } else if (kind === 'gradient') {
-    const g = ctx.createLinearGradient(0, 0, W, H);
-    g.addColorStop(0, pal.primary);
-    g.addColorStop(1, T.mix(pal.primary, pal.ink, 0.45));
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
+    const cache = (reel._cache ??= {});
+    if (!cache.gradientBase) {
+      const gc = canvas();
+      const gctx = gc.getContext('2d');
+      const g = gctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, pal.primary);
+      g.addColorStop(1, T.mix(pal.primary, pal.ink, 0.45));
+      gctx.fillStyle = g;
+      gctx.fillRect(0, 0, W, H);
+      cache.gradientBase = gc;
+    }
+    ctx.drawImage(cache.gradientBase, 0, 0, W, H);
     if (fx.glow !== false) glow(W * 0.85, H * 0.12, W * 0.8 * pulse, pal.secondary, 0.28);
   } else {
     ctx.fillStyle = inkGround(pal);
@@ -1395,10 +1450,8 @@ function v2Ground(ctx, time, reel, kind) {
   }
   const dark = v2Ink(reel, kind).light;
   if (fx.dots !== false && kind !== 'paper') {
-    ctx.fillStyle = dark ? 'rgba(255,255,255,0.08)' : T.alpha(pal.ink, 0.08);
-    for (let y = 13; y < H; y += 26) {
-      for (let x = kind === 'mono' ? W / 2 + 13 : 13; x < W; x += 26) ctx.fillRect(x - 1, y - 1, 2, 2);
-    }
+    const dotColor = dark ? 'rgba(255,255,255,0.08)' : T.alpha(pal.ink, 0.08);
+    ctx.drawImage(dotsLayer(dotColor, kind === 'mono'), 0, 0, W, H);
   }
   if (fx.waves !== false && kind !== 'paper') {
     ctx.save();
@@ -1454,16 +1507,24 @@ function topicIconFor(reel) {
   const utm = (reel.item?.utm || '').toLowerCase();
   const title = (reel.item?.title || '').toLowerCase();
   if (k.includes('speaker') || k.includes('spotlight') || utm.includes('speaker') || title.includes('speaker') || title.includes('talk')) return 'mic';
-  if (k.includes('countdown') || k.includes('date') || k.includes('schedule') || utm.includes('save-the-date') || title.includes('schedule') || title.includes('date')) return 'calendar';
-  if (k.includes('sponsor') || k.includes('table') || utm.includes('sponsor') || title.includes('table') || title.includes('sponsor') || title.includes('contribute')) return 'handshake';
+  if (k.includes('countdown') || k.includes('date') || k.includes('schedule') || k.includes('news') || utm.includes('save-the-date') || title.includes('schedule') || title.includes('date') || title.includes('news')) return 'calendar';
+  if (k.includes('sponsor') || k.includes('table') || k.includes('contributor') || utm.includes('sponsor') || title.includes('table') || title.includes('sponsor') || title.includes('contribute')) return 'handshake';
   if (k.includes('venue') || k.includes('place') || utm.includes('venue') || title.includes('venue')) return 'map-pin';
   return 'users';
 }
 
+const TOPIC_PATHS = {};
+function topicPaths(iconName) {
+  if (!TOPIC_PATHS[iconName]) {
+    TOPIC_PATHS[iconName] = (TOPIC_ICONS[iconName] ?? []).map((d) => new Path2D(d));
+  }
+  return TOPIC_PATHS[iconName];
+}
+
 function drawTopicMotif(ctx, time, reel) {
   const iconName = topicIconFor(reel);
-  const paths = TOPIC_ICONS[iconName];
-  if (!paths || typeof Path2D === 'undefined') return;
+  if (!TOPIC_ICONS[iconName] || typeof Path2D === 'undefined') return;
+  const paths = topicPaths(iconName);
   const dark = v2Ink(reel).light;
   const { pal } = reel;
   const size = 560;
@@ -1484,9 +1545,9 @@ function drawTopicMotif(ctx, time, reel) {
   ctx.lineJoin = 'round';
   ctx.strokeStyle = dark ? T.alpha(pal.secondary, 0.08) : T.alpha(pal.primary, 0.06);
 
-  paths.forEach((d) => {
+  paths.forEach((p) => {
     try {
-      ctx.stroke(new Path2D(d));
+      ctx.stroke(p);
     } catch {}
   });
   ctx.restore();
@@ -1536,49 +1597,50 @@ function v2Effects(ctx, time, reel) {
  * zone, CampBuddy × WPSimplified centred at its foot (CAMPBUDDY-BRAND-GUIDELINES.md §9).
  */
 function v2Brand(ctx, reel, t) {
-  // Already there on frame 0 (no fade-in): the first frame is the reel's default cover and what people see
-  // while it loads, so it must never be empty (spec/25 "First frame is not empty").
-  ctx.save();
-  const shadow = () => {
-    ctx.shadowColor = 'rgba(0,0,0,0.18)';
-    ctx.shadowBlur = 18;
-    ctx.shadowOffsetY = 6;
-  };
-  // The event's logo, whole, on a white tile sized to its shape.
-  if (reel.logo) {
-    const h = V2_LOGO_H;
-    // The logo on its own ground (logoLook): its background colour, dark under a light cut-out, else white.
-    const look = T.logoLook(reel.logo);
-    const img = look.img ?? reel.logo;
-    const aspect = img.width / Math.max(1, img.height);
-    const w = Math.min(SAFE.right - SAFE.left - 200, Math.max(h, (h - 24) * aspect + 32));
-    const x = (W - w) / 2;
-    ctx.save();
-    shadow();
-    ctx.fillStyle = T.logoGround(look, reel.pal.ink, '#ffffff');
-    T.roundRect(ctx, x, SAFE.top, w, h, 24);
-    ctx.fill();
-    ctx.restore();
-    if (reel.features?.blueprint) edge(ctx, reel, x, SAFE.top, w, h, 24);
-    T.drawContain(ctx, img, x + 14, SAFE.top + 12, w - 28, h - 24);
+  // Already there on frame 0 and static across all scenes: cache once per reel to avoid re-blurring/drawing every frame.
+  const cache = (reel._cache ??= {});
+  if (!cache.brand) {
+    const bc = canvas();
+    const bctx = bc.getContext('2d');
+    const shadow = () => {
+      bctx.shadowColor = 'rgba(0,0,0,0.18)';
+      bctx.shadowBlur = 18;
+      bctx.shadowOffsetY = 6;
+    };
+    if (reel.logo) {
+      const h = V2_LOGO_H;
+      const look = T.logoLook(reel.logo);
+      const img = look.img ?? reel.logo;
+      const aspect = img.width / Math.max(1, img.height);
+      const w = Math.min(SAFE.right - SAFE.left - 200, Math.max(h, (h - 24) * aspect + 32));
+      const x = (W - w) / 2;
+      bctx.save();
+      shadow();
+      bctx.fillStyle = T.logoGround(look, reel.pal.ink, '#ffffff');
+      T.roundRect(bctx, x, SAFE.top, w, h, 24);
+      bctx.fill();
+      bctx.restore();
+      if (reel.features?.blueprint) edge(bctx, reel, x, SAFE.top, w, h, 24);
+      T.drawContain(bctx, img, x + 14, SAFE.top + 12, w - 28, h - 24);
+    }
+    const lock = reel.lockup;
+    if (lock) {
+      const ph = V2_STRIP - 12;
+      const lh = ph * 0.62;
+      const lw = lock.width * (lh / lock.height);
+      const pw = lw + ph * 0.8;
+      const y = SAFE.bottom - V2_STRIP + 6;
+      bctx.save();
+      shadow();
+      bctx.fillStyle = '#ffffff';
+      T.roundRect(bctx, (W - pw) / 2, y, pw, ph, ph / 2);
+      bctx.fill();
+      bctx.restore();
+      bctx.drawImage(lock, (W - lw) / 2, y + (ph - lh) / 2, lw, lh);
+    }
+    cache.brand = bc;
   }
-  // CampBuddy × WPSimplified.
-  const lock = reel.lockup;
-  if (lock) {
-    const ph = V2_STRIP - 12;
-    const lh = ph * 0.62;
-    const lw = lock.width * (lh / lock.height);
-    const pw = lw + ph * 0.8;
-    const y = SAFE.bottom - V2_STRIP + 6;
-    ctx.save();
-    shadow();
-    ctx.fillStyle = '#ffffff';
-    T.roundRect(ctx, (W - pw) / 2, y, pw, ph, ph / 2);
-    ctx.fill();
-    ctx.restore();
-    ctx.drawImage(lock, (W - lw) / 2, y + (ph - lh) / 2, lw, lh);
-  }
-  ctx.restore();
+  ctx.drawImage(cache.brand, 0, 0, W, H);
 }
 
 /** Blueprint's two-colour edge round a white plate (the posts' plateCard). */
@@ -1626,9 +1688,10 @@ function blueprintPill(ctx, reel, t, labels, y) {
   return y + h + 44;
 }
 
-/** The progress bar and the step pill ("2 OF 7 · Schedule") at the top of the safe zone; returns where content starts. */
+/** Template-specific step header: pill, glowing stage divider, brutalist poster tag, editorial masthead, or monochrome hairline. */
 function v2Header(ctx, reel, t, scene) {
   const { pal } = reel;
+  const tpl = reel.template ?? 'blueprint';
   const steps = reel.scenes.filter((s) => s.step);
   const index = steps.indexOf(scene);
   if (index < 0) return V2_TOP;
@@ -1637,35 +1700,125 @@ function v2Header(ctx, reel, t, scene) {
     return blueprintPill(ctx, reel, t, [scene.words?.kicker ? `${scene.words.kicker} · ${at}` : null, `${scene.step} · ${at}`, at], V2_TOP + 6);
   }
   const { text } = T.fonts();
-  const light = v2Ink(reel).light;
+  const colors = v2Ink(reel);
+  const light = colors.light;
   const w = SAFE.right - SAFE.left;
   ctx.save();
   const p = back(span(t, 0, 0.35));
   ctx.globalAlpha *= clamp(p);
   const y = V2_TOP + 6;
   const h = 64;
-  // 34px: the smallest text on a reel (brand guideline §8), also in the step pill.
+  ctx.translate(0, (1 - clamp(p)) * 14);
+
+  if (tpl === 'poster') {
+    // Brutalist 0px inverted tag + full-width heavy bottom rule
+    ctx.font = `900 34px ${text}`;
+    const tag = `${String(index + 1).padStart(2, '0')} // ${String(scene.step).toUpperCase()}`;
+    const tw = Math.min(w - 40, ctx.measureText(tag).width);
+    ctx.fillStyle = pal.secondary;
+    ctx.fillRect(SAFE.left, y, tw + 44, h);
+    ctx.fillStyle = pal.onSecondary;
+    ctx.textAlign = 'left';
+    ctx.fillText(tag, SAFE.left + 22, y + h / 2 + 12, tw);
+    ctx.fillStyle = T.alpha(colors.ink, 0.25);
+    ctx.fillRect(SAFE.left, y + h + 14, w, 4);
+    ctx.restore();
+    return y + h + 58;
+  }
+
+  if (tpl === 'stage') {
+    // Centered tracked eyebrow flanked by glowing stage lines
+    ctx.font = `800 34px ${text}`;
+    const label = `${index + 1} / ${steps.length} · ${String(scene.step).toUpperCase()}`;
+    const tw = Math.min(w - 80, ctx.measureText(label).width);
+    const barW = Math.max(20, (w - tw - 48) / 2);
+    ctx.fillStyle = pal.secondary;
+    ctx.fillRect(SAFE.left, y + h / 2 - 2, barW, 4);
+    ctx.fillRect(SAFE.right - barW, y + h / 2 - 2, barW, 4);
+    ctx.fillStyle = colors.hl;
+    ctx.textAlign = 'center';
+    ctx.fillText(label, W / 2, y + h / 2 + 12, tw);
+    ctx.restore();
+    return y + h + 52;
+  }
+
+  if (tpl === 'minimal') {
+    // Minimal hairline header: tiny index + step, clean thin 2px divider line
+    ctx.font = `700 34px ${text}`;
+    const label = `${String(index + 1).padStart(2, '0')} / ${String(steps.length).padStart(2, '0')}  ·  ${String(scene.step).toUpperCase()}`;
+    ctx.fillStyle = colors.ink;
+    ctx.textAlign = 'center';
+    ctx.fillText(label, W / 2, y + h / 2 + 10, w);
+    ctx.fillStyle = T.alpha(colors.ink, 0.2);
+    ctx.fillRect(SAFE.left, y + h + 8, w, 2);
+    ctx.restore();
+    return y + h + 52;
+  }
+
+  if (tpl === 'photo') {
+    // Editorial gallery masthead: bold number left + thin rule + uppercase topic right
+    ctx.font = `900 40px ${text}`;
+    const num = String(index + 1).padStart(2, '0');
+    ctx.fillStyle = colors.hl;
+    ctx.textAlign = 'left';
+    ctx.fillText(num, SAFE.left, y + h / 2 + 14);
+    ctx.font = `700 34px ${text}`;
+    const stepTxt = String(scene.step).toUpperCase();
+    const sw = Math.min(w - 140, ctx.measureText(stepTxt).width);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'right';
+    ctx.fillText(stepTxt, SAFE.right, y + h / 2 + 12, sw);
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.fillRect(SAFE.left + 72, y + h / 2 - 1, Math.max(20, w - sw - 96), 2);
+    ctx.restore();
+    return y + h + 52;
+  }
+
+  // Pulse (beat ring pill) & Daylight (clean warm pill)
   ctx.font = `700 34px ${text}`;
   const label = `OF ${steps.length} · ${scene.step}`;
   const lw = Math.min(w - h - 40, ctx.measureText(label).width);
   const pw = h + lw + 30;
   const x0 = reel.align === 'center' ? (W - pw) / 2 : SAFE.left;
-  ctx.translate(x0, y + (1 - clamp(p)) * 14);
-  ctx.fillStyle = light ? '#ffffff' : pal.primary;
-  T.roundRect(ctx, 0, 0, pw, h, h / 2);
-  ctx.fill();
-  ctx.fillStyle = light ? pal.primary : '#ffffff';
-  ctx.beginPath();
-  ctx.arc(h / 2, h / 2, h / 2 - 9, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = light ? '#ffffff' : pal.primary;
-  ctx.textAlign = 'center';
-  ctx.font = `800 34px ${text}`;
-  ctx.fillText(String(index + 1), h / 2, h / 2 + 12);
-  ctx.fillStyle = light ? pal.ink : '#ffffff';
-  ctx.textAlign = 'left';
-  ctx.font = `700 34px ${text}`;
-  ctx.fillText(label, h + 6, h / 2 + 12, lw);
+  ctx.translate(x0, y);
+  if (tpl === 'pulse') {
+    const pulseScale = 1 + 0.04 * onBeat(reel, t);
+    ctx.fillStyle = light ? 'rgba(255,255,255,0.14)' : '#ffffff';
+    T.roundRect(ctx, 0, 0, pw, h, h / 2);
+    ctx.fill();
+    ctx.strokeStyle = pal.secondary;
+    ctx.lineWidth = 3;
+    T.roundRect(ctx, 0, 0, pw, h, h / 2);
+    ctx.stroke();
+    ctx.fillStyle = pal.secondary;
+    ctx.beginPath();
+    ctx.arc(h / 2, h / 2, (h / 2 - 9) * pulseScale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = pal.onSecondary;
+    ctx.textAlign = 'center';
+    ctx.font = `800 34px ${text}`;
+    ctx.fillText(String(index + 1), h / 2, h / 2 + 12);
+    ctx.fillStyle = light ? '#ffffff' : pal.ink;
+    ctx.textAlign = 'left';
+    ctx.font = `700 34px ${text}`;
+    ctx.fillText(label, h + 6, h / 2 + 12, lw);
+  } else {
+    ctx.fillStyle = light ? '#ffffff' : '#ffffff';
+    T.roundRect(ctx, 0, 0, pw, h, h / 2);
+    ctx.fill();
+    ctx.fillStyle = pal.primary;
+    ctx.beginPath();
+    ctx.arc(h / 2, h / 2, h / 2 - 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.font = `800 34px ${text}`;
+    ctx.fillText(String(index + 1), h / 2, h / 2 + 12);
+    ctx.fillStyle = pal.ink;
+    ctx.textAlign = 'left';
+    ctx.font = `700 34px ${text}`;
+    ctx.fillText(label, h + 6, h / 2 + 12, lw);
+  }
   ctx.restore();
   return y + h + 54;
 }
@@ -1732,8 +1885,20 @@ function v2Headline(ctx, reel, words, x, y, t, k, colors, { size = 112, min = 64
 
       ctx.save();
       ctx.globalAlpha *= wordAlpha;
-      ctx.fillStyle = on ? colors.hl : colors.ink;
+      const tpl = reel.template ?? 'blueprint';
+      if (on && tpl === 'poster') {
+        // Poster: solid sharp 0px inverted highlighter block behind marked words
+        ctx.fillStyle = reel.pal.secondary;
+        ctx.fillRect(cx - 8, ly - fit.size * 0.84, ww + 16, fit.size * 1.04);
+        ctx.fillStyle = reel.pal.onSecondary;
+      } else {
+        ctx.fillStyle = on ? colors.hl : colors.ink;
+      }
       if (on) {
+        if (tpl === 'stage') {
+          ctx.fillStyle = colors.hl;
+          ctx.fillRect(cx, ly + fit.size * 0.16, ww, Math.max(4, fit.size * 0.06));
+        }
         if (hasMarkerWave) {
           const markerP = isKaraoke ? wordLitP : ease(span(t, cue(reel, k + i), 0.3));
           if (markerP > 0) {
@@ -1854,6 +2019,8 @@ function v2Rows(ctx, reel, rows, y, t, k, bottom = V2_BOTTOM) {
   }));
   const markW = Math.max(112, Math.min(230, widest + pad * 2));
   const ghost = Boolean(reel.features?.ghostReveal);
+  const tpl = reel.template ?? 'blueprint';
+  const colors = v2Ink(reel);
   rows.forEach((row, i) => {
     const p = back(span(t, cue(reel, k + i), 0.45));
     if (p <= 0 && !ghost) return;
@@ -1867,20 +2034,55 @@ function v2Rows(ctx, reel, rows, y, t, k, bottom = V2_BOTTOM) {
       if (reel.anim === 'pop') {
         ctx.translate(0, (1 - clamp(p)) * 40);
       } else ctx.translate((1 - clamp(p)) * 40, 0);
-      ctx.shadowColor = 'rgba(0,0,0,0.16)';
-      ctx.shadowBlur = 30;
-      ctx.shadowOffsetY = 10;
+      if (tpl !== 'minimal' && tpl !== 'poster') {
+        ctx.shadowColor = 'rgba(0,0,0,0.16)';
+        ctx.shadowBlur = 30;
+        ctx.shadowOffsetY = 10;
+      }
     }
-    ctx.fillStyle = '#ffffff';
-    T.roundRect(ctx, SAFE.left, ry, w, rowH, 30);
-    ctx.fill();
-    ctx.shadowColor = 'transparent';
+    const radius = tpl === 'poster' || tpl === 'minimal' ? 0 : (tpl === 'pulse' ? 36 : (tpl === 'photo' ? 14 : 30));
+    if (tpl === 'minimal') {
+      // Minimal: open borderless rows with 1.5px hairline top divider
+      if (i > 0) {
+        ctx.fillStyle = T.alpha(colors.ink, 0.2);
+        ctx.fillRect(SAFE.left, ry - gap / 2, w, 2);
+      }
+    } else if (tpl === 'stage') {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      T.roundRect(ctx, SAFE.left, ry, w, rowH, 24);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.strokeStyle = T.alpha(pal.secondary, 0.7);
+      ctx.lineWidth = 3;
+      T.roundRect(ctx, SAFE.left + 1.5, ry + 1.5, w - 3, rowH - 3, 22.5);
+      ctx.stroke();
+      ctx.fillStyle = pal.secondary;
+      ctx.fillRect(SAFE.left, ry + 20, 8, rowH - 40);
+    } else {
+      ctx.fillStyle = tpl === 'poster' ? T.mix(pal.paper, '#ffffff', 0.8) : '#ffffff';
+      T.roundRect(ctx, SAFE.left, ry, w, rowH, radius);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      if (tpl === 'poster') {
+        ctx.strokeStyle = pal.ink;
+        ctx.lineWidth = 4;
+        ctx.strokeRect(SAFE.left, ry, w, rowH);
+      } else if (tpl === 'daylight') {
+        ctx.fillStyle = pal.secondary;
+        T.roundRect(ctx, SAFE.left + 10, ry + 18, 10, rowH - 36, 5);
+        ctx.fill();
+      }
+    }
     if (reel.features?.blueprint) {
       blueprintRow(ctx, reel, row, m, i, SAFE.left, ry, w, rowH, markW);
       ctx.restore();
       return;
     }
-    // The mark, shrunk until it fits its column with `pad` on each side.
+    // Poster inverted mark box; Stage bright secondary mark; Minimal monochrome mark
+    if (tpl === 'poster') {
+      ctx.fillStyle = pal.secondary;
+      ctx.fillRect(SAFE.left, ry, markW, rowH);
+    }
     let size = sizeFor(m);
     ctx.font = `900 ${size}px ${head}`;
     while (size > 24 && ctx.measureText(m.main).width > markW - pad * 2) {
@@ -1888,7 +2090,8 @@ function v2Rows(ctx, reel, rows, y, t, k, bottom = V2_BOTTOM) {
       ctx.font = `900 ${size}px ${head}`;
     }
     const cx = SAFE.left + markW / 2;
-    ctx.fillStyle = pal.primary;
+    const markFg = tpl === 'poster' ? pal.onSecondary : (tpl === 'stage' ? pal.secondary : (tpl === 'minimal' ? colors.hl : pal.primary));
+    ctx.fillStyle = markFg;
     ctx.textAlign = 'center';
     if (m.sub) {
       const sub = Math.max(34, Math.round(size * 0.46));
@@ -1896,32 +2099,30 @@ function v2Rows(ctx, reel, rows, y, t, k, bottom = V2_BOTTOM) {
       const top = ry + (rowH - blockH) / 2;
       ctx.fillText(m.main, cx, top + size * 0.82);
       ctx.font = `800 ${sub}px ${text}`;
-      ctx.fillStyle = pal.primary;
+      ctx.fillStyle = markFg;
       ctx.fillText(m.sub, cx, top + size * 0.9 + 8 + sub * 0.85);
     } else {
       ctx.fillText(m.main, cx, ry + rowH / 2 + size * 0.36);
     }
-    // A thin rule between the mark and the words.
-    ctx.fillStyle = T.alpha(pal.ink, 0.1);
-    ctx.fillRect(SAFE.left + markW, ry + 20, 2, rowH - 40);
+    if (tpl !== 'poster') {
+      ctx.fillStyle = tpl === 'stage' ? 'rgba(255,255,255,0.16)' : T.alpha(pal.ink, 0.12);
+      ctx.fillRect(SAFE.left + markW, ry + 20, 2, rowH - 40);
+    }
     const tx = SAFE.left + markW + 22;
     const tw = w - markW - 22 - pad;
-    // Every word in a row at the reel minimum (34 px), AM / PM included.
     const title = fitAll(ctx, row.title, tw, 40, 34, row.meta && rowH < 200 ? 2 : 3, 700, text);
-    // The meta line at the reel minimum (34 px) where the row is tall enough, else 30 px.
     let meta = row.meta ? fitAll(ctx, row.meta, tw, 34, 34, 1, 600, text) : null;
-    // A long meta line (speakers' whole names) takes a second line rather than lose a name.
     if (meta && meta.lines.length > 1) meta = fitAll(ctx, row.meta, tw, 34, 34, 4, 600, text);
     const metaH = meta ? meta.size * (1.4 + (meta.lines.length - 1) * 1.25) : 0;
     const blockH = title.lines.length * title.size * 1.2 + metaH;
     let ty = ry + (rowH - blockH) / 2;
     ctx.textAlign = 'left';
-    ctx.fillStyle = pal.ink;
+    ctx.fillStyle = tpl === 'stage' ? '#ffffff' : (tpl === 'minimal' ? colors.ink : pal.ink);
     ctx.font = `700 ${title.size}px ${text}`;
     title.lines.forEach((l, j) => ctx.fillText(l, tx, ty + (j + 0.85) * title.size * 1.2));
     ty += title.lines.length * title.size * 1.2;
     if (meta) {
-      ctx.fillStyle = T.mix(pal.ink, '#ffffff', 0.35);
+      ctx.fillStyle = tpl === 'stage' ? 'rgba(255,255,255,0.78)' : (tpl === 'minimal' ? colors.quiet : T.mix(pal.ink, '#ffffff', 0.35));
       ctx.font = `600 ${meta.size}px ${text}`;
       meta.lines.forEach((l, j) => ctx.fillText(l, tx, ty + meta.size * (1.1 + j * 1.25)));
     }
@@ -2071,16 +2272,94 @@ function v2Faces(ctx, reel, people, y, t, k, colors) {
   });
 }
 
-/** Logos on white tiles: two across up to six (big enough to read on a phone), three across beyond. */
+/** Logos on white tiles: 2 showcase cards with name + tier when 1–2 per slide, else grid. */
 function v2Logos(ctx, reel, logos, y, t, k) {
   const n = logos.length;
+  const w = SAFE.right - SAFE.left;
+  const { text } = T.fonts();
+  const ghost = Boolean(reel.features?.ghostReveal);
+  if (n <= 2) {
+    const gap = 28;
+    const avail = V2_BOTTOM - y - 20;
+    const cardH = Math.min(340, Math.floor((avail - gap * Math.max(0, n - 1)) / Math.max(1, n)));
+    const startY = y + Math.max(0, (avail - (n * cardH + Math.max(0, n - 1) * gap)) * 0.42);
+    const colors = v2Ink(reel);
+    logos.forEach((logo, i) => {
+      const p = back(span(t, cue(reel, k + i * 0.7), 0.45));
+      if (p <= 0 && !ghost) return;
+      const isGhost = p <= 0;
+      const effP = isGhost ? 0 : clamp(p);
+      const cy = startY + i * (cardH + gap);
+      const logoW = Math.min(340, Math.round(w * 0.42));
+      const logoH = cardH - 44;
+      ctx.save();
+      ctx.globalAlpha *= isGhost ? 0.22 : effP;
+      ctx.translate(SAFE.left + w / 2, cy + cardH / 2);
+      const s = isGhost ? 0.8 : 0.8 + 0.2 * p;
+      ctx.scale(s, s);
+      ctx.translate(-(SAFE.left + w / 2), -(cy + cardH / 2));
+      if (!isGhost) {
+        ctx.shadowColor = 'rgba(0,0,0,0.12)';
+        ctx.shadowBlur = 24;
+        ctx.shadowOffsetY = 8;
+      }
+      const tpl = reel.template ?? 'blueprint';
+      const cardR = tpl === 'poster' || tpl === 'minimal' ? 0 : (tpl === 'pulse' ? 36 : (tpl === 'photo' ? 14 : 30));
+      ctx.fillStyle = tpl === 'stage' ? 'rgba(15, 23, 42, 0.88)' : '#ffffff';
+      T.roundRect(ctx, SAFE.left, cy, w, cardH, cardR);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.strokeStyle = tpl === 'poster' ? reel.pal.ink : (tpl === 'stage' ? reel.pal.secondary : T.alpha(reel.pal.primary, 0.3));
+      ctx.lineWidth = tpl === 'poster' ? 4 : 3;
+      T.roundRect(ctx, SAFE.left + 1.5, cy + 1.5, w - 3, cardH - 3, Math.max(0, cardR - 1.5));
+      ctx.stroke();
+
+      const lx = SAFE.left + 24;
+      const ly = cy + 22;
+      const look = T.logoLook(reel.photos.get(logo.key));
+      ctx.fillStyle = T.logoGround(look, reel.pal.ink, T.mix(reel.pal.paper, '#ffffff', 0.65));
+      T.roundRect(ctx, lx, ly, logoW, logoH, Math.max(0, cardR - 8));
+      ctx.fill();
+      const img = look.img;
+      if (img) T.drawContain(ctx, img, lx + 20, ly + 16, logoW - 40, logoH - 32);
+      else {
+        const fit = fitAll(ctx, logo.name, logoW - 36, 44, 34, 2, 800, text);
+        ctx.fillStyle = reel.pal.ink;
+        ctx.textAlign = 'center';
+        ctx.font = `800 ${fit.size}px ${text}`;
+        fit.lines.forEach((l, j) => ctx.fillText(l, lx + logoW / 2, ly + logoH / 2 + fit.size * 0.36 + (j - (fit.lines.length - 1) / 2) * fit.size * 1.15));
+      }
+
+      const tx = lx + logoW + 28;
+      const tw = SAFE.left + w - tx - 28;
+      const nameFit = fitAll(ctx, logo.name, tw, 48, 34, 2, 800, T.fonts().head);
+      const tier = logo.tier || 'Sponsor';
+      ctx.font = `700 34px ${text}`;
+      const pillW = Math.min(tw, ctx.measureText(tier).width + 44);
+      const blockH = nameFit.lines.length * nameFit.size * 1.15 + 18 + 56;
+      const ty = cy + (cardH - blockH) / 2;
+      const pillR = tpl === 'poster' || tpl === 'minimal' ? 0 : 28;
+      ctx.fillStyle = tpl === 'stage' ? '#ffffff' : reel.pal.ink;
+      ctx.textAlign = 'left';
+      ctx.font = `800 ${nameFit.size}px ${T.fonts().head}`;
+      nameFit.lines.forEach((l, j) => ctx.fillText(l, tx, ty + (j + 0.85) * nameFit.size * 1.15));
+      const py = ty + nameFit.lines.length * nameFit.size * 1.15 + 18;
+      ctx.fillStyle = colors.light ? reel.pal.secondary : reel.pal.primary;
+      T.roundRect(ctx, tx, py, pillW, 56, pillR);
+      ctx.fill();
+      ctx.fillStyle = colors.light ? reel.pal.onSecondary : reel.pal.onPrimary;
+      ctx.font = `700 34px ${text}`;
+      ctx.fillText(tier, tx + 22, py + 39, pillW - 44);
+      ctx.restore();
+    });
+    return;
+  }
+
   const cols = n <= 6 ? 2 : 3;
   const rows = Math.ceil(n / cols);
-  const w = SAFE.right - SAFE.left;
   const gap = 24;
   const tw = (w - gap * (cols - 1)) / cols;
   const th = Math.min(tw * 0.62, (V2_BOTTOM - y - gap * (rows - 1)) / rows);
-  const ghost = Boolean(reel.features?.ghostReveal);
   logos.forEach((logo, i) => {
     const p = back(span(t, cue(reel, k + i * 0.5), 0.45));
     if (p <= 0 && !ghost) return;
@@ -2116,6 +2395,214 @@ function v2Logos(ctx, reel, logos, y, t, k) {
       ctx.font = `800 ${fit.size}px ${T.fonts().text}`;
       fit.lines.forEach((l, j) => ctx.fillText(l, 0, fit.size * 0.36 + (j - (fit.lines.length - 1) / 2) * fit.size * 1.15));
     }
+    ctx.restore();
+  });
+}
+
+/**
+ * Style B (inspired by Thumbnail/people 6-series): segmented pill at top, framed portrait on left,
+ * accent-highlighted name block with vertical pin line on right, dark speech-bubble role/talk tag.
+ */
+function drawPersonStyleB(ctx, reel, body, y, t, k, colors) {
+  const { pal } = reel;
+  const { head, text } = T.fonts();
+  const person = body.person;
+  const w = SAFE.right - SAFE.left;
+
+  // 1. Segmented pill switcher ("Behind The Event | Organizers · 1/11")
+  const pPill = back(span(t, cue(reel, k), 0.45));
+  const pillY = y + 6;
+  const pillH = 68;
+  const leftLabel = body.pillLeft || 'WordCamp';
+  const rightLabel = body.total > 1 ? `${body.pillRight} · ${body.index + 1}/${body.total}` : body.pillRight;
+  ctx.save();
+  ctx.globalAlpha *= clamp(pPill);
+  ctx.font = `700 34px ${text}`;
+  const lw = ctx.measureText(leftLabel).width + 44;
+  const rw = ctx.measureText(rightLabel).width + 52;
+  const totalW = Math.min(w, lw + rw + 16);
+  const px0 = SAFE.left + (w - totalW) / 2;
+  ctx.fillStyle = colors.light ? 'rgba(255,255,255,0.16)' : T.alpha(pal.ink, 0.08);
+  T.roundRect(ctx, px0, pillY, totalW, pillH, pillH / 2);
+  ctx.fill();
+  const activeW = Math.min(totalW - 16, rw);
+  const activeX = px0 + totalW - activeW - 6;
+  ctx.fillStyle = '#ffffff';
+  T.roundRect(ctx, activeX, pillY + 6, activeW, pillH - 12, (pillH - 12) / 2);
+  ctx.fill();
+  ctx.fillStyle = colors.light ? 'rgba(255,255,255,0.85)' : T.mix(pal.ink, pal.paper, 0.3);
+  ctx.textAlign = 'center';
+  if (totalW - activeW - 12 > 80) {
+    ctx.fillText(leftLabel, px0 + (totalW - activeW - 6) / 2, pillY + pillH / 2 + 11, totalW - activeW - 24);
+  }
+  ctx.fillStyle = pal.ink;
+  ctx.fillText(rightLabel, activeX + activeW / 2, pillY + pillH / 2 + 11, activeW - 24);
+  ctx.restore();
+
+  // 2. Measure right-side highlight block + speech bubble first so everything fits in SAFE
+  const stageTop = pillY + pillH + 54;
+  const stageH = V2_BOTTOM - stageTop - 20;
+  const photoSize = Math.min(350, Math.round(stageH * 0.56));
+  const photoX = SAFE.left + 8;
+  const photoY = stageTop + Math.max(10, Math.round((stageH - photoSize) * 0.34));
+
+  const cardX = photoX + Math.round(photoSize * 0.56);
+  const cardW = SAFE.right - cardX;
+  const textX = photoX + photoSize + 28;
+  const textW = SAFE.right - textX - 36;
+  const nameFit = fitAll(ctx, person.full || person.name, textW, 66, 38, 3, 900, head);
+  const nameH = nameFit.lines.length * nameFit.size * 1.1;
+  const cardH = Math.max(170, Math.round(nameH + 64));
+  const cardY = photoY + Math.max(18, Math.round((photoSize - cardH) * 0.32));
+
+  // Accent highlight rectangle behind the name + pin line on right edge
+  const pCard = ease(span(t, cue(reel, k + 1), 0.45));
+  const hlBg = T.mix(pal.secondary, '#ffffff', 0.48);
+  const hlInk = T.textOn(hlBg, pal.ink, '#ffffff');
+  const pinCol = T.readableOn([pal.secondary, pal.primary], [colors.bg]);
+  ctx.save();
+  ctx.globalAlpha *= pCard;
+  ctx.translate((1 - pCard) * 50, 0);
+  ctx.fillStyle = hlBg;
+  T.roundRect(ctx, cardX, cardY, cardW, cardH, 20);
+  ctx.fill();
+  // Vertical pin line + dot on right edge (Signature Style B detail)
+  ctx.fillStyle = pinCol;
+  ctx.fillRect(SAFE.right - 8, cardY - 26, 8, cardH + 26);
+  ctx.beginPath();
+  ctx.arc(SAFE.right - 4, cardY - 34, 15, 0, Math.PI * 2);
+  ctx.fill();
+  // Name inside highlight card
+  ctx.fillStyle = hlInk;
+  ctx.textAlign = 'left';
+  ctx.font = `900 ${nameFit.size}px ${head}`;
+  const ny = cardY + (cardH - nameH) / 2;
+  nameFit.lines.forEach((l, i) => ctx.fillText(l, textX, ny + (i + 0.85) * nameFit.size * 1.1, textW));
+  ctx.restore();
+
+  // 3. Framed portrait overlapping left edge of highlight block
+  const pPhoto = back(span(t, cue(reel, k + 0.5), 0.5));
+  ctx.save();
+  ctx.globalAlpha *= clamp(pPhoto);
+  ctx.translate(photoX + photoSize / 2, photoY + photoSize / 2);
+  const s = 0.72 + 0.28 * pPhoto;
+  ctx.scale(s, s);
+  ctx.shadowColor = 'rgba(0,0,0,0.18)';
+  ctx.shadowBlur = 32;
+  ctx.shadowOffsetY = 12;
+  photoFrame(ctx, reel.photos.get(person.key), person.full || person.name, -photoSize / 2, -photoSize / 2, photoSize, colors.hl, T.mix(pal.primary, pal.paper, 0.84), pal.primary, 1, 'rounded');
+  ctx.restore();
+
+  // 4. Dark speech-bubble tag below the highlight card (role or talk title)
+  const tagText = person.meta || body.roleLabel || 'Team';
+  const bubbleMaxW = Math.min(w - 60, Math.max(textW + 60, 520));
+  const tagFit = fitAll(ctx, tagText, bubbleMaxW - 64, 38, 34, 3, 700, text);
+  const tagTextW = Math.max(...tagFit.lines.map((l) => {
+    ctx.font = `700 ${tagFit.size}px ${text}`;
+    return ctx.measureText(l).width;
+  }));
+  const bw = Math.min(bubbleMaxW, Math.max(240, tagTextW + 68));
+  const bh = tagFit.lines.length * tagFit.size * 1.25 + 34;
+  const bx = Math.max(SAFE.left, SAFE.right - bw);
+  const by = Math.min(V2_BOTTOM - bh - 20, Math.max(cardY + cardH + 34, photoY + photoSize + 24));
+  const pBub = back(span(t, cue(reel, k + 2.5), 0.45));
+  if (pBub > 0) {
+    ctx.save();
+    ctx.globalAlpha *= clamp(pBub);
+    ctx.translate(bx + bw / 2, by + bh / 2);
+    ctx.scale(0.8 + 0.2 * pBub, 0.8 + 0.2 * pBub);
+    ctx.translate(-(bx + bw / 2), -(by + bh / 2));
+    ctx.fillStyle = colors.light ? '#ffffff' : pal.ink;
+    T.roundRect(ctx, bx, by, bw, bh, bh >= 90 ? 32 : bh / 2);
+    ctx.fill();
+    // Speech bubble pointer on bottom-right
+    ctx.beginPath();
+    ctx.moveTo(bx + bw - 34, by + bh - 4);
+    ctx.lineTo(bx + bw - 8, by + bh + 16);
+    ctx.lineTo(bx + bw - 60, by + bh - 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = colors.light ? pal.ink : '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.font = `700 ${tagFit.size}px ${text}`;
+    const bth = tagFit.lines.length * tagFit.size * 1.25;
+    tagFit.lines.forEach((l, i) => ctx.fillText(l, bx + bw / 2, by + (bh - bth) / 2 + (i + 0.85) * tagFit.size * 1.25, bw - 52));
+    ctx.restore();
+  }
+}
+
+/**
+ * Volunteers 3-per-slide layout (inspired by folder-tabbed team cards in 6 (1).png):
+ * 3 crisp folder cards stacked vertically inside SAFE, each with portrait + full name + role.
+ */
+function drawVolunteers3Up(ctx, reel, body, y, t, k) {
+  const { pal } = reel;
+  const { head, text } = T.fonts();
+  const people = body.people ?? [];
+  const n = people.length;
+  const w = SAFE.right - SAFE.left;
+  const tabH = 38;
+  const gap = 28;
+  const avail = V2_BOTTOM - y - 16;
+  const cardH = Math.min(238, Math.floor((avail - gap * Math.max(0, n - 1) - n * tabH) / Math.max(1, n)));
+  const totalH = n * (tabH + cardH) + Math.max(0, n - 1) * gap;
+  const y0 = y + Math.max(0, (avail - totalH) * 0.42);
+  const tones = [pal.primary, pal.secondary, T.mix(pal.primary, pal.secondary, 0.45)];
+
+  people.forEach((person, i) => {
+    const p = back(span(t, cue(reel, k + i * 0.7), 0.45));
+    if (p <= 0) return;
+    const tone = tones[i % tones.length];
+    const cy = y0 + i * (tabH + cardH + gap);
+    const bodyY = cy + tabH - 6;
+    const photoSize = Math.min(182, cardH - 36);
+    ctx.save();
+    ctx.globalAlpha *= clamp(p);
+    ctx.translate((1 - clamp(p)) * 45, 0);
+
+    // Folder tab on top-left
+    const tabW = 240;
+    ctx.fillStyle = tone;
+    T.roundRect(ctx, SAFE.left + 20, cy, tabW, tabH + 14, 16);
+    ctx.fill();
+    ctx.fillStyle = T.textOn(tone, pal.ink, '#ffffff');
+    ctx.font = `800 34px ${text}`;
+    ctx.textAlign = 'left';
+    ctx.fillText(`#${body.first + i + 1} Volunteer`, SAFE.left + 38, cy + tabH - 8, tabW - 36);
+
+    // Card surface
+    ctx.shadowColor = 'rgba(0,0,0,0.12)';
+    ctx.shadowBlur = 24;
+    ctx.shadowOffsetY = 8;
+    ctx.fillStyle = '#ffffff';
+    T.roundRect(ctx, SAFE.left, bodyY, w, cardH, 28);
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.strokeStyle = T.alpha(tone, 0.55);
+    ctx.lineWidth = 3.5;
+    T.roundRect(ctx, SAFE.left + 1.5, bodyY + 1.5, w - 3, cardH - 3, 26.5);
+    ctx.stroke();
+
+    // Photo
+    const px = SAFE.left + 26;
+    const py = bodyY + (cardH - photoSize) / 2;
+    photoFrame(ctx, reel.photos.get(person.key), person.full || person.name, px, py, photoSize, tone, T.mix(tone, pal.paper, 0.82), tone, 1, 'soft');
+
+    // Name + role
+    const tx = px + photoSize + 32;
+    const tw = SAFE.left + w - tx - 28;
+    const nameFit = fitAll(ctx, person.full || person.name, tw, 48, 34, 2, 800, head);
+    const meta = person.meta || 'Volunteer';
+    const metaFit = fitAll(ctx, meta, tw, 36, 34, 1, 600, text);
+    const blockH = nameFit.lines.length * nameFit.size * 1.15 + 10 + metaFit.size * 1.25;
+    let ty = bodyY + (cardH - blockH) / 2;
+    ctx.fillStyle = pal.ink;
+    ctx.font = `800 ${nameFit.size}px ${head}`;
+    nameFit.lines.forEach((l, j) => ctx.fillText(l, tx, ty + (j + 0.85) * nameFit.size * 1.15, tw));
+    ty += nameFit.lines.length * nameFit.size * 1.15 + 10;
+    ctx.fillStyle = T.readableOn([tone, pal.primary, pal.ink], ['#ffffff']);
+    ctx.font = `700 ${metaFit.size}px ${text}`;
+    metaFit.lines.forEach((l, j) => ctx.fillText(l, tx, ty + (j + 0.85) * metaFit.size * 1.25, tw));
     ctx.restore();
   });
 }
@@ -2186,8 +2673,17 @@ function blockHeight(ctx, headline, line, { size, min, lines, lineSize = 42, wid
 /** One fact scene: step header, kicker, headline, line, and its body (rows, faces, logos or a big number); `share` adds the send pill under it. */
 function v2Fact({ step, ground = 'paper', kicker, headline, line, body = null, beats = V2_BEATS.fact, share = null }) {
   const pictures = [];
-  if (body?.type === 'faces') body.people.forEach((p) => pictures.push([p.key, p.photo]));
+  if (body?.type === 'faces' || body?.type === 'volunteers_3') body.people.forEach((p) => pictures.push([p.key, p.photo]));
+  if (body?.type === 'person_b' && body.person) pictures.push([body.person.key, body.person.photo]);
   if (body?.type === 'logos') body.logos.forEach((l) => pictures.push([l.key, l.logo]));
+  const bodyWords = body?.type === 'person_b'
+    ? [body.person?.full || body.person?.name, body.person?.meta, body.pillRight]
+    : body?.type === 'volunteers_3'
+      ? body.people.map((p) => [p.full || p.name, p.meta])
+      : [];
+  const namesList = body?.type === 'person_b'
+    ? [body.person?.full || body.person?.name].filter(Boolean)
+    : (body?.people ?? body?.logos ?? []).map((p) => p.full || p.name).filter(Boolean);
   return {
     beats,
     step,
@@ -2195,10 +2691,10 @@ function v2Fact({ step, ground = 'paper', kicker, headline, line, body = null, b
     stretch: true,
     pictures,
     // What it says, names whole (the tests read it).
-    words: { kicker, headline, line, names: (body?.people ?? body?.logos ?? []).map((p) => p.full || p.name).filter(Boolean) },
+    words: { kicker, headline: headline || (body?.type === 'person_b' ? (body.person?.full || body.person?.name) : null), line, names: namesList },
     // Its reading time (prepare): every word it shows — rows, names under faces, a number, the send pill.
     kind: body?.type ?? null,
-    count: wordCount(kicker, headline, line, body?.type === 'number' ? body.value : null, (body?.rows ?? []).map((r, i) => [String(r.mark ?? i + 1), r.title, r.meta]), (body?.people ?? []).map((p) => [p.name, p.meta]), (body?.logos ?? []).filter((l) => !l.logo).map((l) => l.name), share),
+    count: wordCount(kicker, headline, line, bodyWords, body?.type === 'number' ? body.value : null, (body?.rows ?? []).map((r, i) => [String(r.mark ?? i + 1), r.title, r.meta]), (body?.people ?? []).map((p) => [p.name, p.meta]), (body?.logos ?? []).filter((l) => !l.logo).map((l) => l.name), share),
     draw(ctx, t, dur, reel) {
       leaving(ctx, t, dur);
       const colors = v2Ink(reel);
@@ -2207,6 +2703,15 @@ function v2Fact({ step, ground = 'paper', kicker, headline, line, body = null, b
       const align = center ? 'center' : 'left';
       const { text, head } = T.fonts();
       let y = v2Header(ctx, reel, t, this);
+      if (body?.type === 'person_b') {
+        drawPersonStyleB(ctx, reel, body, y, t, 0, colors);
+        return;
+      }
+      if (body?.type === 'volunteers_3') {
+        if (headline) y = v2Headline(ctx, reel, headline, x, y, t, 0, colors, { size: 72, min: 48, lines: 2, align, width: center ? TEXT_W : SAFE.right - SAFE.left });
+        drawVolunteers3Up(ctx, reel, body, y + 12, t, 1);
+        return;
+      }
       // Words only: the block sits a third of the way down the safe zone, not under the header.
       // Words only: the block stands a little above the middle of the room under the header (it sat a fifth
       // of the way down, with half the frame empty under it).
@@ -2341,15 +2846,28 @@ function v2End(content, call = null) {
       y = v2Line(ctx, reel, line, W / 2, y, t, 3, colors.quiet, { size: 36, lines: 2, align: 'center', width: TEXT_W });
       const pillH = 78;
       const qs = Math.max(220, Math.min(360, bottom - y - pillH - 90));
+      const tpl = reel.template ?? 'blueprint';
+      const qrBoxR = tpl === 'poster' || tpl === 'minimal' ? 0 : 34;
       const q = back(span(t, cue(reel, 4), 0.5));
       ctx.save();
       ctx.globalAlpha *= clamp(q);
       ctx.translate(W / 2, y + 30 + qs / 2);
       const s = (0.6 + 0.4 * q) * (1 + 0.025 * onBeat(reel, t));
       ctx.scale(s, s);
+      if (tpl === 'pulse' || tpl === 'stage') {
+        ctx.strokeStyle = T.alpha(pal.secondary, 0.75);
+        ctx.lineWidth = 6;
+        T.roundRect(ctx, -qs / 2 - 30, -qs / 2 - 30, qs + 60, qs + 60, qrBoxR + 8);
+        ctx.stroke();
+      }
       ctx.fillStyle = '#ffffff';
-      T.roundRect(ctx, -qs / 2 - 20, -qs / 2 - 20, qs + 40, qs + 40, 34);
+      T.roundRect(ctx, -qs / 2 - 20, -qs / 2 - 20, qs + 40, qs + 40, qrBoxR);
       ctx.fill();
+      if (tpl === 'poster' || tpl === 'minimal') {
+        ctx.strokeStyle = tpl === 'poster' ? pal.secondary : pal.ink;
+        ctx.lineWidth = tpl === 'poster' ? 6 : 2;
+        ctx.strokeRect(-qs / 2 - 20, -qs / 2 - 20, qs + 40, qs + 40);
+      }
       T.drawQr(ctx, T.cardQr(kit, `reel-${content}`), -qs / 2, -qs / 2, qs, pal.ink, '#ffffff');
       ctx.restore();
       y += 30 + qs + 44;
@@ -2360,11 +2878,15 @@ function v2End(content, call = null) {
       const url = 'campbuddy.club';
       const pw = ctx.measureText(url).width + 116;
       const py = Math.min(y, bottom - pillH);
-      ctx.fillStyle = '#ffffff';
-      T.roundRect(ctx, (W - pw) / 2, py, pw, pillH, pillH / 2);
+      ctx.fillStyle = tpl === 'poster' ? pal.secondary : '#ffffff';
+      T.roundRect(ctx, (W - pw) / 2, py, pw, pillH, tpl === 'poster' || tpl === 'minimal' ? 0 : pillH / 2);
       ctx.fill();
-      T.globe(ctx, (W - pw) / 2 + 46, py + pillH / 2, 15, pal.ink);
-      ctx.fillStyle = pal.ink;
+      if (tpl === 'minimal') {
+        ctx.strokeStyle = pal.ink; ctx.lineWidth = 2; ctx.strokeRect((W - pw) / 2, py, pw, pillH);
+      }
+      const fg = tpl === 'poster' ? pal.onSecondary : pal.ink;
+      T.globe(ctx, (W - pw) / 2 + 46, py + pillH / 2, 15, fg);
+      ctx.fillStyle = fg;
       ctx.textAlign = 'left';
       ctx.fillText(url, (W - pw) / 2 + 72, py + pillH / 2 + 13);
       ctx.restore();
@@ -2475,25 +2997,96 @@ function v2PostTopic(reel, content, label) {
     return { when, scenes: [...v2Points(base, body.rows?.length ? body.rows : body.items), ...(content.key === 'schedule' ? v2Talks(reel, label) : [])] };
   }
   if (body.type === 'photos') {
+    const key = content.key;
+    // Organizers (1 per slide, Style B), Speakers (1 per slide, Style B), Volunteers (3 per slide, card/grid).
+    if (key === 'organizers' || key === 'speakers') {
+      const isOrg = key === 'organizers';
+      const role = isOrg ? 'organizer' : 'speaker';
+      const rolePeople = (kit.people ?? []).filter((p) => (p.roles ?? []).includes(role));
+      const pool = rolePeople.length ? rolePeople : (body.people?.length ? body.people : (isOrg ? [] : kit.speakers ?? []));
+      if (!pool.length) {
+        return {
+          when: 'last',
+          scenes: [v2Fact({ ...base, ground: 'paper', headline: isOrg ? 'Meet the *organizers*' : 'Meet the *speakers*', line: base.line })],
+        };
+      }
+      return {
+        when: 'last',
+        scenes: pool.map((p, i) => v2Fact({
+          step: label,
+          ground: i % 2 ? 'ink' : 'paper',
+          kicker: isOrg ? 'Organizer' : 'Speaker',
+          beats: pool.length > 15 ? 4 : V2_BEATS.fact,
+          body: {
+            type: 'person_b',
+            index: i,
+            total: pool.length,
+            pillLeft: isOrg ? 'Behind The Event' : 'On Stage',
+            pillRight: isOrg ? 'Organizers' : 'Speakers',
+            roleLabel: isOrg ? 'Organizer' : 'Speaker',
+            person: {
+              key: `${key}-${i}`,
+              name: p.name,
+              full: p.name,
+              photo: p.photo ?? null,
+              meta: isOrg ? 'Organizer' : (p.talk ? `“${p.talk}”` : 'Speaker'),
+            },
+          },
+        })),
+      };
+    }
+
+    if (key === 'volunteers') {
+      const rolePeople = (kit.people ?? []).filter((p) => (p.roles ?? []).includes('volunteer'));
+      const pool = rolePeople.length ? rolePeople : (body.people ?? []);
+      if (!pool.length) {
+        return {
+          when: 'last',
+          scenes: [v2Fact({ ...base, ground: 'paper', headline: 'Our *volunteers*', line: base.line })],
+        };
+      }
+      const groups = chunk(pool, 3);
+      return {
+        when: 'last',
+        scenes: groups.map((group, i) => v2Fact({
+          ...base,
+          line: null,
+          ground: i % 2 ? 'ink' : 'paper',
+          headline: groups.length > 1 ? `*${i * 3 + 1}–${i * 3 + group.length}* of ${pool.length}` : 'Our *volunteers*',
+          body: {
+            type: 'volunteers_3',
+            first: i * 3,
+            total: pool.length,
+            people: group.map((p, j) => ({ key: `vol-${i}-${j}`, name: p.name, full: p.name, photo: p.photo ?? null, meta: 'Volunteer' })),
+          },
+        })),
+      };
+    }
+
     const total = (kit.speakers ?? []).length;
-    // Speakers with a photo first (the post's own pick); none has one: everyone, with initials.
     const groups = chunk((body.people.length ? body.people : kit.speakers ?? []).slice(0, 12), 4);
     return {
       when: 'last',
       scenes: [
         ...(total > 4 && !reel.numberHook ? [v2Count(label, total, `${count(total, 'speaker', 'speakers')} on stage`, base.line)] : []),
-        // Four at a time under a one-line count ("1–4 of 29"), so the faces and whole names get the room.
         ...groups.map((group, i) => v2Fact({ ...base, line: null, headline: groups.length > 1 || total > group.length ? `*${i * 4 + 1}–${i * 4 + group.length}* of ${Math.max(total, group.length)}` : base.headline, ground: i % 2 ? 'paper' : 'ink', body: { type: 'faces', people: group.map((p, j) => ({ key: `topic-${i}-${j}`, name: p.name, photo: p.photo })) } })),
       ],
     };
   }
   if (body.type === 'logos') {
-    const all = body.logos;
+    const all = body.logos ?? [];
+    if (!all.length) {
+      return {
+        when: 'last',
+        scenes: [v2Fact({ ...base, ground: 'paper', headline: 'Our *sponsors*', line: base.line })],
+      };
+    }
     return {
       when: 'last',
       scenes: [
         ...(all.length > 2 && !reel.numberHook ? [v2Count(label, all.length, `${count(all.length, 'sponsor', 'sponsors')} make it happen`, base.line)] : []),
-        ...chunk(all.slice(0, 18), 6).map((group, i) => v2Fact({ ...base, line: null, ground: 'paper', body: { type: 'logos', logos: group.map((s, j) => ({ key: `topic-${i}-${j}`, name: s.name, logo: s.logo })) } })),
+        // 2 sponsors per slide (per owner's reel spec).
+        ...chunk(all, 2).map((group, i) => v2Fact({ ...base, line: null, headline: chunk(all, 2).length > 1 ? `Sponsors *${i * 2 + 1}–${i * 2 + group.length}* of ${all.length}` : base.headline, ground: i % 2 ? 'ink' : 'paper', body: { type: 'logos', logos: group.map((s, j) => ({ key: `topic-${i}-${j}`, name: s.name, logo: s.logo, tier: s.tier })) } })),
       ],
     };
   }
@@ -2535,6 +3128,11 @@ const TABLE_CALL = ['Find your table in *CampBuddy*', 'Three questions, one Cont
 const V2_CALLS = {
   speaker: TALK_CALL,
   speakers: TALK_CALL,
+  organizer: ['Meet the team in *CampBuddy*', 'The schedule, people and event info, all in one place.'],
+  organizers: ['Meet the team in *CampBuddy*', 'The schedule, people and event info, all in one place.'],
+  volunteer: ['Find everyone in *CampBuddy*', 'See who shares your interests, and say hi.'],
+  volunteers: ['Find everyone in *CampBuddy*', 'See who shares your interests, and say hi.'],
+  news: ['Follow every update in *CampBuddy*', 'Announcements, schedule changes and venue details offline.'],
   session: ['Save this talk in *CampBuddy*', 'Get a reminder before it starts.'],
   sponsors: ['See their deals in *CampBuddy*', 'Offers for attendees, all in one place.'],
   table_lead: TABLE_CALL,
@@ -2544,6 +3142,7 @@ const V2_CALLS = {
   countdown: DAY_CALL,
   meet: ['Find your people in *CampBuddy*', 'See who shares your interests, and say hi.'],
   tickets: ['Get your ticket, then plan in *CampBuddy*', 'The schedule, the venue and the people, for the whole event.'],
+  app: ['Open *CampBuddy* before tomorrow', 'Schedule, offline mode, Camp Cards, tables and sponsor deals.'],
   'first-timer': ['Read the 5-minute guide in *CampBuddy*', 'How the day runs, what to bring, how to meet people.'],
   moments: ['Keep your day in *CampBuddy*', 'Your talks, notes and the people you met, in Memories.'],
   'thank-you': ['Your day is saved in *CampBuddy*', 'Your talks, notes and the people you met.'],
@@ -2552,6 +3151,8 @@ const V2_CALLS = {
 /** The reels' number-led hooks (1 Dec 2026), from SocialKit::data()['promo']: six words at most, only with real numbers. */
 const PROMO_HOOKS = {
   'save-the-date': (p) => (p.days > 1 && p.sessions && p.city ? `*${p.days} days*. *${p.sessions} sessions*. ${p.city}.` : null),
+  organizers: (p) => (p.organizers > 1 ? `Meet the *${p.organizers} organizers*` : null),
+  volunteers: (p) => (p.volunteers > 1 ? `Meet our *${p.volunteers} volunteers*` : null),
   schedule: (p) => (p.sessions > 1 ? `*${p.sessions} sessions* to pick from` : null),
   speakers: (p) => (p.speakers > 1 ? `*${p.speakers} speakers* on stage` : null),
   sponsors: (p) => (p.sponsors > 1 ? `*${p.sponsors} sponsors* make it happen` : null),
@@ -2649,7 +3250,9 @@ function v2TemplateOf(item, seed) {
  * at the top-left corner on the last frame. A faint track shows the way; the stroke is thick enough to
  * read on a phone, in the light colour on dark grounds and the main colour on light ones.
  */
-function v2Border(ctx, reel, time) {
+let cachedBorderGeo = null;
+function borderGeo() {
+  if (cachedBorderGeo) return cachedBorderGeo;
   const inset = 14;
   const lw = 16;
   const r = 56;
@@ -2657,8 +3260,6 @@ function v2Border(ctx, reel, time) {
   const y0 = inset + lw / 2;
   const x1 = W - inset - lw / 2;
   const y1 = H - inset - lw / 2;
-  const p = clamp(time / Math.max(0.001, reel.duration));
-  // One path from the top-left corner's end of its curve, clockwise, ending where it began.
   const path = new Path2D();
   path.moveTo(x0 + r, y0);
   path.lineTo(x1 - r, y0);
@@ -2670,6 +3271,13 @@ function v2Border(ctx, reel, time) {
   path.lineTo(x0, y0 + r);
   path.arcTo(x0, y0, x0 + r, y0, r);
   const length = 2 * (x1 - x0 - 2 * r) + 2 * (y1 - y0 - 2 * r) + 2 * Math.PI * r;
+  cachedBorderGeo = { path, length, lw };
+  return cachedBorderGeo;
+}
+
+function v2Border(ctx, reel, time) {
+  const { path, length, lw } = borderGeo();
+  const p = clamp(time / Math.max(0.001, reel.duration));
   const light = v2Ink(reel).light;
   ctx.save();
   ctx.lineWidth = lw;
@@ -2680,7 +3288,6 @@ function v2Border(ctx, reel, time) {
   if (p > 0) {
     ctx.setLineDash([Math.max(0.01, length * p), length + 10]);
     ctx.strokeStyle = light ? T.readableOn([reel.pal.secondary, '#ffffff'], [inkGround(reel.pal)]) : reel.pal.primary;
-    // A soft glow on the head of the line, pulsing on the beat.
     ctx.shadowColor = ctx.strokeStyle;
     ctx.shadowBlur = 10 + 14 * onBeat(reel, time);
     ctx.stroke(path);
@@ -2787,10 +3394,9 @@ function v2Frame(ctx, reel, time) {
 
 // ---- The reels on offer ------------------------------------------------------
 
-/** Every reel this event can have, with what it needs to be made. */
+/** Every reel this event can have: strictly the 12 campaign posts in promotion order. */
 export function reelList(kit, posts) {
-  const talks = (kit.schedule?.sessions ?? []).filter((s) => (s.speakers ?? []).length);
-  const list = posts.filter((post) => !(post.key === 'spotlight' && talks.length)).map((post) => ({
+  const list = posts.map((post) => ({
     key: `post-${post.key}`,
     title: post.label,
     mood: POST_MOODS[post.key] ?? 'bright',
@@ -2802,34 +3408,6 @@ export function reelList(kit, posts) {
       return { kind: 'post', pages, content, label: post.label, utm: post.key };
     },
   }));
-
-  // A spotlight reel for every talk on the schedule.
-  talks.forEach((session) => {
-    list.push({
-      key: `spotlight-${session.id}`,
-      title: `Spotlight: ${session.title}`,
-      mood: 'drive',
-      captions: () => spotlightCaptions(kit, session, 'reel'),
-      build: () => ({ kind: 'session', session, label: 'Session spotlight', utm: `spotlight-${session.id}` }),
-    });
-  });
-
-  for (const [role, label, mood] of GROUPS) {
-    const people = kit.people.filter((p) => (p.roles ?? []).includes(role));
-    if (!people.length) continue;
-    const chunks = role === 'speaker' ? chunk(people, SPEAKERS_PER_REEL) : [people];
-    chunks.forEach((group, i) => {
-      const first = role === 'speaker' ? i * SPEAKERS_PER_REEL : 0;
-      const title = chunks.length > 1 ? `${label} ${first + 1}–${first + group.length}` : label;
-      list.push({
-        key: `${role.replace('_', '-')}${chunks.length > 1 ? `-${i + 1}` : ''}`,
-        title: `${title} (${group.length})`,
-        mood,
-        captions: () => groupCaptions(role, kit, group, { first, total: role === 'speaker' ? people.length : group.length }),
-        build: () => ({ kind: 'people', role, label, people: group, first, total: role === 'speaker' ? people.length : group.length, utm: `people-${role.replace('_', '-')}` }),
-      });
-    });
-  }
   list.forEach((item, i) => { item.variant = i; });
   return list;
 }
@@ -3056,9 +3634,11 @@ async function prepare(item, kit, colors, style) {
     reel.scenes.splice(reel.scenes.indexOf(drop), 1);
     beats -= drop.beats;
   }
-  for (const sc of reel.scenes) {
-    if (beats * beat <= MAX_SECONDS) break;
-    if (sc.beats > 3) { sc.beats -= 1; beats -= 1; }
+  for (const minBeats of [3, 2]) {
+    for (const sc of reel.scenes) {
+      if (beats * beat <= MAX_SECONDS) break;
+      if (sc.beats > minBeats) { sc.beats -= 1; beats -= 1; }
+    }
   }
   let at = 0;
   reel.scenes.forEach((s) => {
@@ -3371,6 +3951,10 @@ async function encodeMp4(reel, audio, onProgress) {
   // 1080 × 1920 at 30 fps, 10 Mbps H.264 High: above Instagram's and YouTube Shorts' recommendations for 1080p.
   video.configure({ codec: 'avc1.640028', width: W, height: H, bitrate: 10_000_000, framerate: FPS });
 
+  const yieldFast = typeof MessageChannel !== 'undefined'
+    ? () => new Promise((r) => { const mc = new MessageChannel(); mc.port1.onmessage = r; mc.port2.postMessage(null); })
+    : () => new Promise((r) => setTimeout(r, 0));
+
   const frames = Math.round(reel.duration * FPS);
   for (let i = 0; i < frames; i++) {
     if (failure) throw failure;
@@ -3379,9 +3963,9 @@ async function encodeMp4(reel, audio, onProgress) {
     video.encode(frame, { keyFrame: i % (FPS * 2) === 0 });
     frame.close();
     while (video.encodeQueueSize > 6) await new Promise((r) => setTimeout(r, 2));
-    if (i % 10 === 0) {
+    if (i % 15 === 0) {
       onProgress?.(i / frames);
-      await new Promise((r) => setTimeout(r, 0));
+      await yieldFast();
     }
   }
   await video.flush();

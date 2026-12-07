@@ -2,14 +2,20 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\FetchContributorTablesJob;
 use App\Jobs\FetchSpeakersSponsorsSessionsJob;
 use App\Jobs\ParseAttendeeRosterJob;
 use App\Models\Event;
 use App\Models\FetchLog;
 use App\Rules\NotPrivateNetworkUrl;
+use App\Services\UnexpectedResponseException;
 use App\Services\WordCampNormalizer;
 use App\Services\WordCampRestClient;
+use App\Support\FetchError;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -374,5 +380,38 @@ class DataResilienceTest extends TestCase
         $ashishId = $event->attendeeRoster()->where('name', 'Ashish Dwivedi')->value('id');
         $this->assertContains('microsponsor', $roles[$minaId]['roles'] ?? []);
         $this->assertContains('volunteer', $roles[$ashishId]['roles'] ?? []);
+    }
+
+    public function test_roster_and_table_http_errors_do_not_leak_raw_html_into_fetch_log(): void
+    {
+        $event = $this->event();
+        Http::fake([
+            self::SITE.'/attendees/' => Http::response('<!DOCTYPE html><html><body>Not found</body></html>', 404),
+            self::SITE.'/wp-json/wp/v2/search*' => Http::response('<html><body>Bad Gateway</body></html>', 502),
+        ]);
+
+        try {
+            ParseAttendeeRosterJob::dispatchSync($event);
+            $this->fail('Expected RequestException on 404');
+        } catch (RequestException) {
+        }
+
+        (new FetchContributorTablesJob($event))->handle();
+
+        $rosterLog = FetchLog::where('event_id', $event->id)->where('job_type', 'roster')->latest('id')->firstOrFail();
+        $this->assertSame('error', $rosterLog->status);
+        $this->assertSame('the site answered HTTP 404', $rosterLog->message);
+
+        $tablesLog = FetchLog::where('event_id', $event->id)->where('job_type', 'tables')->latest('id')->firstOrFail();
+        $this->assertSame('error', $tablesLog->status);
+        $this->assertSame('Could not read the site: the site answered HTTP 502', $tablesLog->message);
+    }
+
+    public function test_fetch_error_formats_exceptions_cleanly(): void
+    {
+        $this->assertSame('the site could not be reached', FetchError::describe(new ConnectionException('cURL error 28')));
+        $this->assertSame('another refresh is already running', FetchError::describe(new LockTimeoutException('timeout')));
+        $this->assertSame('bad payload', FetchError::describe(new UnexpectedResponseException("bad\n  payload")));
+        $this->assertSame('line1 line2', FetchError::describe(new \RuntimeException("line1\n  <b>line2</b>")));
     }
 }

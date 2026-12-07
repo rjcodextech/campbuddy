@@ -31,8 +31,10 @@ export function avatarUrls(entries, extraUrls = []) {
 
   for (const entry of entries ?? []) {
     try {
-      const url = new URL(entry?.photo_url || entry?.gravatar_url || '');
-      if (url.protocol === 'https:' && isAllowedPhotoHost(url.host)) found.add(url.href);
+      const raw = entry?.photo_url || entry?.gravatar_url || '';
+      const url = new URL(raw, typeof location !== 'undefined' ? location.origin : 'https://campbuddy.club');
+      const allowHttpLocal = typeof raw === 'string' && raw.startsWith('/storage/') && url.protocol === 'http:';
+      if ((url.protocol === 'https:' || allowHttpLocal) && isAllowedPhotoHost(url.host)) found.add(url.href);
     } catch {
       // No photo, or not an address.
     }

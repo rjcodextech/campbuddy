@@ -114,8 +114,9 @@ class CommandController extends Controller
             $text = $output->fetch();
         } catch (\Throwable $e) {
             $exit = 1;
-            $text = $output->fetch()."\n".$e->getMessage();
-            Log::warning('Admin command failed', ['command' => $line, 'error' => $e->getMessage()]);
+            $reason = \App\Support\FetchError::describe($e);
+            $text = $output->fetch()."\n".$reason;
+            Log::warning('Admin command failed', ['command' => $line, 'error' => $reason]);
         } finally {
             $lock->release();
         }

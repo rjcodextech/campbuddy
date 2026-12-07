@@ -244,8 +244,8 @@ class RosterRoles
                     }
                 }
 
-                $photo = SafeUrl::web($person['avatar_url'] ?? $person['gravatar_url'] ?? null);
-                $gravatar = SafeUrl::web($person['gravatar_url'] ?? null);
+                $photo = SafeUrl::image($person['avatar_url'] ?? $person['gravatar_url'] ?? null);
+                $gravatar = SafeUrl::image($person['gravatar_url'] ?? null);
 
                 $byKey[$key] = [
                     'id' => 'team-'.substr(md5($key), 0, 10),

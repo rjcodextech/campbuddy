@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -139,8 +140,16 @@ fun CampCardTab(slug: String, eventName: String, logo: String?, mark: String? = 
         if (fill.isNotEmpty()) filledIn = true
     }
 
-    val live = saved.complete
-    val shown = if (live) saved else SAMPLE
+    val draftCard = CampCard(
+        name.trim(), role.trim(), company.trim(), city.trim(), interests, ask.trim(),
+        linkedin.trim(), website.trim(), wporg.trim(), twitter.trim(), qrField, visible,
+    )
+    val live = draftCard.complete || saved.complete
+    val shown = when {
+        draftCard.complete -> draftCard
+        saved.complete -> saved
+        else -> SAMPLE
+    }
     val faceData = CardFaceData(eventName, logo, mark, shown, sample = !live)
     val layers = CAMP_CARD_LAYOUTS.associate { (key, _) -> key to rememberGraphicsLayer() }
     var activeStyleIndex by rememberSaveable { mutableStateOf(0) }
@@ -275,7 +284,14 @@ fun CampCardTab(slug: String, eventName: String, logo: String?, mark: String? = 
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = pagePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item(key = "head") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(words("tabs.camp_card"), style = MaterialTheme.typography.headlineSmall)
+                BasicText(
+                    words("tabs.camp_card"),
+                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.ExtraBold, color = brand.ink),
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 15.sp, maxFontSize = 20.sp, stepSize = 0.5.sp),
+                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                )
                 Box(
                     Modifier.size(40.dp).clip(CircleShape).background(brand.peach).clickable(role = Role.Button, onClickLabel = "Open a shared Camp Card") { scannerOpen = true },
                     contentAlignment = Alignment.Center,
@@ -390,13 +406,29 @@ fun CampCardTab(slug: String, eventName: String, logo: String?, mark: String? = 
             item(key = "on-card") {
                 FormCard("On your card", "Choose what's visible and where your QR code goes.") {
                     val draft = CampCard(linkedin = linkedin, website = website, wordpressOrg = wporg, twitter = twitter)
+                    val activeQr = qrField?.takeIf { draft.link(it) != null } ?: CampCard.LINK_FIELDS.firstOrNull { draft.link(it) != null }
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("QR code links to", style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf("linkedin" to "LinkedIn", "website" to "Website", "wordpressOrg" to "WordPress.org", "twitter" to "X / Twitter").forEach { (field, label) ->
                                 val has = draft.link(field) != null
-                                Box(Modifier.drawBehind { if (!has) drawRect(Color.White.copy(alpha = 0.45f)) }) {
-                                    ChoicePill(label, selected = has && (qrField ?: CampCard.LINK_FIELDS.firstOrNull { draft.link(it) != null }) == field) { if (has) qrField = field }
+                                Box(Modifier.graphicsLayer { alpha = if (has) 1f else 0.42f }) {
+                                    ChoicePill(label, selected = has && activeQr == field) {
+                                        if (has) {
+                                            qrField = field
+                                            if (saved.complete && saved.link(field) != null) {
+                                                val updated = CampCard(
+                                                    saved.name, saved.role, saved.company, saved.city, saved.interests,
+                                                    saved.askMeAbout, saved.linkedin, saved.website, saved.wordpressOrg, saved.twitter,
+                                                    field, saved.visible,
+                                                )
+                                                env.user.saveCard(updated.toMap())
+                                                saved = updated
+                                            }
+                                        } else {
+                                            note = "Fill in $label above first to point your QR code there."
+                                        }
+                                    }
                                 }
                             }
                         }

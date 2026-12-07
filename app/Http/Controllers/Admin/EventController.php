@@ -16,6 +16,7 @@ use App\Support\EventData;
 use App\Support\EventEdits;
 use App\Support\EventListing;
 use App\Support\EventTime;
+use App\Support\FetchError;
 use App\Support\SvgGuard;
 use Closure;
 use Illuminate\Http\RedirectResponse;
@@ -324,11 +325,14 @@ class EventController extends Controller
         @set_time_limit(120);
 
         $startedAt = now()->subSecond();
+        $error = null;
 
         try {
             $run();
-        } catch (Throwable) {
-            // Already written to the fetch log (and the app log) by the job itself.
+        } catch (Throwable $e) {
+            // Already written to the fetch log (and the app log) by the job itself,
+            // except when the job failed before reaching its logger (e.g. a lock timeout).
+            $error = $e;
         }
 
         $log = $event->fetchLogs()
@@ -338,10 +342,14 @@ class EventController extends Controller
             ->latest('id')
             ->first();
 
+        $fallback = $error !== null
+            ? FetchError::describe($error)
+            : 'nothing was recorded. Check the application log (storage/logs) for details.';
+
         [$level, $message] = match ($log?->status) {
             'ok' => ['status', "{$success} — {$log->message}"],
             'partial' => ['warning', "{$success}, with problems — {$log->message}"],
-            null => ['error', "{$failure} — nothing was recorded. Check the application log (storage/logs) for details."],
+            null => ['error', "{$failure} — {$fallback}"],
             default => ['error', "{$failure} — {$log->message}"],
         };
 

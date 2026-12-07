@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
@@ -80,22 +81,27 @@ fun OnboardingCard(onDone: () -> Unit) {
         if (skipAll) onDone() else done = profile
     }
 
-    // Invitation card stays on Picker; tapping "Let's go" opens the dedicated M03 Personalize flow so Continue & Skip stay pinned at the bottom.
-    val shape = RoundedCornerShape(brand.radius.dp)
+    // Boarding-pass ticket invitation card matching the website's .ob__intro (stub + vertical perforation + body).
+    val shape = Radii.card
     if (!started && done == null) {
-        Column(
-            Modifier.fillMaxWidth().clip(shape).background(brand.surface).border(1.dp, brand.line, shape),
+        Row(
+            Modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(shape).background(Color.White).border(1.dp, brand.line, shape)
+                .verticalTicketPerforation(atX = 82.dp, line = brand.line, ground = brand.background),
         ) {
-            Box(Modifier.fillMaxWidth().height(3.dp).background(brand.primary))
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    "Optional · 30 seconds",
-                    style = MaterialTheme.typography.labelMedium.copy(color = brand.primaryText, fontWeight = FontWeight.Bold),
-                    modifier = Modifier.background(brand.peach, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 2.dp),
-                )
+            Column(
+                Modifier.width(82.dp).fillMaxHeight().background(brand.peach).padding(horizontal = 6.dp, vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+            ) {
+                Text("OPTIONAL", style = MaterialTheme.typography.labelSmall.copy(color = brand.primaryText, fontWeight = FontWeight.Bold, fontSize = 10.sp))
+                Text("5", style = MaterialTheme.typography.headlineSmall.copy(color = brand.ink, fontWeight = FontWeight.ExtraBold, fontSize = 26.sp, lineHeight = 28.sp))
+                Text("quick taps", style = MaterialTheme.typography.labelSmall.copy(color = brand.muted, fontSize = 10.sp))
+                Text("~30 sec", style = MaterialTheme.typography.labelSmall.copy(color = brand.muted, fontSize = 10.sp), modifier = Modifier.padding(top = 4.dp))
+            }
+            Column(Modifier.weight(1f).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(words("onboarding.title"), style = MaterialTheme.typography.titleLarge)
                 Text(words("onboarding.lead"), style = MaterialTheme.typography.bodyMedium.copy(color = brand.muted))
-                Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     QuietButton(words("onboarding.not_now"), { finish(skipAll = true) }, Modifier.weight(1f))
                     PrimaryButton(words("onboarding.start") + " →", { started = true }, Modifier.weight(1f))
                 }

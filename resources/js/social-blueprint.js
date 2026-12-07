@@ -65,27 +65,70 @@ function glow(ctx, W, H, x, y, r, color, a, T) {
   ctx.fillRect(0, 0, W, H);
 }
 
-/** The ground: near-white to a hint of the event's paper, two glows, the blueprint grid, a few tinted cells, two light streaks. */
-export function paintBlueprintGround(ctx, W, H, c, seed, T, effects = {}, time = 0) {
-  const base = ctx.createLinearGradient(0, 0, 0, H);
+const bpGroundCache = new Map();
+function bpStaticLayers(W, H, c, effects, T) {
+  const dots = effects.dots !== false;
+  const waves = effects.waves !== false;
+  const key = `${W}x${H}|${c.white}|${c.paper}|${c.from}|${c.to}|${c.ink}|${dots ? 1 : 0}|${waves ? 1 : 0}`;
+  let cached = bpGroundCache.get(key);
+  if (cached) return cached;
+  const baseCanvas = document.createElement('canvas');
+  baseCanvas.width = W;
+  baseCanvas.height = H;
+  const bctx = baseCanvas.getContext('2d');
+  const base = bctx.createLinearGradient(0, 0, 0, H);
   base.addColorStop(0, c.white);
   base.addColorStop(1, T.mix(c.paper, c.white, 0.35));
-  ctx.fillStyle = base;
-  ctx.fillRect(0, 0, W, H);
+  bctx.fillStyle = base;
+  bctx.fillRect(0, 0, W, H);
+
+  const overCanvas = document.createElement('canvas');
+  overCanvas.width = W;
+  overCanvas.height = H;
+  const octx = overCanvas.getContext('2d');
+  if (dots) {
+    const cell = 36;
+    for (let x = cell; x < W; x += cell) {
+      const major = Math.round(x / cell) % 5 === 0;
+      octx.fillStyle = T.alpha(major ? c.from : c.ink, major ? 0.08 : 0.04);
+      octx.fillRect(x, 0, major ? 1.5 : 1, H);
+    }
+  }
+  if (waves) {
+    octx.lineCap = 'round';
+    [[c.from, 0.16, 0.74], [c.to, 0.14, 0.78]].forEach(([col, a, at], i) => {
+      octx.strokeStyle = T.alpha(col, a);
+      octx.lineWidth = 10 - i * 3;
+      octx.beginPath();
+      octx.moveTo(-20, H * at + 40);
+      octx.lineTo(W * 0.16, H * at);
+      octx.moveTo(W * 0.84, H * (at - 0.1) + 40);
+      octx.lineTo(W + 20, H * (at - 0.1));
+      octx.stroke();
+    });
+  }
+  if (bpGroundCache.size >= 16) bpGroundCache.delete(bpGroundCache.keys().next().value);
+  cached = { baseCanvas, overCanvas };
+  bpGroundCache.set(key, cached);
+  return cached;
+}
+
+/** The ground: near-white to a hint of the event's paper, two glows, the blueprint grid, a few tinted cells, two light streaks. */
+export function paintBlueprintGround(ctx, W, H, c, seed, T, effects = {}, time = 0) {
+  const { baseCanvas, overCanvas } = bpStaticLayers(W, H, c, effects, T);
+  ctx.drawImage(baseCanvas, 0, 0, W, H);
   // In a reel the glows drift and the grid slides slowly upward; a post is the frame at time 0.
   if (effects.glow !== false) {
     glow(ctx, W, H, W * 0.88 + Math.sin(time * 0.3) * 50, H * 0.14 + Math.cos(time * 0.25) * 40, W * 0.62, c.glowA, 0.14, T);
     glow(ctx, W, H, W * 0.08 + Math.cos(time * 0.27) * 50, H * 0.8 + Math.sin(time * 0.2) * 40, W * 0.62, c.glowB, 0.13, T);
   }
+  if (effects.dots !== false || effects.waves !== false) {
+    ctx.drawImage(overCanvas, 0, 0, W, H);
+  }
   if (effects.dots !== false) {
     const cell = 36;
     const pan = (time * 6) % (cell * 5);
     ctx.save();
-    for (let x = cell; x < W; x += cell) {
-      const major = Math.round(x / cell) % 5 === 0;
-      ctx.fillStyle = T.alpha(major ? c.from : c.ink, major ? 0.08 : 0.04);
-      ctx.fillRect(x, 0, major ? 1.5 : 1, H);
-    }
     for (let y = cell - pan; y < H; y += cell) {
       const major = Math.round((y + pan) / cell) % 5 === 0;
       ctx.fillStyle = T.alpha(major ? c.from : c.ink, major ? 0.08 : 0.04);
@@ -102,22 +145,6 @@ export function paintBlueprintGround(ctx, W, H, c, seed, T, effects = {}, time =
       ctx.fillStyle = T.alpha(c.tones[i % c.tones.length], 0.06);
       ctx.fillRect(cx, cy, size, size);
     }
-    ctx.restore();
-  }
-  if (effects.waves !== false) {
-    // Two thin streaks across the lower corners (the covers' light trails).
-    ctx.save();
-    ctx.lineCap = 'round';
-    [[c.from, 0.16, 0.74], [c.to, 0.14, 0.78]].forEach(([col, a, at], i) => {
-      ctx.strokeStyle = T.alpha(col, a);
-      ctx.lineWidth = 10 - i * 3;
-      ctx.beginPath();
-      ctx.moveTo(-20, H * at + 40);
-      ctx.lineTo(W * 0.16, H * at);
-      ctx.moveTo(W * 0.84, H * (at - 0.1) + 40);
-      ctx.lineTo(W + 20, H * (at - 0.1));
-      ctx.stroke();
-    });
     ctx.restore();
   }
 }

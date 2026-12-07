@@ -7,12 +7,14 @@ use App\Models\Event;
 use App\Models\FetchLog;
 use App\Services\ContributorDayParser;
 use App\Support\ContributorTables;
+use App\Support\FetchError;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
 
@@ -51,7 +53,9 @@ class FetchContributorTablesJob implements ShouldQueue
         try {
             [$found, $pages] = $this->read();
         } catch (Throwable $e) {
-            $this->log('error', 'Could not read the site: '.mb_substr($e->getMessage(), 0, 300));
+            $reason = FetchError::describe($e);
+            Log::warning('FetchContributorTablesJob failed', ['event_id' => $this->event->id, 'error' => $reason]);
+            $this->log('error', 'Could not read the site: '.$reason);
 
             return;
         }

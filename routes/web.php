@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\ErrorsController;
 use App\Http\Controllers\Admin\EventController;
 use App\Http\Controllers\Admin\EventManagerActivityController;
 use App\Http\Controllers\Admin\EventManagerController;
+use App\Http\Controllers\Admin\EventPhotosController;
 use App\Http\Controllers\Admin\FeedbackController;
 use App\Http\Controllers\Admin\FreeStealController;
 use App\Http\Controllers\Admin\MediaController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\Admin\ReportsController;
 use App\Http\Controllers\Admin\RosterController;
 use App\Http\Controllers\Admin\ScheduleDelayController;
 use App\Http\Controllers\Admin\SocialController;
+use App\Http\Controllers\Admin\SponsorLogoController;
 use App\Http\Controllers\Admin\UsagePostController;
 use App\Http\Controllers\AppPushController;
 use App\Http\Controllers\CalendarFileController;
@@ -288,6 +290,10 @@ Route::prefix('admin')->group(function () {
         Route::post('events/{event}/roster/{entry}/roles', [RosterController::class, 'roles'])->name('admin.events.roster.roles');
         Route::post('events/{event}/roster/{entry}/remove-card', [RosterController::class, 'removeCard'])->name('admin.events.roster.remove-card');
 
+        Route::get('events/{event}/photos', [EventPhotosController::class, 'index'])->name('admin.events.photos.index');
+        Route::post('events/{event}/photos', [EventPhotosController::class, 'store'])->name('admin.events.photos.store');
+        Route::delete('events/{event}/photos/{override}', [EventPhotosController::class, 'destroy'])->name('admin.events.photos.destroy');
+
         Route::get('events/{event}/deal-leads', [DealLeadController::class, 'index'])->name('admin.events.deal-leads.index');
         Route::get('events/{event}/deal-leads/export', [DealLeadController::class, 'export'])->name('admin.events.deal-leads.export');
 
@@ -301,6 +307,13 @@ Route::prefix('admin')->group(function () {
         Route::get('media', [MediaController::class, 'index'])->name('admin.media.index');
         Route::post('media', [MediaController::class, 'store'])->name('admin.media.store');
         Route::delete('media/{media}', [MediaController::class, 'destroy'])->name('admin.media.destroy');
+
+        Route::get('sponsor-logos', [SponsorLogoController::class, 'index'])->name('admin.sponsor-logos.index');
+        Route::post('sponsor-logos', [SponsorLogoController::class, 'store'])->name('admin.sponsor-logos.store');
+        Route::post('sponsor-logos/sync-missing', [SponsorLogoController::class, 'syncMissing'])->name('admin.sponsor-logos.sync-missing');
+        Route::put('sponsor-logos/{sponsorLogo}', [SponsorLogoController::class, 'update'])->name('admin.sponsor-logos.update');
+        Route::post('sponsor-logos/{sponsorLogo}/apply', [SponsorLogoController::class, 'apply'])->name('admin.sponsor-logos.apply');
+        Route::delete('sponsor-logos/{sponsorLogo}', [SponsorLogoController::class, 'destroy'])->name('admin.sponsor-logos.destroy');
     });
 
     require __DIR__.'/auth.php';

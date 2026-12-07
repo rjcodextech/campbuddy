@@ -24,6 +24,10 @@ class SocialImageProxy
 
     public static function allowed(string $url): bool
     {
+        if (str_starts_with($url, '/storage/') && ! str_contains($url, '..')) {
+            return true;
+        }
+
         $parts = parse_url($url);
         if (! in_array($parts['scheme'] ?? '', ['http', 'https'], true) || empty($parts['host'])) {
             return false;
@@ -150,20 +154,8 @@ class SocialImageProxy
                 $saved++;
                 continue;
             }
-            try {
-                $response = Http::timeout(10)->retry(2, 200)->get($url);
-                if (! $response->successful()) {
-                    continue;
-                }
-                $type = (string) $response->header('Content-Type');
-                if (! str_starts_with($type, 'image/') || strlen($response->body()) > self::MAX_BYTES) {
-                    continue;
-                }
-                $disk->put($path, $response->body());
-                $disk->put($path.'.type', $type);
+            if (self::cacheRemoteAsset($url, $path, false, true)) {
                 $saved++;
-            } catch (Throwable) {
-                // Keep moving, will retry on next run
             }
         }
 
@@ -202,26 +194,19 @@ class SocialImageProxy
 
     public static function respond(string $url): Response
     {
+        if ($local = self::serveOwnPublicStorage($url)) {
+            return $local;
+        }
+
         abort_unless(self::allowed($url), 404);
 
         $path = 'social-cache/'.sha1($url);
         $disk = Storage::disk('local');
 
         if (! $disk->exists($path)) {
-            try {
-                $response = Http::timeout(10)->get($url);
-            } catch (Throwable) {
-                abort(404);
-            }
-            $type = (string) $response->header('Content-Type');
             $font = (bool) preg_match('/\.(woff2?)$/i', (string) parse_url($url, PHP_URL_PATH), $ext);
-            if ($font) {
-                // The site's own font files (its headings and text), served as fonts whatever the host labels them.
-                $type = strtolower($ext[1]) === 'woff2' ? 'font/woff2' : 'font/woff';
-            }
-            abort_unless($response->successful() && ($font || str_starts_with($type, 'image/')) && strlen($response->body()) <= self::MAX_BYTES, 404);
-            $disk->put($path, $response->body());
-            $disk->put($path.'.type', $type);
+            $fontType = $font ? (strtolower($ext[1]) === 'woff2' ? 'font/woff2' : 'font/woff') : null;
+            abort_unless(self::cacheRemoteAsset($url, $path, $font, false, $fontType), 404);
         }
 
         return response($disk->get($path), 200, [
@@ -231,5 +216,72 @@ class SocialImageProxy
             'Access-Control-Allow-Origin' => '*',
             'Access-Control-Allow-Methods' => 'GET, OPTIONS',
         ]);
+    }
+
+    private static function serveOwnPublicStorage(string $url): ?Response
+    {
+        $urlPath = (string) parse_url($url, PHP_URL_PATH);
+        if (! str_starts_with($urlPath, '/storage/')) {
+            return null;
+        }
+
+        $relative = ltrim(substr($urlPath, strlen('/storage/')), '/');
+        if ($relative === '' || str_contains($relative, '..')) {
+            return null;
+        }
+
+        $ext = strtolower(pathinfo($relative, PATHINFO_EXTENSION));
+        $types = [
+            'png' => 'image/png',
+            'jpg' => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'gif' => 'image/gif',
+            'webp' => 'image/webp',
+            'avif' => 'image/avif',
+            'ico' => 'image/x-icon',
+            'svg' => 'image/svg+xml',
+        ];
+        $publicDisk = Storage::disk('public');
+        if (! isset($types[$ext]) || ! $publicDisk->exists($relative)) {
+            return null;
+        }
+
+        return response($publicDisk->get($relative), 200, [
+            'Content-Type' => $types[$ext],
+            'Cache-Control' => 'private, max-age=86400',
+            'X-Content-Type-Options' => 'nosniff',
+            'Access-Control-Allow-Origin' => '*',
+            'Access-Control-Allow-Methods' => 'GET, OPTIONS',
+        ]);
+    }
+
+    private static function cacheRemoteAsset(string $url, string $cachePath, bool $font, bool $withRetry, ?string $fontType = null): bool
+    {
+        $disk = Storage::disk('local');
+        $candidates = $font ? [$url] : (RemoteImageFetcher::candidatesFor($url) ?: [$url]);
+
+        foreach ($candidates as $candidate) {
+            if (! self::allowed($candidate)) {
+                continue;
+            }
+            try {
+                $client = Http::timeout(10);
+                if ($withRetry) {
+                    $client = $client->retry(2, 200);
+                }
+                $response = $client->get($candidate);
+            } catch (Throwable) {
+                continue;
+            }
+            $type = $font ? (string) $fontType : (string) $response->header('Content-Type');
+            if ($response->successful() && ($font || str_starts_with($type, 'image/')) && strlen($response->body()) <= self::MAX_BYTES) {
+                $disk->put($cachePath, $response->body());
+                $disk->put($cachePath.'.type', $type);
+
+                return true;
+            }
+        }
+
+        return false;
     }
 }
