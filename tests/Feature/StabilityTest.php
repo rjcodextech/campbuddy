@@ -92,6 +92,7 @@ class StabilityTest extends TestCase
 
     public function test_the_scheduler_writes_its_heartbeat(): void
     {
+        $this->travelTo(now()->setTime(5, 0));
         $this->artisan('schedule:run')->assertSuccessful();
 
         $this->assertNotNull(Cache::get(SystemHealth::HEARTBEAT_KEY));

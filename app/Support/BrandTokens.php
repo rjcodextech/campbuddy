@@ -95,22 +95,6 @@ class BrandTokens
 
     public const BANNED = ['revolutionary', 'game-changer', 'seamless', 'unlock', 'elevate', 'supercharge'];
 
-    /** [size, use] (§8). */
-    public const SOCIAL_SIZES = [
-        ['1080 × 1080', 'Square post'],
-        ['1080 × 1350', 'Portrait post (default)'],
-        ['1080 × 1920', 'Story / reel cover'],
-        ['1200 × 630', 'Open Graph (link previews)'],
-    ];
-
-    /** [part, seconds, what, colour] (§9). */
-    public const REEL_BEATS = [
-        ['Hook', '0–2 s', 'The event or the result, big. No logo.', '#E39D1C'],
-        ['Context', '2–6 s', 'Why it matters to this person.', '#047A7C'],
-        ['Value', '6–25 s', 'One idea per cut, a cut every 2–3 s; the progress bar runs under the header.', '#C33A19'],
-        ['Payoff + CTA', '25–30 s', 'One call: scan, or open campbuddy.club. Brand bar + WPSimplified credit.', '#721313'],
-    ];
-
     /** WCAG contrast ratio of two #RRGGBB colours. */
     public static function contrast(string $a, string $b): float
     {

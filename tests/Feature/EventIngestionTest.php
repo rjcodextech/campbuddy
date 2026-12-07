@@ -163,7 +163,7 @@ class EventIngestionTest extends TestCase
     {
         $roster = $this->scheduled('ingest-attendee-roster');
 
-        $this->assertSame('0 0,12 * * *', $roster->expression);
+        $this->assertSame('0 5,17 * * *', $roster->expression);
 
         $active = $this->event(['slug' => 'a', 'status' => 'active']);
         $this->event(['slug' => 'b', 'status' => 'approved']);
@@ -181,7 +181,7 @@ class EventIngestionTest extends TestCase
     {
         $worker = $this->scheduled('work-queue');
 
-        $this->assertSame('* * * * *', $worker->expression);
+        $this->assertSame('0 5,17 * * *', $worker->expression);
         $this->assertTrue($worker->withoutOverlapping, 'a slow run must not stack up under the next minute\'s');
         $this->assertTrue($worker->filtersPass(app()), 'runs on the database queue');
 
@@ -192,9 +192,13 @@ class EventIngestionTest extends TestCase
     public function test_the_queue_worker_is_scheduled_after_every_task_that_feeds_it(): void
     {
         app(Kernel::class)->bootstrap();
-        $names = collect(app(Schedule::class)->events())->map->description->values();
+        $events = collect(app(Schedule::class)->events());
+        $names = $events->map->description->values();
 
         $this->assertSame('work-queue', $names->last(), 'it has to run last to see what this minute queued');
+        foreach ($events as $scheduled) {
+            $this->assertSame('0 5,17 * * *', $scheduled->expression, "{$scheduled->description} must run every 12h at 5 AM and 5 PM only");
+        }
     }
 
     /** End to end: a queued job really gets run by the scheduler's worker. */
@@ -228,7 +232,7 @@ class EventIngestionTest extends TestCase
         Queue::fake();
 
         $backfill = $this->scheduled('backfill-event-branding');
-        $this->assertSame('30 2,14 * * *', $backfill->expression);
+        $this->assertSame('0 5,17 * * *', $backfill->expression);
         $backfill->run(app());
 
         Queue::assertPushed(FetchBrandingAssetsJob::class, 1);

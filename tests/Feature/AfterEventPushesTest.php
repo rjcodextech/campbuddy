@@ -142,6 +142,6 @@ class AfterEventPushesTest extends TestCase
     public function test_it_runs_every_hour(): void
     {
         $event = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())->first(fn ($e) => $e->description === 'send-after-event-pushes');
-        $this->assertSame('10 * * * *', $event?->expression);
+        $this->assertSame('0 5,17 * * *', $event?->expression);
     }
 }

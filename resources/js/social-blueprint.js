@@ -21,7 +21,7 @@ export function blueprintColors(pal, T) {
     white,
     ink,
     paper: pal.paper,
-    muted: T.readableOn([T.mix(ink, white, 0.3), T.mix(ink, white, 0.18), ink], [white]),
+    muted: T.readableOn([T.mix(ink, white, 0.22), T.mix(ink, white, 0.12), ink], [white, T.mix(white, pal.secondary, 0.18)]),
     accent: strong(pal.primary),
     from: strong(pal.primary),
     to: tones[1] ?? strong(pal.secondary),

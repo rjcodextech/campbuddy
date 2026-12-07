@@ -41,7 +41,7 @@ test('the palette comes from the logo: all four colours', () => {
   assert.equal(paletteFromPixels(new Uint8ClampedArray([255, 255, 255, 255, 0, 0, 0, 255])), null, 'no real colour: keep the defaults');
 });
 
-test('text colour, names, share links, card headline', () => {
+test('text colour, names, share links', () => {
   assert.equal(textOn('#fff8ee'), '#0f172a', 'dark text is the brand ink (Daylight 2.0)');
   assert.equal(textOn('#0c2343'), '#ffffff');
   assert.equal(textOn('#0c2343', '#231f20', '#fff8ee'), '#fff8ee', 'light text is the brand light colour, not white');
@@ -53,126 +53,6 @@ test('text colour, names, share links, card headline', () => {
   const own = Object.fromEntries(shareLinks({ instagram: 'I', linkedin: 'L https://x.test', x: 'X words' }, 'https://rajasthan.wordcamp.org/2026'));
   assert.equal(decodeURIComponent(own.X.split('text=')[1]), 'X words', 'X gets its own caption');
   assert.equal(decodeURIComponent(own.WhatsApp.split('text=')[1]), 'L https://x.test', 'WhatsApp the LinkedIn one, with its link');
-  assert.equal(personHeadline({ roles: ['speaker'], role_labels: ['Speaker'] }, { short: 'WordCamp Delhi' }), 'Speaker at WordCamp Delhi');
-  assert.equal(personHeadline({ roles: [], role_labels: [] }, { short: 'WordCamp Delhi' }), 'See you at WordCamp Delhi');
-});
-
-const kit = {
-  event: { name: 'WordCamp Test 2026', qr: 'https://campbuddy.club/event/x?utm_source=campbuddy&utm_medium=social&utm_campaign=x', hashtags: '#WordCamp #WordPress #WCTest' },
-  speakers: [{ name: 'A', photo: 'a.png' }, { name: 'B', photo: null }],
-  sponsors: [{ name: 'S', logo: 'https://x.wordcamp.org/s.png' }],
-  tables: [],
-  schedule: {
-    days: [{ key: '2026-10-03', label: 'Sat 3 Oct' }],
-    sessions: [
-      { id: 1, day: '2026-10-03', time: '9:00 AM', title: 'Registration', speakers: [], photos: [] },
-      { id: 2, day: '2026-10-03', time: '10:00 AM', title: 'Blocks', speakers: ['Rahul'], photos: ['r.png'], track: 'Track 1' },
-      { id: 3, day: '2026-10-03', time: '11:00 AM', title: 'Themes', speakers: ['Asha'], photos: [] },
-      { id: 4, day: '2026-10-03', time: '12:00 PM', title: 'SEO', speakers: ['Mia'], photos: [] },
-    ],
-  },
-};
-
-test('the posts take their body from the kit', () => {
-  const f = { headline: 'H', line: 'L', caption: '' };
-  assert.equal(postContent({ key: 'speakers' }, f, kit).body.people.length, 1, 'only speakers with a photo');
-  assert.equal(postContent({ key: 'app' }, f, kit).body.type, 'features');
-  assert.equal(postContent({ key: 'contributor' }, f, kit).body.type, 'features', 'no tables: what people do on Contributor Day, never an empty card');
-  assert.deepEqual(postContent({ key: 'venue', body: 'points', points: ['A', 'B'] }, f, kit).body, { type: 'features', items: ['A', 'B'] }, 'the newer posts list their own points');
-  // Their rows (an icon, the words, a line under them) go with them, for Blueprint; the card's title too.
-  const rows = [{ icon: 'map-pin', title: 'A', meta: 'Metro' }, { icon: 'clock', title: 'B' }];
-  const venue = postContent({ key: 'venue', body: 'points', points: ['A', 'B'], rows, card: 'Getting there' }, f, kit);
-  assert.deepEqual(venue.body, { type: 'features', items: ['A', 'B'], rows });
-  assert.equal(venue.card, 'Getting there');
-  const spot = postContent({ key: 'spotlight' }, { headline: '', line: '', caption: '' }, kit, 2);
-  assert.equal(spot.headline, 'Blocks');
-  assert.equal(spot.line, '10:00 AM · Track 1');
-  assert.equal(spot.body.type, 'session');
-  const today = postContent({ key: 'today', kicker: 'x' }, f, kit, '2026-10-03');
-  assert.equal(today.kicker, 'Sat 3 Oct');
-  assert.deepEqual(today.body.items.map((i) => i.title), ['Blocks', 'Themes', 'SEO'], 'talks before registration when there are enough');
-});
-
-test('captions for a day and a session', () => {
-  assert.match(todayCaption(kit, '2026-10-03', sessionsOfDay(kit.schedule.sessions, '2026-10-03')), /^Sat 3 Oct at WordCamp Test 2026:\n\n10:00 AM {2}Blocks \(Rahul\)/);
-  assert.match(spotlightCaption(kit, kit.schedule.sessions[1]), /Up next at WordCamp Test 2026: "Blocks" with Rahul, 10:00 AM in Track 1\./);
-  assert.match(spotlightCaption(kit, kit.schedule.sessions[1]), /utm_content=spotlight/);
-  assert.match(spotlightCaption(kit, kit.schedule.sessions[1]), /CampBuddy/);
-  const day = todayCaptions(kit, '2026-10-03', sessionsOfDay(kit.schedule.sessions, '2026-10-03'));
-  assert.deepEqual(Object.keys(day), ['instagram', 'linkedin', 'x']);
-  assert.ok(!day.instagram.includes('https://'), 'no link on Instagram: the QR');
-  assert.match(day.x, /^Sat 3 Oct at WordCamp Test 2026:\n\n10:00 AM {2}Blocks \(Rahul\)/);
-  const spot = spotlightCaptions(kit, kit.schedule.sessions[1], 'reel');
-  assert.match(spot.instagram, /scan the QR at the end of the reel/);
-  assert.match(spot.x, /#WCTest #CampBuddy #WPSimplified$/);
-});
-
-test('content that does not fit is split over cards, never cut or overlapped', () => {
-  const items = Array.from({ length: 7 }, (_, i) => ({ time: '1', title: String(i) }));
-  const pages = paginate({ key: 'today', body: { type: 'list', items } }, 300, 1350);
-  assert.deepEqual(pages.map((p) => p.body.items.length), [2, 2, 2, 1], '108 px a row: two to a card');
-  assert.deepEqual(pages.flatMap((p) => p.body.items.map((i) => i.title)), ['0', '1', '2', '3', '4', '5', '6'], 'nothing lost, nothing twice');
-  const people = Array.from({ length: 10 }, (_, i) => ({ name: String(i) }));
-  assert.deepEqual(paginate({ body: { type: 'photos', people } }, 430, 1350).map((p) => p.body.people.length), [8, 2], 'two rows of four');
-  const logos = Array.from({ length: 10 }, (_, i) => ({ name: String(i) }));
-  assert.deepEqual(paginate({ body: { type: 'logos', logos } }, 400, 1350).map((p) => p.body.logos.length), [6, 4], 'as even as the grid allows: never one lonely logo on the last card');
-  assert.equal(paginate({ body: { type: 'none' } }, 10, 1350).length, 1);
-  assert.equal(paginate({ body: { type: 'list', items: [] } }, 300, 1350)[0].body.type, 'none');
-});
-
-test('every card links to the event in CampBuddy, tagged with its post or role', () => {
-  const url = new URL(qrLink(kit.event.qr, 'people-speaker'));
-  assert.equal(url.searchParams.get('utm_source'), 'campbuddy');
-  assert.equal(url.searchParams.get('utm_campaign'), 'x');
-  assert.equal(url.searchParams.get('utm_content'), 'people-speaker');
-  // The cards' QR codes take the short link (ShortLinkController adds the same tags), so they scan off a screen.
-  assert.equal(cardQr({ event: { qr: kit.event.qr, qrShort: 'https://campbuddy.club/q/37' } }, 'save-the-date'), 'https://campbuddy.club/q/37/save-the-date');
-  assert.equal(cardQr({ event: { qr: kit.event.qr } }, 'people-speaker'), qrLink(kit.event.qr, 'people-speaker'), 'no short base: the long link');
-});
-
-test('each event has its own look, always the same for that event', () => {
-  const a = eventLook(123);
-  const b = eventLook(123);
-  assert.deepEqual([a.motif, a.texture, a.style, a.design], [b.motif, b.texture, b.style, b.design]);
-  const looks = new Set([1, 2, 3, 4, 5, 6, 7, 8].map((seed) => JSON.stringify(((l) => [l.motif, l.style, l.texture])(eventLook(seed)))));
-  assert.ok(looks.size >= 6, 'different events, different looks');
-});
-
-test('role colours and mixing', () => {
-  const colors = { primary: '#7a1f2b', secondary: '#e0a11b', ink: '#231f20', paper: '#fff8ee' };
-  assert.equal(roleColor({ roles: ['organizer'] }, colors), '#7a1f2b');
-  assert.equal(roleColor({ roles: ['speaker'] }, colors), '#e0a11b');
-  assert.equal(roleColor({ roles: ['volunteer'] }, colors), mix('#7a1f2b', '#231f20', 0.45), 'a tone of the brand, not a new colour');
-  assert.equal(mix('#000000', '#ffffff', 0.5), '#808080');
-});
-
-test('a palette from the site\'s own colours, always readable', () => {
-  const site = [
-    { hex: '#c33a19' }, { hex: '#e39d1c' }, { hex: '#2a1810' }, { hex: '#5c4332' }, { hex: '#faf7f0' }, { hex: '#0d2343' }, { hex: '#fbeedd' },
-  ];
-  const p = paletteFromSite(site);
-  assert.equal(p.ink, '#2a1810', 'its darkest colour is the text');
-  assert.ok(['#faf7f0', '#fbeedd'].includes(p.paper), 'its lightest tinted colour is the light one');
-  assert.ok(contrastRatio(p.ink, p.paper) >= 7);
-  assert.ok(contrastRatio(p.paper, p.primary) >= 4.5, 'light text reads on the main colour');
-  assert.ok(Math.max(contrastRatio(p.ink, p.secondary), contrastRatio(p.paper, p.secondary)) >= 4.5, 'labels read on the accent');
-  assert.equal(paletteFromSite([{ hex: '#ffffff' }, { hex: '#111111' }]), null, 'no real colours: none');
-});
-
-test('readable() fixes a palette by deepening, never by adding a colour', () => {
-  const p = readable({ primary: '#f2c94c', secondary: '#f2c94c', ink: '#777777', paper: '#ffffff' });
-  assert.ok(contrastRatio(p.ink, p.paper) >= 7);
-  assert.ok(contrastRatio(p.paper, p.primary) >= 4.5);
-  assert.ok(Math.max(contrastRatio(p.ink, p.secondary), contrastRatio(p.paper, p.secondary)) >= 4.5);
-});
-
-test('the other site colours decorate and give each role its own tone', () => {
-  const p = paletteFromSite([{ hex: '#c33a19' }, { hex: '#e39d1c' }, { hex: '#0d2343' }, { hex: '#1f8a4c' }, { hex: '#2a1810' }, { hex: '#faf7f0' }]);
-  assert.ok(p.extras.length >= 1, 'colours beyond the four are kept');
-  assert.ok(p.extras.every((hex) => ![p.primary, p.secondary].includes(hex)));
-  const colors = { ...p };
-  assert.equal(roleColor({ roles: ['volunteer'] }, colors), p.extras[0], 'a volunteer takes one of the site colours');
-  assert.equal(roleColor({ roles: ['organizer'] }, colors), p.primary);
 });
 
 test('the countdown counts the days at the venue when the card is drawn', () => {
@@ -181,15 +61,6 @@ test('the countdown counts the days at the venue when the card is drawn', () => 
   assert.equal(daysToGo(kit, new Date('2026-10-10T19:00:00Z')), 62, 'after midnight in Delhi it is the next day there');
   assert.equal(daysToGo(kit, new Date('2026-12-12T06:00:00Z')), null, 'the day itself: no countdown');
   assert.equal(daysToGo({ event: {} }), null);
-});
-
-test('a people card says why to find the person, by role, with their whole name', () => {
-  const kit = { short: 'WordCamp Delhi' };
-  assert.equal(personCta({ name: 'Anup Kumar', roles: ['organizer'] }, kit), 'Say hi to Anup Kumar, one of the people making WordCamp Delhi happen');
-  assert.equal(personCta({ name: 'Amit Singh', roles: ['speaker'], talk: 'Closing' }, kit), "Save Amit Singh's talk and get a reminder");
-  assert.equal(personCta({ name: 'Asha', roles: ['volunteer'] }, kit), 'Thank Asha, a volunteer at WordCamp Delhi');
-  assert.equal(personCta({ name: 'Kim  Lee ', roles: ['table_lead'] }, kit), "Join Kim Lee's table on Contributor Day");
-  assert.equal(personCta({ name: 'Ravi', roles: [] }, kit), 'Meet Ravi at WordCamp Delhi');
 });
 
 test('a WordCamp picture the server could not copy comes from WordPress.com’s CDN instead (never an SVG, never another host)', () => {

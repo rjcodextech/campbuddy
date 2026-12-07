@@ -163,47 +163,7 @@ Write like a friend who has been to WordCamp before.
   - `AGENTS.md` lists the guardrail tests that enforce all this.
 - **Admin / manager panel:** same tokens; paper ground, white cards (radius 20), pill buttons, maroon primary, danger red for deletes, Baloo 2 page titles and stat numbers, Poppins tables.
 
-## 8. Social posts & people cards
-
-Made in Social media (admin / manager / native app). **Daylight** is the
-default design; the older designs stay selectable but follow §8 rules 4–7.
-
-| Kind | Size |
-| --- | --- |
-| Square post | 1080 × 1080 |
-| Portrait post | 1080 × 1350 |
-| Story / Reel cover | 1080 × 1920 |
-| Open Graph | 1200 × 630 |
-
-1. **Colours are the event's own** (from its site) when they pass 4.5:1 on their ground; otherwise fall back to the CampBuddy palette. Bases: Paper (type-led), Ink (people, place photo), Gradient (save the date, countdown).
-2. **Type:** headline in the event site's heading font when we have it, else Baloo 2 800; every other line (kicker, subtitle, names, foot, brand bar) in Poppins.
-3. One **brand bar** at the foot: the CampBuddy × WPSimplified lockup on a paper pill left, globe + `campbuddy.club` pill right, same height, one baseline. Never covered. The event's logo sits at the top of every card.
-4. Headline: one highlighted phrase (1–3 words). ≤ 3 lines. Text ≥ 24px on a 1080 canvas; no ellipsis — shrink, never cut.
-5. Faces never overlap text; full names on one line (shrink, never split). **A name is always whole** (24 Oct 2026, owner): every card, post, reel and caption line says the full name — "Save Amit Singh's talk", never "Save Amit's talk"; where a grid is too narrow the name takes a second line, it is never cut.
-6. Ochre/light accents are never text on paper.
-7. **Export:** PNG master at 2×, stamped 600 DPI, maximum quality; JPEG only where a platform rejects the PNG size.
-8. **No "Free · no sign-up · works offline" line** on any graphic or reel (22 Oct 2026). Captions may still say it.
-9. **Never an empty card:** a post with little to say lists its points (schedule numbers, what you'll find, what's next) instead of leaving the middle blank.
-10. **Fifteen posts, in the order an event is promoted**, each with a tentative day counted back from the event's first day (`SocialPlan`): Save the date (6 weeks before) → Venue (5) → Speakers (4) → Sponsors (3–4) → Schedule (3) → First WordCamp? (2–3) → Contributor Day (2) → Learn with WPSimplified (2) → Get CampBuddy (10 days) → Find your people (1 week) → Countdown (7, 3, 1 day) → Day schedule (each morning) → Session spotlight (30 min before a talk) → Share your moments (during) → Thank you (the day after). The studio shows the plan as a calendar; organizers can get a phone reminder on each day.
-
-## 9. Reels & stories
-
-- 1080 × 1920, 9:16, 30 fps; 20–45s (60s maximum). Current reels: 30s.
-- **Safe zone** (Instagram Reels + YouTube Shorts + WhatsApp status): keep text and faces out of top 250px, bottom 450px, right 180px, left 64px → safe box x 64–900, y 250–1470.
-- Structure: Hook 0–2s (event name / the result, big, no logo) → Context 2–6s → Value 6–25s (one idea per cut, cut every 2–3s) → Payoff + **one** CTA 25–30s (scan / open campbuddy.club).
-- **Progress border** (22 Oct 2026, replaces the progress bar): a 16 px line runs round the whole frame — from the top-left corner, clockwise, back to it on the last frame — over a faint track; main colour on light grounds, the light colour on dark ones, its glow pulsing on the beat. The step pill ("2 OF 7 · Schedule") stays under the event's logo.
-- **List rows** (23 Oct 2026): white cards, one mark column per list sized to its widest mark with 28 px on both sides; a time is set as the hour large with AM / PM small under it, never touching the card's edge; titles and the meta line shrink to fit, they never run into the right edge.
-- Captions burned in: Poppins Bold 64–72px, max two lines, 3–6 words per line.
-- **Branding on every frame** (22 Oct 2026, replaces "logo only on the cover"): the event's logo on a white tile at the top centre of the safe zone; the CampBuddy × WPSimplified lockup on a white pill at its foot centre; the words between the two, never under them.
-- **The end card** carries no event logo: CampBuddy's mark at the top centre, WPSimplified's at the foot centre, and between them one call that fits the reel's topic ("Save their talks in CampBuddy", "See their deals in CampBuddy", "Find your table in CampBuddy"; otherwise "Plan <event> in CampBuddy"), the QR and `campbuddy.club`. It may hold up to four beats longer than the others (time to scan).
-- **Five templates** — Daylight, Stage, Poster, Photo, Minimal — each with its own grounds, entrance (rise, pop, slide, type on), cut on the beat (cut, flash, wipe, zoom, slide), effects (glow, dots, waves, equaliser, sparks, bands, grid) and music (mood, lead, groove, pad).
-- **Every reel tells only its own topic** (24 Oct 2026, owner): the organizers' reel shows the organizers, the sponsors' reel the sponsors, a talk's spotlight that talk — never another reel's speakers, sponsors, schedule or team. Structure: hook → the topic (people one by one with photo and whole name, then **all together**; a list one point per cut under a big 01, 02 …; a big count before a long list: "12 sponsors make it happen") → **one date-and-venue slide** (dates highlighted, venue, and a **"Send this to your WordCamp buddy"** pill — sends take a reel to new people) → the end card. No date slide where the post already is the date (Venue) or the event is over (Thank you); on Coming up the date comes first, then the countdown.
-- **Every reel is unique:** neighbouring reels take different templates and music (key, tempo, chords, arpeggio from its place in the list), with their own picks inside their topic.
-- Cuts land on beats; lines come in on half beats; the highlighted word, big numbers, QR and effects pulse on the beat. Minimum 20 s (`MIN_SECONDS`): a short reel holds its scenes a beat longer each, in turn.
-- Everything is editable per reel in the studio (template, animation, effects, hook words, colours, mood, photos) with a live, looping preview.
-- Export MP4 · H.264 · AAC 48 kHz · 8–12 Mbps. Music never louder than words.
-
-## 10. Native apps (Android & iPhone)
+## 8. Native apps (Android & iPhone)
 
 - Same tokens as the web (Theme.kt defaults equal `_variables.scss`); the server theme can only send values that pass the contrast rules.
 - Baloo 2 + Poppins bundled (TTF); the phone's system font is never used for UI.
@@ -211,7 +171,7 @@ default design; the older designs stay selectable but follow §8 rules 4–7.
 - Status bar on paper: dark icons. Splash: paper ground, centred `logo.png`.
 - App icon: `favicon.png` artwork (wine tile, cream circle) — maskable safe zone kept.
 
-## 11. Before you finish — checklist
+## 9. Before you finish — checklist
 
 - [ ] Only CampBuddy logo files, on the right ground or a paper plate, centred.
 - [ ] Every colour is a token (or equals one). Contrast passes in every state.
@@ -219,5 +179,4 @@ default design; the older designs stay selectable but follow §8 rules 4–7.
 - [ ] Spacing on the 4px scale; radius matches the surface; tap targets ≥ 44px / 48dp.
 - [ ] Deletes are danger red, not maroon.
 - [ ] Copy is plain, friendly, calm and spelled correctly (WordPress, WordCamp, CampBuddy).
-- [ ] Social/reels follow §8/§9; exports at 2×, 600 DPI.
 - [ ] `npm run brand` and the test suite pass.

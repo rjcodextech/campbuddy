@@ -46,126 +46,116 @@ Artisan::command('inspire', function () {
 | it stays listed as "Completed" for three months.
 */
 Schedule::call(function () {
-    Event::whereIn('status', ['approved', 'active'])->get()->filter(fn (Event $event) => EventTime::refreshing($event))->values()->each(function (Event $event, int $index) {
-        FetchSpeakersSponsorsSessionsJob::dispatch($event)->delay(now()->addSeconds($index * 5));
+    Event::whereIn('status', ['approved', 'active'])->get()->filter(fn (Event $event) => EventTime::refreshing($event))->values()->each(function (Event $event) {
+        FetchSpeakersSponsorsSessionsJob::dispatch($event);
     });
-})->twiceDaily(2, 14)->name('ingest-sessions-speakers-sponsors')->withoutOverlapping(30);
+})->twiceDaily(5, 17)->name('ingest-sessions-speakers-sponsors')->withoutOverlapping(30);
 
-// On the event day(s), event-related ingestion runs on every hour for live schedule & roster accuracy.
+// On event day(s), runs on the same 12-hour cadence (5:00 AM & 5:00 PM) as all other scheduled jobs.
 Schedule::call(function () {
     Event::where('status', 'active')
         ->get()
         ->filter(fn (Event $event) => EventTime::isEventDay($event))
         ->values()
-        ->each(function (Event $event, int $index) {
-            FetchSpeakersSponsorsSessionsJob::dispatch($event)->delay(now()->addSeconds($index * 5));
-            FetchEventInfoJob::dispatch($event)->delay(now()->addSeconds($index * 10));
+        ->each(function (Event $event) {
+            FetchSpeakersSponsorsSessionsJob::dispatch($event);
+            FetchEventInfoJob::dispatch($event);
             if ($event->attendeeRoster()->exists()) {
-                ParseAttendeeRosterJob::dispatch($event)->delay(now()->addSeconds($index * 15));
+                ParseAttendeeRosterJob::dispatch($event);
             }
         });
-})->hourly()->name('event-day-hourly-refresh')->withoutOverlapping(30);
+})->twiceDaily(5, 17)->name('event-day-hourly-refresh')->withoutOverlapping(30);
 
-// Event Information (venue, links, contact…) runs twice daily for approved and live events. Admin-typed values are never touched.
+// Event Information (venue, links, contact…) runs twice daily at 5:00 AM and 5:00 PM. Admin-typed values are never touched.
 Schedule::call(function () {
-    Event::whereIn('status', ['approved', 'active'])->get()->filter(fn (Event $event) => EventTime::refreshing($event))->values()->each(function (Event $event, int $index) {
-        FetchEventInfoJob::dispatch($event)->delay(now()->addSeconds($index * 10));
+    Event::whereIn('status', ['approved', 'active'])->get()->filter(fn (Event $event) => EventTime::refreshing($event))->values()->each(function (Event $event) {
+        FetchEventInfoJob::dispatch($event);
     });
-})->cron('10 2,14 * * *')->name('ingest-event-info')->withoutOverlapping(30);
+})->twiceDaily(5, 17)->name('ingest-event-info')->withoutOverlapping(30);
 
-// Twice daily staggered per active event (00:00 and 12:00); upserts new attendees and keeps suppressed entries suppressed.
+// Twice daily at 5:00 AM and 5:00 PM; upserts new attendees and keeps suppressed entries suppressed.
 Schedule::call(function () {
-    Event::where('status', 'active')->get()->filter(fn (Event $event) => EventTime::refreshing($event))->values()->each(function (Event $event, int $index) {
-        ParseAttendeeRosterJob::dispatch($event)->delay(now()->addSeconds($index * 10));
+    Event::where('status', 'active')->get()->filter(fn (Event $event) => EventTime::refreshing($event))->values()->each(function (Event $event) {
+        ParseAttendeeRosterJob::dispatch($event);
     });
-})->twiceDaily(0, 12)->name('ingest-attendee-roster')->withoutOverlapping(30);
+})->twiceDaily(5, 17)->name('ingest-attendee-roster')->withoutOverlapping(30);
 
-// A real photo for everyone on the attendee list (FillMissingPhotosJob), after each roster scrape.
+// A real photo for everyone on the attendee list (FillMissingPhotosJob), on the 12-hour schedule (5:00 AM & 5:00 PM).
 Schedule::call(function () {
-    Event::where('status', 'active')->get()->filter(fn (Event $event) => EventTime::refreshing($event))->values()->each(function (Event $event, int $index) {
-        FillMissingPhotosJob::dispatch($event, retryMissing: true)->delay(now()->addSeconds($index * 20));
+    Event::where('status', 'active')->get()->filter(fn (Event $event) => EventTime::refreshing($event))->values()->each(function (Event $event) {
+        FillMissingPhotosJob::dispatch($event, retryMissing: true);
     });
-})->cron('40 0,12 * * *')->name('fill-missing-photos')->withoutOverlapping(30);
+})->twiceDaily(5, 17)->name('fill-missing-photos')->withoutOverlapping(30);
 
-// Contributor Day teams and table leads from the site's own pages (FetchContributorTablesJob), twice daily.
+// Contributor Day teams and table leads from the site's own pages (FetchContributorTablesJob), twice daily at 5:00 AM and 5:00 PM.
 Schedule::call(function () {
-    Event::whereIn('status', ['approved', 'active'])->get()->filter(fn (Event $event) => EventTime::refreshing($event))->values()->each(function (Event $event, int $index) {
-        FetchContributorTablesJob::dispatch($event)->delay(now()->addSeconds($index * 10));
+    Event::whereIn('status', ['approved', 'active'])->get()->filter(fn (Event $event) => EventTime::refreshing($event))->values()->each(function (Event $event) {
+        FetchContributorTablesJob::dispatch($event);
     });
-})->cron('15 2,14 * * *')->name('fetch-contributor-tables')->withoutOverlapping(30);
+})->twiceDaily(5, 17)->name('fetch-contributor-tables')->withoutOverlapping(30);
 
 Schedule::call(function () {
     Event::whereIn('status', ['approved', 'active'])
         ->where(fn ($q) => $q->whereNull('logo_path')->orWhereNull('favicon_path'))
         ->get()->filter(fn (Event $event) => EventTime::refreshing($event))->values()
-        ->each(function (Event $event, int $index) {
-            FetchBrandingAssetsJob::dispatch($event, onlyMissing: true)->delay(now()->addSeconds($index * 10));
+        ->each(function (Event $event) {
+            FetchBrandingAssetsJob::dispatch($event, onlyMissing: true);
         });
-})->cron('30 2,14 * * *')->name('backfill-event-branding')->withoutOverlapping(30);
+})->twiceDaily(5, 17)->name('backfill-event-branding')->withoutOverlapping(30);
 
-// Proof of life for the admin dashboard: if this stops being written, the
-// cron entry that runs the scheduler isn't running (App\Support\SystemHealth).
+// Proof of life for the admin dashboard: records each 12-hour scheduler run (5:00 AM & 5:00 PM).
 Schedule::call(fn () => Cache::forever(SystemHealth::HEARTBEAT_KEY, now()->toIso8601String()))
-    ->everyMinute()
+    ->twiceDaily(5, 17)
     ->name('heartbeat');
 
-// The reminder window is 5-10 minutes before a session — every
-// minute is the tightest useful cadence without spamming the queue.
-Schedule::job(new SendSessionRemindersJob)->everyMinute()->name('send-session-reminders')->withoutOverlapping(5);
+// Scheduled session reminder sweep on the 12-hour cadence (5:00 AM & 5:00 PM).
+Schedule::job(new SendSessionRemindersJob)->twiceDaily(5, 17)->name('send-session-reminders')->withoutOverlapping(30);
 
-// Day 3 after a WordCamp: one thank-you push per event (rating + PDF export).
-// Hourly, so each venue gets it in its own daytime (the job checks the hour).
-Schedule::job(new SendThankYouPushJob)->hourlyAt(5)->name('send-thank-you-push')->withoutOverlapping(10);
+// Day 3 after a WordCamp: one thank-you push per event (rating + PDF export), twice daily at 5:00 AM & 5:00 PM.
+Schedule::job(new SendThankYouPushJob)->twiceDaily(5, 17)->name('send-thank-you-push')->withoutOverlapping(30);
 
-// Day 7 ("save your data") and day 15 ("take it with you") after a WordCamp:
-// once each per event, in the venue's daytime (the job checks the hour).
-Schedule::job(new SendAfterEventPushesJob)->hourlyAt(10)->name('send-after-event-pushes')->withoutOverlapping(10);
+// Day 7 ("save your data") and day 15 ("take it with you") after a WordCamp: twice daily at 5:00 AM & 5:00 PM.
+Schedule::job(new SendAfterEventPushesJob)->twiceDaily(5, 17)->name('send-after-event-pushes')->withoutOverlapping(30);
 
-// Central discovery, every 2 days — new WordCamps don't appear hourly,
-// and every result lands as a draft pending admin approval. Laravel's
-// scheduler has no built-in "every N days" helper, so this is a raw cron
-// expression: day-of-month divisible by 2 (i.e. every even calendar
-// day), not a rolling 48-hour timer — close enough for a discovery job
-// with no real time pressure.
-Schedule::job(new DiscoverWordCampsJob)->twiceDaily(3, 15)->name('discover-wordcamps')->withoutOverlapping(30);
+// Central discovery, twice daily at 5:00 AM & 5:00 PM.
+Schedule::job(new DiscoverWordCampsJob)->twiceDaily(5, 17)->name('discover-wordcamps')->withoutOverlapping(30);
 
 // Auto-publish a draft once its site is up and it has a real attendee,
-// and archive whatever's dates have already passed — twice daily.
-Schedule::job(new EvaluateEventLifecycleJob)->twiceDaily(1, 13)->name('evaluate-event-lifecycle')->withoutOverlapping(30);
+// and archive whatever's dates have already passed — twice daily at 5:00 AM & 5:00 PM.
+Schedule::job(new EvaluateEventLifecycleJob)->twiceDaily(5, 17)->name('evaluate-event-lifecycle')->withoutOverlapping(30);
 
-// Keeps 7 days plus the newest row of each (event, kind of fetch); runs twice daily.
+// Keeps 7 days plus the newest row of each (event, kind of fetch); runs twice daily at 5:00 AM & 5:00 PM.
 Schedule::call(fn () => FetchLogRetention::prune())
-    ->cron('20 3,15 * * *')
+    ->twiceDaily(5, 17)
     ->name('prune-fetch-log')
     ->withoutOverlapping(30);
-// Automatically cleans unused social media artwork caches and old expired event caches twice daily.
+// Automatically cleans unused social media artwork caches and old expired event caches twice daily at 5:00 AM & 5:00 PM.
 Schedule::call(fn () => Artisan::call('campbuddy:clear-social-cache'))
-    ->cron('15 0,12 * * *')
+    ->twiceDaily(5, 17)
     ->name('clear-social-cache')
     ->withoutOverlapping(30);
-// The posts due today (SocialPlan), pushed to organizers; hourly at :15.
+// The posts due today (SocialPlan), pushed to organizers twice daily at 5:00 AM & 5:00 PM.
 Schedule::call(fn () => Artisan::call('campbuddy:post-reminders'))
-    ->hourlyAt(15)
+    ->twiceDaily(5, 17)
     ->name('post-reminders')
-    ->withoutOverlapping(10);
-// Notify search engines (IndexNow) twice daily in production.
+    ->withoutOverlapping(30);
+// Notify search engines (IndexNow) twice daily in production at 5:00 AM & 5:00 PM.
 Schedule::call(fn () => Artisan::call('campbuddy:indexnow'))
-    ->cron('30 4,16 * * *')
+    ->twiceDaily(5, 17)
     ->name('indexnow')
     ->withoutOverlapping(30);
 
-// DPDPA compliance: erase expired shared personal data twice daily.
+// DPDPA compliance: erase expired shared personal data twice daily at 5:00 AM & 5:00 PM.
 Schedule::call(fn () => Artisan::call('campbuddy:erase-expired-data'))
-    ->cron('40 3,15 * * *')
+    ->twiceDaily(5, 17)
     ->name('erase-expired-personal-data')
     ->withoutOverlapping(30);
 
-// "Move my CampBuddy to this device" requests (DeviceTransfer) live minutes at
-// most; this cleans up expired ones every 15 minutes instead of hammering the DB every 5.
+// "Move my CampBuddy to this device" expired request cleanup at 5:00 AM & 5:00 PM.
 Schedule::call(fn () => DeviceTransfer::prune())
-    ->everyFifteenMinutes()
+    ->twiceDaily(5, 17)
     ->name('prune-device-transfers')
-    ->withoutOverlapping(10);
+    ->withoutOverlapping(30);
 
 /*
 |--------------------------------------------------------------------------
@@ -184,10 +174,10 @@ Schedule::call(fn () => DeviceTransfer::prune())
 Schedule::call(function () {
     Artisan::call('queue:work', [
         '--stop-when-empty' => true,
-        '--max-time' => 50,
+        '--max-time' => 300,
         '--tries' => 3,
     ]);
-})->everyMinute()
+})->twiceDaily(5, 17)
     ->name('work-queue')
-    ->withoutOverlapping(10)
+    ->withoutOverlapping(30)
     ->when(fn () => config('queue.default') !== 'sync');

@@ -6,11 +6,11 @@ Same shell as /guide: no event, no tab bar. Data: App\Support\BrandTokens. --}}
     use App\Support\BrandTokens as B;
     use App\Support\LineIcons;
     $title = 'Brand guidelines | '.config('campbuddy.name');
-    $description = 'How CampBuddy looks, sounds and moves: logo, colour, type, shape, motif, voice, icons, social posts and reels.';
+    $description = 'How CampBuddy looks, sounds and moves: logo, colour, type, shape, motif, voice and icons.';
     $sections = [
         'brand' => 'Brand', 'logo' => 'Logo', 'colour' => 'Colour', 'type' => 'Typography', 'shape' => 'Space & shape',
-        'motif' => 'Motif & motion', 'voice' => 'Voice & tone', 'ui' => 'Icons & UI', 'social' => 'Social posts',
-        'reels' => 'Reels', 'apps' => 'Apps', 'checklist' => 'Checklist',
+        'motif' => 'Motif & motion', 'voice' => 'Voice & tone', 'ui' => 'Icons & UI',
+        'apps' => 'Apps', 'checklist' => 'Checklist',
     ];
     $n = fn (string $key) => str_pad((string) (array_search($key, array_keys($sections), true) + 1), 2, '0', STR_PAD_LEFT);
 @endphp
@@ -241,70 +241,7 @@ Same shell as /guide: no event, no tab bar. Data: App\Support\BrandTokens. --}}
                 </ul>
             </section>
 
-            {{-- 09 Social --}}
-            <section id="social" class="home-section bg-section">
-                <p class="bg-kicker">{{ $n('social') }} · Social posts</p>
-                <h2 class="section-head__title bg-h2">Daylight posts and people cards.</h2>
-                <p class="bg-lead">Made in Social media (admin, manager and the app). Daylight is the default design; colours come from the event’s own site when they read at 4.5:1, else from CampBuddy’s palette.</p>
-                <div class="bg-split">
-                    <div class="bg-post">
-                        <div class="bg-post__card">
-                            <p class="bg-kicker">Free · no sign-up</p>
-                            <p class="bg-post__head">Your WordCamp <span>companion</span></p>
-                            <p class="bg-post__sub">Free, no sign-up, works offline</p>
-                            <div class="bg-post__foot">
-                                <span class="bg-post__pill"><img src="/media/logo-wordmark-sm.png" alt="" width="351" height="104"></span>
-                                <span class="bg-post__pill"><x-attendee.line-icon name="globe" /> campbuddy.club</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div>
-                        <dl class="bg-specs">
-                            @foreach (B::SOCIAL_SIZES as [$size, $use])
-                                <dt>{{ $size }}</dt><dd>{{ $use }}</dd>
-                            @endforeach
-                        </dl>
-                        <ol class="bg-rules">
-                            <li>One brand bar at the foot — wordmark pill left, campbuddy.club pill right. Never covered.</li>
-                            <li>Headline: Baloo 2 800 (or the event site’s heading font), one highlighted phrase, up to 3 lines; every other line Poppins.</li>
-                            <li>Text at least 24 px on a 1080 canvas. Shrink, never cut or split a name.</li>
-                            <li>Faces never overlap text. Ochre is never text on paper.</li>
-                            <li>Export: PNG at 2×, stamped 600 DPI.</li>
-                        </ol>
-                    </div>
-                </div>
-            </section>
-
-            {{-- 10 Reels --}}
-            <section id="reels" class="home-section bg-section">
-                <p class="bg-kicker">{{ $n('reels') }} · Reels & stories</p>
-                <h2 class="section-head__title bg-h2">One vertical master, one safe zone.</h2>
-                <div class="bg-split">
-                    <figure class="bg-safe" aria-label="Safe zone">
-                        <span class="bg-safe__box">Safe area 836 × 1220</span>
-                        <span class="bg-safe__top">Keep out: top 250 px</span>
-                        <span class="bg-safe__bottom">Keep out: bottom 450 px</span>
-                        <span class="bg-safe__rail"></span>
-                    </figure>
-                    <div>
-                        <div class="bg-beats">
-                            @foreach (B::REEL_BEATS as [$part, $time, $what, $colour])
-                                <div class="bg-beat"><span class="bg-beat__bar" style="background: {{ $colour }}"></span><strong>{{ $part }}</strong> <small>{{ $time }}</small><span>{{ $what }}</span></div>
-                            @endforeach
-                        </div>
-                        <dl class="bg-specs">
-                            <dt>Canvas</dt><dd>1080 × 1920 · 9:16 · 30 fps</dd>
-                            <dt>Length</dt><dd>20–45 s (60 s max); CampBuddy reels run 30 s</dd>
-                            <dt>Safe zone</dt><dd>x 64–900 · y 250–1470 (Instagram + YouTube Shorts)</dd>
-                            <dt>Captions</dt><dd>Burned in · Poppins Bold 64–72 px · two lines max</dd>
-                            <dt>Logo</dt><dd>Only on the cover and the end card</dd>
-                            <dt>Export</dt><dd>MP4 · H.264 · AAC 48 kHz · 8–12 Mbps</dd>
-                        </dl>
-                    </div>
-                </div>
-            </section>
-
-            {{-- 11 Apps --}}
+            {{-- 09 Apps --}}
             <section id="apps" class="home-section bg-section">
                 <p class="bg-kicker">{{ $n('apps') }} · Android & iPhone</p>
                 <h2 class="section-head__title bg-h2">The same tokens, native.</h2>
@@ -316,7 +253,7 @@ Same shell as /guide: no event, no tab bar. Data: App\Support\BrandTokens. --}}
                 </ul>
             </section>
 
-            {{-- 12 Checklist --}}
+            {{-- 10 Checklist --}}
             <section id="checklist" class="home-section bg-section">
                 <p class="bg-kicker">{{ $n('checklist') }} · Before you ship</p>
                 <h2 class="section-head__title bg-h2">The checklist.</h2>
@@ -327,7 +264,6 @@ Same shell as /guide: no event, no tab bar. Data: App\Support\BrandTokens. --}}
                     <li>Spacing on the 4 px scale; radius matches the surface; tap targets ≥ 44 px.</li>
                     <li>Deletes are danger red, not maroon.</li>
                     <li>Copy is plain, friendly, calm — WordPress, WordCamp, CampBuddy spelled right.</li>
-                    <li>Posts and reels follow sections 09 and 10; exports at 2×, 600 DPI.</li>
                     <li><code>npm run brand</code> and the tests pass.</li>
                 </ul>
             </section>

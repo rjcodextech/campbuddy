@@ -80,7 +80,7 @@ class SystemHealth
     {
         $last = Cache::get(self::HEARTBEAT_KEY);
 
-        if ($last && Carbon::parse($last)->gt(now()->subMinutes(5))) {
+        if ($last && Carbon::parse($last)->gt(now()->subHours(13))) {
             return null;
         }
 
@@ -88,7 +88,7 @@ class SystemHealth
             'level' => 'error',
             'title' => $last ? 'The scheduler stopped running '.Carbon::parse($last)->diffForHumans() : 'The scheduler has never run',
             'detail' => 'Without it nothing is refreshed on schedule: sessions, sponsors, the attendee list, reminders. Event pages now fetch missing or stale data themselves, but the cron job is still needed.',
-            'fix' => 'cPanel → Cron Jobs → Common Settings: "Once Per Minute (* * * * *)", and in Command put only: '.self::cronCommand(),
+            'fix' => 'cPanel → Cron Jobs → Common Settings: "Twice Daily (0 5,17 * * *)", and in Command put only: '.self::cronCommand(),
         ];
     }
 
@@ -105,7 +105,7 @@ class SystemHealth
             return null;
         }
 
-        if (! $oldest || $oldest > now()->subMinutes(10)->getTimestamp()) {
+        if (! $oldest || $oldest > now()->subHours(13)->getTimestamp()) {
             return null;
         }
 

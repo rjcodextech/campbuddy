@@ -55,8 +55,7 @@ class AdminCommandsPageTest extends TestCase
             ->assertSee('data-task="send-after-event-pushes"', false)
             ->assertSee('Day 7 &quot;Keep your WordCamp&quot; and day 15 &quot;Take it with you&quot; pushes', false)
             ->assertSee('data-task="clear-social-cache"', false)
-            ->assertSee('Every hour at :10')
-            ->assertSee('Every 15 minutes')
+            ->assertSee('Every day at 05:00 & 17:00')
             ->getContent();
 
         // Every scheduled task is listed with a line saying what it does.
@@ -68,7 +67,7 @@ class AdminCommandsPageTest extends TestCase
 
         // A command the scheduler also runs says so on its card, and the task links to it.
         $this->assertStringContainsString('href="#cmd-campbuddy-clear-social-cache"', $html);
-        $this->assertMatchesRegularExpression('/id="cmd-campbuddy-clear-social-cache".*?Runs by itself.*?Every day at 00:15/s', $html);
+        $this->assertMatchesRegularExpression('/id="cmd-campbuddy-clear-social-cache".*?Runs by itself.*?Every day at 05:00 &amp; 17:00/s', $html);
     }
 
     public function test_cron_expressions_read_as_words(): void

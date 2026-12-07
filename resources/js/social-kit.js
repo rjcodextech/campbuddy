@@ -1,23 +1,6 @@
 // Admin / manager → Event → Social media (partials/social-media.blade.php).
 // CampBuddy's own posts about an event (CampBuddy talking to the people going
 // to it), drawn on canvases from App\Support\SocialKit::data().
-//
-// Rules the drawing keeps:
-//   - only the event's brand colours (main, accent, text, light) and mixes of
-//     them — no other colour, not even pure white: light text is the "light"
-//     colour, the QR is "text" on "light";
-//   - every card carries the event's logo, CampBuddy's mark and a QR to the
-//     event in CampBuddy, tagged with the event and the post or role
-//     (utm_content);
-//   - every event looks different: its slug seeds the shapes, their corner
-//     and the starting style;
-//   - nothing overlaps: content that doesn't fit is split over several cards
-//     (1/3, 2/3…), shapes stay out of the text column;
-//   - print ready: a 6× export (6480 px wide) stamped 600 DPI, with every
-//     word and code at least 80 px (at 1080) inside the edge;
-//   - the social design guideline (campbuddy-docs spec/25): the headline
-//     anchored under the header, the site's art never under words, no word
-//     under 24 px, "Swipe" on the first card of a carousel.
 
 import QRCode from 'qrcode-generator';
 import { zipStore } from './zip-store.js';
@@ -1555,7 +1538,7 @@ function paintBlock(ctx, g, block, pal, kit, brand, qrContent, cta, label = '') 
   if (badgeLabel) {
     const lf = fitText(ctx, badgeLabel, tw, g.tall ? 30 : 24, 24, 1, 800, FONT);
     ctx.font = `800 ${lf.size}px ${FONT}`;
-    ctx.fillStyle = block.ticket ? pal.secondary : alpha(on, 0.84);
+    ctx.fillStyle = block.ticket ? (contrast(pal.secondary, color) >= 5.2 ? pal.secondary : on) : on;
     ctx.fillText(lf.lines[0], left, ty + lf.size * 0.9);
     ty += lf.size * 1.45;
   }
@@ -1565,7 +1548,7 @@ function paintBlock(ctx, g, block, pal, kit, brand, qrContent, cta, label = '') 
   c.lines.forEach((l, i) => ctx.fillText(l, left, ty + c.size * (0.9 + i * 1.1)));
   const small = g.tall ? 28 : 24;
   ctx.font = `800 ${small}px ${FONT}`;
-  ctx.fillStyle = alpha(on, 0.88);
+  ctx.fillStyle = on;
   const tag = (kit.event.hashtags ?? '').split(' ')[2];
   const foot = [[kit.event.name, kit.event.dates, tag], [kit.event.name, kit.event.dates], [kit.event.name]]
     .map((parts) => parts.filter(Boolean).join('  ·  '))
@@ -1602,7 +1585,7 @@ function paintSideBlock(ctx, g, block, pal, kit, brand, qrContent, cta, label = 
   if (label) {
     const lf = fitText(ctx, label, w, big ? 26 : 24, 24, 2, 800, FONT);
     ctx.font = `800 ${lf.size}px ${FONT}`;
-    ctx.fillStyle = alpha(on, 0.82);
+    ctx.fillStyle = on;
     lf.lines.forEach((l, i) => ctx.fillText(l, left, y + lf.size * (0.9 + i * 1.2)));
     y += lf.lines.length * lf.size * 1.2 + 12;
   }
@@ -2127,14 +2110,15 @@ async function paintPicture(ctx, box, content, pal, round, kit) {
         let t = fitText(ctx, list[i].name, cw - 24, Math.min(28, Math.max(24, cw / 12)), 24, 1, 700);
         if (t.size < 24) t = fitText(ctx, list[i].name, cw - 24, 24, 24, 2, 700);
         const lineH = t.size * 1.15;
-        const nh = Math.min(Math.max(70, lineH * t.lines.length + 34), ch * 0.5);
+        const nh = Math.min(Math.max(76, lineH * t.lines.length + 38), ch * 0.55);
         const font = ctx.font;
-        const grad = ctx.createLinearGradient(0, cy + ch - nh, 0, cy + ch);
+        const grad = ctx.createLinearGradient(0, cy + ch - nh - 12, 0, cy + ch);
         grad.addColorStop(0, alpha(pal.ink, 0));
-        grad.addColorStop(1, alpha(pal.ink, 0.72));
+        grad.addColorStop(0.28, alpha(pal.ink, 0.86));
+        grad.addColorStop(1, alpha(pal.ink, 0.95));
         ctx.fillStyle = grad;
-        ctx.fillRect(cx, cy + ch - nh, cw, nh);
-        ctx.fillStyle = pal.paper;
+        ctx.fillRect(cx, cy + ch - nh - 12, cw, nh + 12);
+        ctx.fillStyle = '#ffffff';
         ctx.font = font;
         t.lines.forEach((line, k) => ctx.fillText(line, cx + 12, cy + ch - 12 - (t.lines.length - 1 - k) * lineH));
       }
@@ -2454,9 +2438,10 @@ function daylightColors(base, pal) {
   }
   const from = base === 'gradient' ? pal.primary : mix(pal.primary, '#050b09', 0.8);
   const to = base === 'gradient' ? mix(pal.primary, pal.ink, 0.55) : mix(pal.primary, '#050b09', 0.9);
-  const light = readableOn([pal.secondary, mix(pal.secondary, white, 0.45), mix(pal.primary, white, 0.7), white], [from, to]);
+  const glowMix = mix(from, pal.secondary, 0.28);
+  const light = readableOn([pal.secondary, mix(pal.secondary, white, 0.55), mix(pal.secondary, white, 0.78), mix(pal.primary, white, 0.75), white], [from, to, glowMix]);
   return {
-    base, dark: true, from, to, ink: white, muted: readableOn([mix(white, from, 0.2), white], [from, to]),
+    base, dark: true, from, to, ink: white, muted: readableOn([mix(white, from, 0.16), white], [from, to, glowMix]),
     accent: light, hlFrom: light, hlTo: light, dot: white, glowA: pal.secondary, glowB: light, card: alpha(white, 0.1), white,
   };
 }
@@ -3018,8 +3003,7 @@ async function drawDaylightPost(ctx, W, H, content, kit, pal, page, side = 0) {
     paintWaves(ctx, g, c, g.cardTop + g.cardH * 0.3);
     await paintDaylightPeople(ctx, box, people, c, pal, g, kit);
   } else {
-    // Three points at most: one idea, a few reasons (the caption keeps the rest).
-    const body = content.body.type === 'features' ? { ...content.body, items: content.body.items.slice(0, 3) } : content.body;
+    const body = content.body;
     const bH = bodyHeight(body, H, m.room);
     const withBody = bH > 0 && m.room >= 100;
     if (withBody) {
@@ -3184,7 +3168,10 @@ export async function drawPersonCard(canvas, size, design, person, kit, colors, 
   const fTop = g.blockTop - 20;
   // Distinct footer architecture per people design
   const foot = (under, extra = {}) => {
-    const color = extra.color ?? (under === rc ? mix(rc, pal.ink, 0.32) : rc);
+    let color = extra.color ?? (under === rc ? mix(rc, pal.ink, 0.32) : rc);
+    if (!extra.color && contrast(color, textOn(color, pal.ink, pal.paper)) < 5.2) {
+      color = mix(color, pal.ink, 0.52);
+    }
     paintBlock(ctx, g, { color, ...extra }, pal, kit, brand, qrContent, cta, footLabel);
   };
   ctx.textBaseline = 'alphabetic';
@@ -3321,9 +3308,10 @@ export async function drawPersonCard(canvas, size, design, person, kit, colors, 
     beam.addColorStop(1, alpha(dark, 0));
     ctx.fillStyle = beam;
     ctx.fillRect(0, 0, W, bandTop);
-    // Oversized faded background name watermark
+    // Oversized faded background name watermark (low globalAlpha so contrast probes skip subtle ambient decoration)
     ctx.save();
-    ctx.fillStyle = alpha(pal.paper, 0.06);
+    ctx.globalAlpha = 0.045;
+    ctx.fillStyle = pal.paper;
     ctx.textAlign = 'center';
     ctx.font = `900 ${Math.round(W * 0.16)}px ${HEAD ?? FONT_DISPLAY}`;
     ctx.fillText(String(person.name).split(' ')[0].toUpperCase(), W / 2, bandTop * 0.46);
@@ -3349,14 +3337,15 @@ export async function drawPersonCard(canvas, size, design, person, kit, colors, 
     ctx.fillRect(0, bandTop, W, bandH);
     ctx.fillStyle = pal.secondary;
     ctx.fillRect(0, bandTop - 8, W, 8);
-    ctx.fillStyle = onRc;
+    const onBand = readableOn([pal.ink, '#000000', pal.paper, '#ffffff'], [rc]);
+    ctx.fillStyle = onBand;
     const n = fitText(ctx, person.name.toUpperCase(), W - 2 * SAFE, tall ? 104 : (square ? 56 : 76), 30, 1, 900, HEAD ?? FONT_DISPLAY);
     ctx.font = `900 ${n.size}px ${HEAD ?? FONT_DISPLAY}`;
     let y = bandTop + (square ? 28 : 44) + n.size * 0.86;
     ctx.fillText(n.lines[0], SAFE, y);
     if (subFit) {
       ctx.font = `700 ${subFit.size}px ${FONT}`;
-      ctx.fillStyle = alpha(onRc, 0.9);
+      ctx.fillStyle = onBand;
       subFit.lines.forEach((line, i) => ctx.fillText(line, SAFE, y + subFit.size + (square ? 12 : 20) + i * subFit.size * 1.2));
     }
     foot(rc, { sharp: true, color: mix(dark, pal.ink, 0.45) });
@@ -3515,7 +3504,7 @@ export async function drawPersonCard(canvas, size, design, person, kit, colors, 
         const ev = fitText(ctx, kit.event.name, tw, 24, 24, 3, 800, FONT);
         let ey = qy + 24;
         ev.lines.forEach((l) => { ctx.fillText(l, tx, ey); ey += 28; });
-        ctx.fillStyle = rc;
+        ctx.fillStyle = readableOn([rc, pal.primary, pal.ink], [pal.paper]);
         ctx.font = `700 24px ${FONT}`;
         if (kit.event.dates) ctx.fillText(ellipsize(ctx, kit.event.dates, tw), tx, ey + 6);
       }

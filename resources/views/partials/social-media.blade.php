@@ -424,16 +424,16 @@
                                         <legend class="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Text</legend>
                                         <div>
                                             <label class="cb-label" for="post-{{ $post['key'] }}-kicker">Kicker</label>
-                                            <input id="post-{{ $post['key'] }}-kicker" type="text" maxlength="40" value="{{ $post['kicker'] ?? '' }}" class="cb-input" data-field="kicker">
+                                            <input id="post-{{ $post['key'] }}-kicker" type="text" value="{{ $post['kicker'] ?? '' }}" class="cb-input" data-field="kicker">
                                         </div>
                                         <div>
                                             <label class="cb-label" for="post-{{ $post['key'] }}-headline">Headline</label>
-                                            <input id="post-{{ $post['key'] }}-headline" type="text" maxlength="60" value="{{ $post['headline'] }}" class="cb-input" data-field="headline" aria-describedby="post-{{ $post['key'] }}-headline-hint">
+                                            <input id="post-{{ $post['key'] }}-headline" type="text" value="{{ $post['headline'] }}" class="cb-input" data-field="headline" aria-describedby="post-{{ $post['key'] }}-headline-hint">
                                             <p id="post-{{ $post['key'] }}-headline-hint" class="cb-hint">Wrap words in *stars* to highlight them.</p>
                                         </div>
                                         <div>
                                             <label class="cb-label" for="post-{{ $post['key'] }}-line">Line under it</label>
-                                            <input id="post-{{ $post['key'] }}-line" type="text" maxlength="90" value="{{ $post['line'] }}" class="cb-input" data-field="line">
+                                            <input id="post-{{ $post['key'] }}-line" type="text" value="{{ $post['line'] }}" class="cb-input" data-field="line">
                                         </div>
                                         {{-- The caption box (social-captions.js): Instagram / LinkedIn / X, each in its limits. --}}
                                         <div data-caption-slot>
