@@ -208,7 +208,9 @@ class SocialMediaTest extends TestCase
         $this->actingAs(User::factory()->create());
         $this->get(route('admin.events.social', $this->event))->assertOk()
             ->assertSee('Story / reel cover · 1080 × 1920', false)->assertSee('X post · 1600 × 900', false)->assertSee('data-social-style="magazine"', false)->assertSee('data-people-design="arch"', false)
-            ->assertSee('data-people-design="polaroid"', false)->assertSee('Sat 3 Oct');
+            ->assertSee('data-people-design="polaroid"', false)->assertSee('Sat 3 Oct')
+            // The schedule post: the whole schedule, one day's talks or one talk.
+            ->assertSee('data-pick-mode', false)->assertSee("Today's schedule", false)->assertSee('Spotlight talk')->assertSee('data-pick-day', false)->assertSee('data-pick-session', false);
     }
 
     public function test_sponsor_logos_come_through_an_allowlisted_proxy(): void

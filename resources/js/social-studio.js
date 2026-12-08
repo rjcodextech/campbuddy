@@ -3,7 +3,7 @@
 // the left, the big preview in the middle and its edits on the right, so a
 // post can be seen and changed without scrolling a long page. The posts list
 // is static markup (picked here); the people and reels lists are built by
-// social-kit.js and social-reels.js. #studio-posts / -people / -reels open it.
+// studio/people-panel.js and studio/reels-panel.js. #studio-posts / -people / -reels open it.
 
 export function initStudio() {
   const dialog = document.querySelector('[data-studio]');

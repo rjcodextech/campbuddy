@@ -22,12 +22,7 @@ if (document.querySelector('[data-app-release-upload]')) import('./app-release-u
 // Analytics → Usage post (drawn in the browser from the WordCamp's numbers).
 if (document.querySelector('[data-usage-post]')) import('./usage-post').then((m) => m.initUsagePost());
 
-// The Social media page's posts and people cards (drawn in the browser).
+// The Social media page's posts, people cards and reels (drawn in the browser); the studio opens once they are wired.
 if (document.getElementById('social-kit-data')) {
-    import('./social-kit').then((kit) => {
-        kit.initSocialKit();
-        // Its reels (video) use the same live state, so they start after it; the studio opens once both are wired.
-        const reels = document.querySelector('[data-social-reels]') ? import('./social-reels').then((m) => m.initSocialReels()) : Promise.resolve();
-        reels.finally(() => import('./social-studio').then((m) => m.initStudio()));
-    });
+    import('./social-kit').then((m) => m.initSocialKit()).finally(() => import('./social-studio').then((m) => m.initStudio()));
 }

@@ -855,7 +855,7 @@ class SocialKit
             ],
             'colors' => self::colors($event),
             'colorsSaved' => self::hasSavedColors($event),
-            // The event's fact lines for the captions the browser writes (social-kit.js, social-reels.js),
+            // The event's fact lines for the captions the browser writes (resources/js/studio/),
             // and the numbers its cards and reels promote it with (a ticket, the days, the sessions…).
             'captionFacts' => self::captionFacts($facts = SocialFacts::for($event)),
             'promo' => [

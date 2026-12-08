@@ -31,7 +31,7 @@ const rel = (file) => relative(ROOT, file).replace(/\\/g, '/');
 const lines = (file) => readFileSync(file, 'utf8').split('\n');
 
 // Files another team owns (the social studio and its canvas work) are left to them.
-const NOT_OURS = /resources\/js\/(social-kit|social-reels|social-captions|social-studio|qr-kit|attendee\/camp-card-paint|attendee\/card-share)\.js$/;
+const NOT_OURS = /resources\/js\/(social-kit|social-captions|social-studio|qr-kit|attendee\/camp-card-paint|attendee\/card-share)\.js$/;
 const appJs = () => filesIn('resources/js', '.js').filter((f) => !NOT_OURS.test(rel(f)));
 const attendeeJs = () => filesIn('resources/js/attendee', '.js').filter((f) => !NOT_OURS.test(rel(f)));
 const publicViews = () => filesIn('resources/views', '.blade.php').filter((f) => !/views[\\/](admin|manager|auth|emails|components[\\/]form)/.test(f));

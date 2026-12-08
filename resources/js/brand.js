@@ -1,5 +1,5 @@
 // CampBuddy's brand tokens for canvas work — social posts (social-kit.js),
-// reels (social-reels.js) and the usage post (usage-post.js) draw on a canvas,
+// reels (studio/reels.js) and the usage post (usage-post.js) draw on a canvas,
 // where CSS custom properties can't reach. Mirrors
 // resources/scss/abstracts/_variables.scss (the single source, see
 // CAMPBUDDY-BRAND-GUIDELINES.md §0); `npm run brand` fails if they drift.

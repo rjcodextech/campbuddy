@@ -11,7 +11,9 @@
 //      where to get CampBuddy (WPSimplified's credit).
 // A card without enough real data to say something is left out.
 
-import { mix, reelTools, textOn } from './social-kit.js';
+import { alpha, mix, readableOn, textOn } from './studio/color.js';
+import { brandLockup } from './studio/images.js';
+import { drawQr, waveMark } from './studio/shapes.js';
 import { zipStore } from './zip-store.js';
 import { withPngDpi } from './attendee/png-dpi.js';
 import { FONT_TEXT, loadBrandFonts } from './brand.js';
@@ -95,7 +97,7 @@ export function usagePalette(c, tpl = 'classic') {
   if (tpl !== 'bold') return { primary: c.primary, secondary: c.secondary, ink: c.ink, paper: c.paper, onPrimary: textOn(c.primary, c.ink, c.paper) };
   const ground = c.primary;
   const text = textOn(ground, c.ink, '#ffffff');
-  const accent = reelTools.readableOn([c.secondary, mix(c.secondary, '#ffffff', 0.45), text], [ground]);
+  const accent = readableOn([c.secondary, mix(c.secondary, '#ffffff', 0.45), text], [ground]);
   return { primary: accent, secondary: mix(c.secondary, '#ffffff', 0.3), ink: text, paper: ground, onPrimary: textOn(accent, c.ink, '#ffffff') };
 }
 
@@ -153,14 +155,14 @@ function frame(ctx, d, assets, page, total, title) {
     ctx.fillRect(0, 0, W, H);
     const glow = (x, y, r, color, a) => {
       const rg = ctx.createRadialGradient(x, y, 0, x, y, r);
-      rg.addColorStop(0, reelTools.alpha(color, a));
-      rg.addColorStop(1, reelTools.alpha(color, 0));
+      rg.addColorStop(0, alpha(color, a));
+      rg.addColorStop(1, alpha(color, 0));
       ctx.fillStyle = rg;
       ctx.fillRect(0, 0, W, H);
     };
     glow(W * 0.94, H * 0.02, W * 0.75, pal.secondary, tpl === 'bold' ? 0.3 : 0.22);
     glow(W * 0.02, H * 0.75, W * 0.6, pal.primary, 0.1);
-    ctx.fillStyle = tpl === 'bold' ? 'rgba(255,255,255,0.08)' : reelTools.alpha(pal.primary, 0.12);
+    ctx.fillStyle = tpl === 'bold' ? 'rgba(255,255,255,0.08)' : alpha(pal.primary, 0.12);
     for (let y = 13; y < H - 170; y += 26) {
       for (let x = tpl === 'bold' ? 13 : W / 2 + 13; x < W; x += 26) ctx.fillRect(x - 1, y - 1, 2, 2);
     }
@@ -169,7 +171,7 @@ function frame(ctx, d, assets, page, total, title) {
     ctx.lineCap = 'round';
     for (let i = 0; i < 4; i++) {
       const y0 = H - 190 - i * 22;
-      ctx.strokeStyle = reelTools.alpha(pal.secondary, 0.3 * (1 - i * 0.22));
+      ctx.strokeStyle = alpha(pal.secondary, 0.3 * (1 - i * 0.22));
       ctx.beginPath();
       for (let x = 0; x <= W; x += 10) {
         const y = y0 + Math.sin((x / (W / 1.4)) * Math.PI * 2 + i * 0.9) * (12 + i * 3);
@@ -196,7 +198,7 @@ function frame(ctx, d, assets, page, total, title) {
     ctx.fillText(d.event.short.replace(/^WordCamp\s+/i, '').split(/\s+/).map((w) => w[0]).join('').slice(0, 3).toUpperCase() || 'WC', 147, 168);
     ctx.textAlign = 'left';
   }
-  if (tpl !== 'classic') reelTools.waveMark(ctx, 250, 118, 34, pal.primary);
+  if (tpl !== 'classic') waveMark(ctx, 250, 118, 34, pal.primary);
   ctx.fillStyle = pal.primary;
   ctx.font = `800 30px ${FONT}`;
   ctx.fillText(title.toUpperCase(), tpl === 'classic' ? 250 : 296, 130, W - 250 - 200);
@@ -281,7 +283,7 @@ function tiles(ctx, d) {
     roundRect(ctx, x, y, tw, th, 32);
     ctx.fill();
     ctx.restore();
-    ctx.fillStyle = bg === '#ffffff' ? reelTools.readableOn([pal.primary, d.colors?.primary ?? '#ff4d2d', '#0f172a'], ['#ffffff']) : fg;
+    ctx.fillStyle = bg === '#ffffff' ? readableOn([pal.primary, d.colors?.primary ?? '#ff4d2d', '#0f172a'], ['#ffffff']) : fg;
     ctx.font = `900 92px ${FONT}`;
     ctx.fillText(big(t.value), x + 34, y + 106, tw - 68);
     const label = fit(ctx, t.label, tw - 68, 32, 22, 2, 700);
@@ -404,7 +406,7 @@ function thanks(ctx, d) {
   const qs = 300;
   const qx = W - 80 - qs;
   const qy = H - 150 - 60 - qs;
-  reelTools.drawQr(ctx, 'https://campbuddy.club/?utm_source=campbuddy&utm_medium=social&utm_campaign=usage-post', qx, qy, qs, pal.ink, '#ffffff');
+  drawQr(ctx, 'https://campbuddy.club/?utm_source=campbuddy&utm_medium=social&utm_campaign=usage-post', qx, qy, qs, pal.ink, '#ffffff');
   ctx.fillStyle = pal.ink;
   ctx.font = `700 26px ${FONT}`;
   ctx.textAlign = 'center';
@@ -555,7 +557,7 @@ export function initUsagePost() {
       }));
       await loadBrandFonts();
       await document.fonts?.ready;
-      const [logo, campbuddy, lockup] = await Promise.all([load(d.event.logo), load('/media/logo-wordmark.png'), reelTools.brandLockup()]);
+      const [logo, campbuddy, lockup] = await Promise.all([load(d.event.logo), load('/media/logo-wordmark.png'), brandLockup()]);
       assets = { logo, campbuddy, lockup };
       captions.forEach((box) => { box.value = d.captions?.[box.dataset.usageCaption] ?? d.caption; });
       const count = root.querySelector('[data-usage-x-count]');

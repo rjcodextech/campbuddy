@@ -159,16 +159,19 @@ globalThis.window = {
   requestAnimationFrame: (cb) => setTimeout(cb, 16),
   cancelAnimationFrame: (id) => clearTimeout(id),
 };
+globalThis.cancelAnimationFrame = globalThis.window.cancelAnimationFrame;
 
-// Import Social Kit & Social Reels modules
-const {
-  reelTools,
-  remoteSources,
-  drawEventPost,
-  drawPersonCard,
-} = await import('../../resources/js/social-kit.js');
+// The studio's own modules (resources/js/studio/)
+const { brandLockup, loadRemote, proxied, remoteSources } = await import('../../resources/js/studio/images.js');
+const { drawEventPost } = await import('../../resources/js/studio/posts.js');
+const { drawPersonCard } = await import('../../resources/js/studio/people.js');
+const { drawFrame, prepare } = await import('../../resources/js/studio/reels.js');
+const { reelList } = await import('../../resources/js/studio/reels-panel.js');
+const { reveal } = await import('../../resources/js/studio/page.js');
+const { setText } = await import('../../resources/js/studio/text.js');
 
-const { _internals: reelInternals, reelList } = await import('../../resources/js/social-reels.js');
+// Words are drawn one by one: the card's text, in the order it was painted.
+const textOf = (ctx) => ctx.drawCalls.filter((c) => c.type === 'fillText').map((c) => c.text).join(' ');
 
 // Test Suite
 test('proxied(): Gravatar, WordCamp, and local relative paths routing', () => {
@@ -176,32 +179,32 @@ test('proxied(): Gravatar, WordCamp, and local relative paths routing', () => {
 
   // Gravatar URLs must route through server proxy so CORS headers are added
   const gravatar = 'https://secure.gravatar.com/avatar/abc123def456?s=600&d=404';
-  const proxiedGravatar = reelTools.proxied(kit, gravatar);
+  const proxiedGravatar = proxied(kit, gravatar);
   assert.equal(proxiedGravatar, `/admin/events/1/social/image?u=${encodeURIComponent(gravatar)}`);
 
   // WordCamp remote URLs route through server proxy
   const wcUrl = 'https://rajasthan.wordcamp.org/2026/files/speaker.jpg';
-  const proxiedWc = reelTools.proxied(kit, wcUrl);
+  const proxiedWc = proxied(kit, wcUrl);
   assert.equal(proxiedWc, `/admin/events/1/social/image?u=${encodeURIComponent(wcUrl)}`);
 
   // Local relative paths (/media/..., /storage/...) must remain unchanged
-  assert.equal(reelTools.proxied(kit, '/media/icons/icon-192.png'), '/media/icons/icon-192.png');
-  assert.equal(reelTools.proxied(kit, '/storage/branding/logo.png'), '/storage/branding/logo.png');
+  assert.equal(proxied(kit, '/media/icons/icon-192.png'), '/media/icons/icon-192.png');
+  assert.equal(proxied(kit, '/storage/branding/logo.png'), '/storage/branding/logo.png');
 
   // Inline data & blob URIs must remain unchanged
   const dataUri = 'data:image/png;base64,iVBORw0KGgo=';
-  assert.equal(reelTools.proxied(kit, dataUri), dataUri);
+  assert.equal(proxied(kit, dataUri), dataUri);
   const blobUri = 'blob:http://localhost:8000/some-guid';
-  assert.equal(reelTools.proxied(kit, blobUri), blobUri);
+  assert.equal(proxied(kit, blobUri), blobUri);
 
   // When kit.imageUrl is not configured, original URL is kept
-  assert.equal(reelTools.proxied({}, wcUrl), wcUrl);
-  assert.equal(reelTools.proxied(null, wcUrl), wcUrl);
+  assert.equal(proxied({}, wcUrl), wcUrl);
+  assert.equal(proxied(null, wcUrl), wcUrl);
 });
 
 test('remoteSources(): Fallback order gives proxy, then CDN, then original', () => {
   const kit = { imageUrl: '/admin/events/1/social/image' };
-  const proxyFn = (u) => reelTools.proxied(kit, u);
+  const proxyFn = (u) => proxied(kit, u);
 
   // Gravatar: proxy is tried first, then direct URL
   const gravatar = 'https://secure.gravatar.com/avatar/face?s=600&d=404';
@@ -227,22 +230,22 @@ test('loadRemote(): Loads successfully and handles error fallbacks gracefully', 
 
   // 1. Normal image loads
   const goodUrl = 'https://rajasthan.wordcamp.org/2026/files/good.png';
-  const img = await reelTools.loadRemote(kit, goodUrl);
+  const img = await loadRemote(kit, goodUrl);
   assert.ok(img instanceof MockImage);
   assert.equal(img.complete, true);
 
   // 2. Broken image (404 / network fail) resolves cleanly to null without throw
   const brokenUrl = 'https://rajasthan.wordcamp.org/2026/files/broken-404.png';
-  const failedImg = await reelTools.loadRemote(kit, brokenUrl);
+  const failedImg = await loadRemote(kit, brokenUrl);
   assert.equal(failedImg, null);
 
   // 3. Null / empty URL resolves to null immediately
-  assert.equal(await reelTools.loadRemote(kit, null), null);
-  assert.equal(await reelTools.loadRemote(kit, ''), null);
+  assert.equal(await loadRemote(kit, null), null);
+  assert.equal(await loadRemote(kit, ''), null);
 });
 
 test('brandLockup(): Resolves combined CampBuddy and WPSimplified marks', async () => {
-  const lockup = await reelTools.brandLockup();
+  const lockup = await brandLockup();
   assert.ok(lockup, 'Brand lockup canvas is produced');
   assert.ok(typeof lockup.width === 'number');
   assert.ok(typeof lockup.height === 'number');
@@ -314,9 +317,7 @@ test('drawEventPost(): Renders sponsors grid with logos and text fallbacks', asy
   const canvas = createMockCanvas(1080, 1350);
   await drawEventPost(canvas, '1080x1350', 'daylight', content, kit, colors);
   const ctx = canvas.getContext('2d');
-  // Verify fillText called for sponsor name fallback
-  const textCalls = ctx.drawCalls.filter((c) => c.type === 'fillText');
-  assert.ok(textCalls.some((c) => String(c.text).includes('Code Cloud')));
+  assert.ok(textOf(ctx).includes('Code Cloud'), 'a sponsor without a logo is there by name');
 });
 
 test('drawPersonCard(): Daylight & Classic people cards with photo and initial fallbacks', async () => {
@@ -374,7 +375,7 @@ test('drawPersonCard(): Daylight & Classic people cards with photo and initial f
   assert.ok(ctxOrg.drawCalls.length > 5);
 });
 
-test('social-reels.js: prepare() and drawFrame() for Posts, Speakers, and Organizers', async () => {
+test('reels: prepare() and drawFrame() for Posts, Speakers, and Organizers', async () => {
   const people = [
     { id: 's1', name: 'Kavita Rao', roles: ['speaker'], role_labels: ['Speaker'], photo: 'https://rajasthan.wordcamp.org/files/kavita.jpg', talk: 'React in WP' },
     { id: 's2', name: 'Sunil Rao', roles: ['speaker'], role_labels: ['Speaker'], photo: null, talk: 'Future of WP' },
@@ -400,71 +401,54 @@ test('social-reels.js: prepare() and drawFrame() for Posts, Speakers, and Organi
 
   const colors = { primary: '#7c3aed', secondary: '#f59e0b', ink: '#1e1b4b', paper: '#faf5ff' };
 
-  const reels = reelList(fullKit, posts);
+  const reels = reelList(posts);
   assert.equal(reels.length, 4, 'Generated reel items for posts in sequence');
 
   // 1. Post Reel
   const postReelItem = reels.find((r) => r.key === 'post-save-the-date');
   assert.ok(postReelItem);
-  const preparedPostReel = await reelInternals.prepare(postReelItem, fullKit, colors, 'daylight');
+  const preparedPostReel = await prepare(postReelItem, fullKit, colors);
   assert.ok(preparedPostReel.scenes.length >= 2);
   assert.ok(preparedPostReel.duration > 0);
 
   const canvasPost = createMockCanvas(1080, 1920);
-  reelInternals.drawFrame(canvasPost.getContext('2d'), preparedPostReel, 0.5);
+  drawFrame(canvasPost.getContext('2d'), preparedPostReel, 0.5);
   assert.ok(canvasPost.getContext('2d').drawCalls.length > 0);
 
   // 2. Speaker Post Reel (1 speaker per slide Style B) & Volunteers (3 per slide)
   const speakerReelItem = reels.find((r) => r.key === 'post-speakers');
   assert.ok(speakerReelItem);
-  const preparedSpeakerReel = await reelInternals.prepare(speakerReelItem, fullKit, colors, 'daylight');
+  const preparedSpeakerReel = await prepare(speakerReelItem, fullKit, colors);
   assert.ok(preparedSpeakerReel.photos instanceof Map);
   assert.ok(preparedSpeakerReel.scenes.some((s) => s.kind === 'person_b'), 'Speaker reel uses 1-per-slide Style B');
 
   const canvasSpeaker = createMockCanvas(1080, 1920);
-  reelInternals.drawFrame(canvasSpeaker.getContext('2d'), preparedSpeakerReel, 1.0);
-  reelInternals.drawFrame(canvasSpeaker.getContext('2d'), preparedSpeakerReel, 3.2);
+  drawFrame(canvasSpeaker.getContext('2d'), preparedSpeakerReel, 1.0);
+  drawFrame(canvasSpeaker.getContext('2d'), preparedSpeakerReel, 3.2);
   assert.ok(canvasSpeaker.getContext('2d').drawCalls.length > 10);
 
   const orgReelItem = reels.find((r) => r.key === 'post-organizers');
-  const preparedOrgReel = await reelInternals.prepare(orgReelItem, fullKit, colors, 'daylight');
+  const preparedOrgReel = await prepare(orgReelItem, fullKit, colors);
   assert.ok(preparedOrgReel.scenes.some((s) => s.kind === 'person_b'), 'Organizer reel uses 1-per-slide Style B');
 
   const volReelItem = reels.find((r) => r.key === 'post-volunteers');
-  const preparedVolReel = await reelInternals.prepare(volReelItem, fullKit, colors, 'daylight');
+  const preparedVolReel = await prepare(volReelItem, fullKit, colors);
   assert.ok(preparedVolReel.scenes.some((s) => s.kind === 'volunteers_3'), 'Volunteer reel uses 3-per-slide layout');
-  reelInternals.drawFrame(createMockCanvas(1080, 1920).getContext('2d'), preparedVolReel, 3.2);
+  drawFrame(createMockCanvas(1080, 1920).getContext('2d'), preparedVolReel, 3.2);
 
   // 3. Text measurement fits inside Instagram Reels safe zone
   const ctx = canvasSpeaker.getContext('2d');
-  const fit = reelInternals.fitAll(ctx, 'Extremely long session title that spans multiple lines on modern phones', 600, 50, 28, 3, 700, 'sans-serif');
-  assert.ok(fit.lines.length >= 1);
-  assert.ok(fit.lines.every((l) => l.length * fit.size * 0.5 <= 600));
+  const fit = setText(ctx, 'Extremely long session title that spans multiple lines on modern phones', { w: 600, size: 50, min: 28, lines: 3, weight: 700 });
+  assert.ok(fit.lines.length > 1 && !fit.over);
+  assert.ok(fit.lines.every((l) => l.w <= 600));
 });
 
-test('Hidden Studio element canvas reveal does not freeze at 0 opacity', () => {
-  // Test that when canvas is inside a hidden panel/dialog (offsetParent === null),
-  // the reveal animation logic does not get stuck at alpha 0.
-  const hiddenCanvas = createMockCanvas(500, 500);
-  hiddenCanvas.offsetParent = null; // hidden (display: none)
-  hiddenCanvas.isConnected = true;
-
-  let paintedAlpha = null;
-  const mockNext = (frameAlpha) => {
-    paintedAlpha = frameAlpha;
-  };
-
-  // Simulate reveal logic from social-kit.js
-  const revealCheck = (canvas, next) => {
-    if (!canvas.isConnected || canvas.offsetParent === null || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      next(1); // Immediate 100% paint
-      return;
-    }
-    next(0);
-  };
-
-  revealCheck(hiddenCanvas, mockNext);
-  assert.equal(paintedAlpha, 1, 'Hidden canvas immediately paints at 100% opacity instead of freezing at 0');
+test('a card in a hidden panel is painted whole at once, never left at 0 opacity', () => {
+  const canvas = Object.assign(createMockCanvas(500, 500), { offsetParent: null, dataset: {} });
+  reveal(canvas, createMockCanvas(1080, 1350));
+  assert.deepEqual([canvas.width, canvas.height], [1080, 1350]);
+  assert.equal(canvas.getContext('2d').drawCalls.filter((c) => c.type === 'drawImage').length, 1);
+  assert.equal(canvas.getContext('2d').globalAlpha, 1);
 });
 
 test('All Post, People Card, and Reel templates render cleanly and produce distinct designs', async () => {
@@ -522,11 +506,11 @@ test('All Post, People Card, and Reel templates render cleanly and produce disti
   };
   const reelSignatures = new Set();
   for (const tpl of ['blueprint', 'pulse', 'daylight', 'stage', 'poster', 'photo', 'minimal']) {
-    const prepared = await reelInternals.prepare({ ...reelItem, template: tpl }, kit, colors, 'daylight');
+    const prepared = await prepare({ ...reelItem, template: tpl }, kit, colors);
     const c = createMockCanvas(1080, 1920);
-    reelInternals.drawFrame(c.getContext('2d'), prepared, 0.5);
-    reelInternals.drawFrame(c.getContext('2d'), prepared, 3.6);
-    reelInternals.drawFrame(c.getContext('2d'), prepared, Math.max(0.5, prepared.duration - 1));
+    drawFrame(c.getContext('2d'), prepared, 0.5);
+    drawFrame(c.getContext('2d'), prepared, 3.6);
+    drawFrame(c.getContext('2d'), prepared, Math.max(0.5, prepared.duration - 1));
     const sig = c.getContext('2d').drawCalls.map((d) => `${d.type}:${d.x ?? ''},${d.y ?? ''}`).join('|');
     assert.ok(c.getContext('2d').drawCalls.length > 20, `${tpl} reel renders cleanly`);
     reelSignatures.add(sig);

@@ -71,6 +71,7 @@
                     </button>
                 @endforeach
             </div>
+            <progress class="h-2 w-full max-w-sm accent-maroon" max="1" value="0" data-posts-zip-progress aria-label="Posts made" hidden></progress>
             <p class="text-sm text-muted" data-posts-zip-status aria-live="polite"></p>
             {{-- The posting plan (App\Support\SocialPlan) as a calendar: a tentative day for every post,
                  the event days marked; a post opens it in the studio. Phone reminders on those days for
@@ -212,6 +213,14 @@
                                     </select>
                                     <noscript><x-button type="submit" variant="link" size="sm">Save</x-button></noscript>
                                 </form>
+                                {{-- A photo is cropped to each card's shape: the part that stays in view (kept in this browser, studio/brand-panel.js). --}}
+                                @if ($art['kind'] === 'photo')
+                                    <select class="cb-input py-1 text-xs" aria-label="Part of {{ $art['name'] }} to keep in view" data-art-focus="{{ $i }}">
+                                        @foreach (['' => 'Keep in view: auto', '0.5,0.15' => 'Keep the top', '0.5,0.5' => 'Keep the centre', '0.5,0.85' => 'Keep the bottom', '0.15,0.5' => 'Keep the left', '0.85,0.5' => 'Keep the right'] as $point => $label)
+                                            <option value="{{ $point }}">{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                @endif
                                 <form method="POST" action="{{ $artRemoveUrl }}" x-data x-on:submit="if (! confirm('Take this artwork off?')) $event.preventDefault()">
                                     @csrf
                                     <input type="hidden" name="piece" value="{{ $art['id'] }}">
@@ -348,12 +357,14 @@
                             <span class="cb-label text-xs" id="social-style-label">Design</span>
                             <div class="flex gap-1 overflow-x-auto pb-1 scrollbar-none sm:flex-wrap" role="group" aria-labelledby="social-style-label">
                                 @foreach (['blueprint' => 'Blueprint', 'daylight' => 'Daylight', 'classic' => 'Classic', 'poster' => 'Poster', 'frame' => 'Frame', 'ticket' => 'Ticket', 'magazine' => 'Magazine', 'split' => 'Split', 'minimal' => 'Minimal'] as $key => $label)
-                                    <button type="button" class="cb-btn cb-btn-sm whitespace-nowrap {{ $loop->first ? 'cb-btn-primary' : 'cb-btn-secondary' }}" data-social-style="{{ $key }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}">{{ $label }}</button>
+                                    <button type="button" class="cb-btn cb-btn-sm shrink-0 whitespace-nowrap {{ $loop->first ? 'cb-btn-primary' : 'cb-btn-secondary' }}" data-social-style="{{ $key }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}">{{ $label }}</button>
                                 @endforeach
                             </div>
                         </div>
                         <div class="border-b border-line p-2 sm:p-3">
                             <x-button type="button" size="sm" icon="download" class="w-full" data-posts-zip>Download all posts (ZIP)</x-button>
+                            <progress class="h-2 w-full accent-maroon" max="1" value="0" data-posts-zip-progress aria-label="Posts made" hidden></progress>
+                            <p class="text-xs text-muted empty:hidden" data-posts-zip-status aria-live="polite"></p>
                         </div>
                         <ol class="flex gap-2 overflow-x-auto p-2 scrollbar-none lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-y-auto" aria-label="Posts, in the order to share them">
                             @foreach ($kit['posts'] as $post)
@@ -391,23 +402,33 @@
                                             <p class="text-xs text-muted">Share on {{ $post['date_label'] ?? 'its day' }} ({{ $post['when'] }})</p>
                                         @endif
                                     </div>
-                                    @if (($post['picker'] ?? null) === 'day' && $kit['schedule']['days'] !== [])
-                                        <div>
-                                            <label class="cb-label" for="post-{{ $post['key'] }}-pick">Day</label>
-                                            <select id="post-{{ $post['key'] }}-pick" class="cb-input" data-pick>
-                                                @foreach ($kit['schedule']['days'] as $day)
-                                                    <option value="{{ $day['key'] }}">{{ $day['label'] }}</option>
-                                                @endforeach
-                                            </select>
-                                        </div>
-                                    @elseif (($post['picker'] ?? null) === 'session' && $kit['schedule']['sessions'] !== [])
-                                        <div>
-                                            <label class="cb-label" for="post-{{ $post['key'] }}-pick">Session</label>
-                                            <select id="post-{{ $post['key'] }}-pick" class="cb-input" data-pick>
-                                                @foreach ($kit['schedule']['sessions'] as $session)
-                                                    <option value="{{ $session['id'] }}" @selected($session['id'] === $kit['schedule']['next'])>{{ $session['time'] }} · {{ \Illuminate\Support\Str::limit($session['title'], 60) }}</option>
-                                                @endforeach
-                                            </select>
+                                    @if ($post['key'] === 'schedule' && $kit['schedule']['sessions'] !== [])
+                                        {{-- The whole schedule, one day's talks, or one talk (studio/content.js pickedPost). --}}
+                                        <div class="space-y-3">
+                                            <div>
+                                                <label class="cb-label" for="post-schedule-mode">What to show</label>
+                                                <select id="post-schedule-mode" class="cb-input" data-pick-mode>
+                                                    <option value="">Full schedule</option>
+                                                    <option value="today">Today's schedule</option>
+                                                    <option value="spotlight">Spotlight talk</option>
+                                                </select>
+                                            </div>
+                                            <div class="hidden" data-pick-row>
+                                                <label class="cb-label" for="post-schedule-day">Day</label>
+                                                <select id="post-schedule-day" class="cb-input" data-pick-day>
+                                                    @foreach ($kit['schedule']['days'] as $day)
+                                                        <option value="{{ $day['key'] }}">{{ $day['label'] }}</option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+                                            <div class="hidden" data-pick-row>
+                                                <label class="cb-label" for="post-schedule-session">Talk</label>
+                                                <select id="post-schedule-session" class="cb-input" data-pick-session>
+                                                    @foreach ($kit['schedule']['sessions'] as $session)
+                                                        <option value="{{ $session['id'] }}" @selected($session['id'] === $kit['schedule']['next'])>{{ $session['time'] }} · {{ \Illuminate\Support\Str::limit($session['title'], 60) }}</option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
                                         </div>
                                     @elseif (($post['picker'] ?? null) === 'news' && ($kit['news'] ?? []) !== [])
                                         <div>
@@ -470,7 +491,7 @@
                                     </div>
 
                                     <div>
-                                        <span class="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted">Effects <span class="font-normal normal-case">(Blueprint, Daylight)</span></span>
+                                        <span class="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted">Effects</span>
                                         <div class="flex flex-wrap gap-x-4 gap-y-2 text-sm">
                                             <label class="flex items-center gap-2"><input type="checkbox" class="cb-check" data-post-effect="glow" checked> Glow</label>
                                             <label class="flex items-center gap-2"><input type="checkbox" class="cb-check" data-post-effect="dots" checked> Dots</label>
@@ -503,7 +524,7 @@
                             <span class="cb-label text-xs" id="social-people-design-label">Design</span>
                             <div class="flex gap-1 overflow-x-auto pb-1 scrollbar-none sm:flex-wrap" role="group" aria-labelledby="social-people-design-label">
                                 @foreach (['blueprint' => 'Blueprint', 'daylight' => 'Daylight', 'classic' => 'Classic', 'polaroid' => 'Polaroid', 'badge' => 'Badge', 'split' => 'Split', 'minimal' => 'Minimal', 'spotlight' => 'Spotlight', 'arch' => 'Arch'] as $key => $label)
-                                    <button type="button" class="cb-btn cb-btn-sm whitespace-nowrap {{ $loop->first ? 'cb-btn-primary' : 'cb-btn-secondary' }}" data-people-design="{{ $key }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}">{{ $label }}</button>
+                                    <button type="button" class="cb-btn cb-btn-sm shrink-0 whitespace-nowrap {{ $loop->first ? 'cb-btn-primary' : 'cb-btn-secondary' }}" data-people-design="{{ $key }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}">{{ $label }}</button>
                                 @endforeach
                             </div>
                             <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
@@ -529,6 +550,7 @@
                                 </div>
                             </div>
                             <x-button type="button" size="sm" icon="download" class="w-full" data-people-zip>Download these (ZIP)</x-button>
+                            <progress class="h-2 w-full accent-maroon" max="1" value="0" data-people-progress aria-label="Cards made" hidden></progress>
                             <p class="text-xs text-muted" data-people-status aria-live="polite"></p>
                         </div>
                         <ol class="flex gap-1 overflow-x-auto p-2 scrollbar-none lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-y-auto" data-people-rail aria-label="People"></ol>
@@ -541,7 +563,7 @@
                 </div>
             </div>
 
-            {{-- Reels (resources/js/social-reels.js) --}}
+            {{-- Reels (resources/js/studio/reels-panel.js) --}}
             <div class="min-h-0 flex-1 overflow-y-auto lg:overflow-hidden" data-studio-panel="reels" data-social-reels hidden>
                 <div class="flex flex-col min-h-full lg:grid lg:h-full lg:grid-cols-[15rem_minmax(0,1fr)]">
                     <aside class="flex shrink-0 flex-col border-b border-line bg-white lg:min-h-0 lg:border-b-0 lg:border-r">
@@ -581,12 +603,13 @@
                             @endif
                             <label class="flex flex-col gap-1">
                                 <span class="cb-label">Music volume</span>
-                                <input type="range" min="0" max="100" value="85" data-reel-volume>
+                                <input type="range" min="0" max="100" value="100" data-reel-volume>
                             </label>
                             <div class="flex flex-wrap gap-2">
                                 <x-button type="button" size="sm" icon="download" data-reel-all>Make all (ZIP)</x-button>
                                 <x-button type="button" variant="secondary" size="sm" data-reel-stop>Stop</x-button>
                             </div>
+                            <progress class="h-2 w-full accent-maroon" max="1" value="0" data-reel-progress aria-label="Video made" hidden></progress>
                             <p class="text-xs text-muted" data-reel-status aria-live="polite"></p>
                         </div>
                         <ol class="flex gap-1 overflow-x-auto p-2 scrollbar-none lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-y-auto" data-reel-rail aria-label="Reels"></ol>
