@@ -7,6 +7,7 @@ use App\Models\ContributorTable;
 use App\Models\DiscoveryProfile;
 use App\Models\DiscoveryReport;
 use App\Models\Event;
+use App\Models\EventImageOverride;
 use App\Models\EventManager;
 use App\Models\EventManagerChange;
 use App\Models\Offer;
@@ -243,15 +244,17 @@ class PanelCrossEventIdorTest extends TestCase
         $quest = $this->theirs->quests()->create(['source' => 'event', 'title' => 'Their quest', 'sort_order' => 1, 'is_active' => true]);
         $table = ContributorTable::create(['event_id' => $this->theirs->id, 'team' => 'polyglots', 'leads' => []]);
         $profile = $this->profile($this->theirs);
+        $override = EventImageOverride::create(['event_id' => $this->theirs->id, 'entity_type' => 'speaker', 'entity_key' => 'asha rao', 'display_name' => 'Asha Rao', 'disk' => 'public', 'path' => 'event-images/asha.png']);
         $before = $this->theirs->fresh()->toArray();
 
-        $params = ['eventId' => $this->theirs->id, 'questId' => $quest->id, 'tableId' => $table->id, 'entryId' => $entry->id, 'discoveryId' => $profile->discovery_id, 'kind' => 'photos'];
+        $params = ['overrideId' => $override->id, 'eventId' => $this->theirs->id, 'questId' => $quest->id, 'tableId' => $table->id, 'entryId' => $entry->id, 'discoveryId' => $profile->discovery_id, 'kind' => 'photos'];
         // Enough to pass most validation, so a missing check would show as a change, not as a 422.
         $payload = [
             'display_name' => 'Hijacked', 'slug' => 'hijacked', 'source_site_url' => 'https://hijacked.wordcamp.org/2026', 'venue' => 'Hijacked',
             'title' => 'Hijacked', 'team' => 'core', 'roles' => ['sponsor'], 'minutes' => 15, 'from' => '2026-11-07T10:00',
             'primary' => '#000000', 'secondary' => '#000000', 'ink' => '#000000', 'paper' => '#ffffff', 'webhook' => 'https://hook.make.com/x',
             'kind' => 'general', 'body' => 'Hijacked', 'photo_album_url' => 'https://photos.example/x', 'piece' => 'x',
+            'entity_type' => 'speaker', 'image_url' => 'https://93.184.216.34/x.png',
         ];
 
         $routes = $this->managerWriteRoutesWithAnEvent();
@@ -272,6 +275,7 @@ class PanelCrossEventIdorTest extends TestCase
         $this->assertSame($before, $after, 'their event was changed');
         $this->assertSame('Their quest', $quest->fresh()->title);
         $this->assertSame('polyglots', $table->fresh()->team);
+        $this->assertSame(['Asha Rao'], EventImageOverride::where('event_id', $this->theirs->id)->pluck('display_name')->all());
         $this->assertNotNull(DiscoveryProfile::find($profile->id));
         $this->assertSame(0, EventManagerChange::where('event_id', $this->theirs->id)->count());
     }

@@ -315,6 +315,42 @@ class PhotosAndSponsorRepositoryTest extends TestCase
         $this->assertSame(1, SponsorLogo::where('normalized_name', 'bluehost')->count(), 'Repository keeps one unique record');
     }
 
+    public function test_a_repository_logo_is_added_applied_synced_and_removed(): void
+    {
+        $sponsor = fn (?string $logo) => [['id' => 4, 'name' => 'Hostinger', 'logo_url' => $logo, 'website' => 'https://www.hostinger.com', 'tier_names' => ['Gold']]];
+        EventData::put($this->event->id, 'sponsors', $sponsor(null));
+        EventData::put($this->otherEvent->id, 'sponsors', $sponsor('https://mumbai.wordcamp.org/2027/files/own.png'));
+        $logoOf = fn (Event $event) => EventData::get($event->id, 'sponsors')[0]['logo_url'] ?? null;
+        $this->actingAs(User::factory()->create());
+
+        // Without a picture nothing is saved.
+        $this->post(route('admin.sponsor-logos.store'), ['name' => 'Hostinger'])->assertSessionHasErrors('image_url');
+        $this->assertSame(0, SponsorLogo::where('is_manual', true)->count());
+
+        // Added to the repository only, then applied: the missing logo is filled, the site's own one is kept.
+        $file = UploadedFile::fake()->createWithContent('hostinger.png', $this->tinyPng());
+        $this->post(route('admin.sponsor-logos.store'), ['name' => 'Hostinger', 'image_file' => $file, 'apply_scope' => 'none'])->assertRedirect(route('admin.sponsor-logos.index'));
+        $repo = SponsorLogo::where('normalized_name', 'hostinger')->firstOrFail();
+        Storage::disk('public')->assertExists($repo->path);
+        $this->assertNull($logoOf($this->event));
+        $this->post(route('admin.sponsor-logos.apply', $repo))->assertRedirect()->assertSessionHas('status');
+        $this->assertStringContainsString($repo->path, (string) $logoOf($this->event));
+        $this->assertSame('https://mumbai.wordcamp.org/2027/files/own.png', $logoOf($this->otherEvent));
+
+        // Sync: a logo known only by its address is kept as a file; one that can't be fetched is left as it was.
+        $remote = SponsorLogo::create(['name' => 'Elementor', 'normalized_name' => 'elementor', 'source_url' => 'https://elementor.com/logo.png']);
+        $gone = SponsorLogo::create(['name' => 'Gone', 'normalized_name' => 'gone', 'source_url' => 'https://example.com/gone.png']);
+        Http::fake(['elementor.com/*' => Http::response($this->tinyPng(), 200, ['Content-Type' => 'image/png']), '*' => Http::response('', 404)]);
+        $this->post(route('admin.sponsor-logos.sync-missing'))->assertRedirect()->assertSessionHas('status');
+        Storage::disk('public')->assertExists((string) $remote->fresh()->path);
+        $this->assertNull($gone->fresh()->path);
+
+        // Removed, and its file with it.
+        $this->delete(route('admin.sponsor-logos.destroy', $repo))->assertRedirect();
+        $this->assertNull(SponsorLogo::find($repo->id));
+        Storage::disk('public')->assertMissing($repo->path);
+    }
+
     public function test_event_manager_can_manage_photos_for_own_event_only_and_private_urls_are_blocked(): void
     {
         EventData::put($this->event->id, 'organizers', [['id' => 1, 'name' => 'Asha Rao', 'avatar_url' => null]]);

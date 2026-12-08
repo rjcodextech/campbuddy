@@ -83,6 +83,10 @@ class EveryPageAndAccessTest extends TestCase
             'status' => 'pending',
         ]);
 
+        // A photo set by hand (Photos & logos) and a logo in the sponsor repository.
+        $override = \App\Models\EventImageOverride::create(['event_id' => $this->event->id, 'entity_type' => 'speaker', 'entity_key' => 'asha rao', 'display_name' => 'Asha Rao', 'disk' => 'public', 'path' => 'event-images/asha.png']);
+        $sponsorLogo = \App\Models\SponsorLogo::create(['name' => 'Hostinger', 'normalized_name' => 'hostinger', 'source_url' => 'https://hostinger.example/logo.png']);
+
         $this->params = [
             'event' => $this->event->id,
             'eventId' => $this->event->id,
@@ -99,6 +103,9 @@ class EveryPageAndAccessTest extends TestCase
             'entryId' => $entry->id,
             'table' => $table->id,
             'tableId' => $table->id,
+            'override' => $override->id,
+            'overrideId' => $override->id,
+            'sponsorLogo' => $sponsorLogo->id,
             'slug' => 'privacy',
             'name' => 'campbuddy:prune-fetch-log',
             'kind' => 'photos',
