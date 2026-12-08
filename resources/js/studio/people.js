@@ -416,8 +416,9 @@ function split(ctx, env, person) {
   groundEffects(ctx, s, fx, { glow: [[W, 0, W * 0.5]], dots: [W, H, 340 * u], waves: { area: [half, 0, W - half, H], edge: 'bottom', depth: 170 * u } });
   fillBox(ctx, 0, 0, half, H, c.bg);
   if (env.art.pattern) fillWithPattern(ctx, env.art.pattern, c.text, 0, 0, half, H, 130 * u, 0.12);
-  // A square photo blown up to a whole column would be all nose: it keeps at most three parts high to two wide.
-  const ph = f.wide ? H : { portrait: 800, square: 700, story: 960 }[f.kind];
+  // Nearly every photo is square, and a column much taller than wide cuts a face off at the side: the photo is at
+  // most 1.2 times as tall as it is wide (1.4 on a story's long column), so it keeps over 70% of its width.
+  const ph = f.wide ? H : Math.round(half * (f.kind === 'story' ? 1.4 : 1.2));
   portrait(ctx, photoOf(env, person), person.name, 'square', 0, 0, half, ph, s, tone === pal.primary ? mix(pal.primary, pal.ink, 0.3) : tone);
   fillBox(ctx, half, 0, edge, H, pal.secondary);
   const x = half + edge + 44 * u;
@@ -568,7 +569,9 @@ function arch(ctx, env, person) {
     const z = wideZones(f, { part: 0.36, gutter: 110, foot: f.kind === 'link' ? 178 : 214 });
     const w = z.photo.w * 0.94;
     skyline(ctx, env, 0, H, W, H * 0.28, s.bg, 0.16, s.deco);
-    door(z.photo.x + 50 * u, f.top + 70 * u, w, H - f.top - 70 * u);
+    // No taller than 1.25 times its width (a square photo keeps its sides), standing on the card's foot.
+    const tall = Math.min(H - f.top - 70 * u, Math.round(w * 1.25));
+    door(z.photo.x + 50 * u, H - tall, w, tall);
     eventLogo(ctx, env, z.logo.x, z.logo.y, z.logo.w, z.logo.h, s);
     about(ctx, env, person, z.words, { ...look, align: 'left', most: 3, rows: { rows: 'line', lead: 'bare', most: 1.1 } }).paint();
     framePlaque(ctx, env, { x: z.foot.x - 10 * u, y: z.foot.y, w: z.foot.w + 10 * u, h: z.foot.h }, plaque);
@@ -576,14 +579,16 @@ function arch(ctx, env, person) {
   }
   const fh = footHeight(f, 226, 206, 246);
   const foot = f.kind === 'story' ? { x: f.m, y: f.end - fh, w: f.w, h: fh } : { x: 0, y: H - fh, w: W, h: fh };
-  const w = { portrait: 430, square: 340, story: 480 }[f.kind];
+  const w = { portrait: 430, square: 400, story: 480 }[f.kind];
   const h = { portrait: 490, square: 380, story: 540 }[f.kind];
   const lead = f.kind === 'square';
   const top = f.top + (lead ? 58 * u : f.logo + 92 * u);
   skyline(ctx, env, 0, foot.y, W, 240 * u, s.bg, 0.16, s.deco);
   eventLogo(ctx, env, f.m, f.top - (lead ? 0 : 8 * u), lead ? 250 : f.w, f.logo, s, { align: lead ? 'left' : 'center' });
   if (lead) {
-    door(W - f.m - w - 50, top, w, foot.y - top);
+    // No taller than 1.25 times its width, so a square photo keeps its sides; the doorway stands on the plaque.
+    const tall = Math.min(foot.y - top, Math.round(w * 1.25));
+    door(W - f.m - w - 50, foot.y - tall, w, tall);
     about(ctx, env, person, { x: f.m, y: f.top + f.logo + 40, w: f.w - w - 150, h: foot.y - f.top - f.logo - 74 }, { ...look, align: 'left', lines: 4, size: f.head * 0.92 }).paint();
   } else {
     door((W - w) / 2, top, w, h);

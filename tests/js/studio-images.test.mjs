@@ -517,3 +517,25 @@ test('All Post, People Card, and Reel templates render cleanly and produce disti
   }
   assert.equal(reelSignatures.size, 7, 'Every one of the 7 reel templates has a distinct draw architecture');
 });
+
+// Nearly every photo the WordCamp sites give is square. A box much taller than it is wide cut off a face that
+// sits off centre (Split and Arch, Dec 2026): every design keeps at least 70% of a square photo's width and height.
+test('a square photo keeps at least 70% of its width and height on every people card, at every size', async () => {
+  const kit = { short: 'WordCamp Test', event: { name: 'WordCamp Test 2026', dates: '12–13 Dec 2026', qr: 'https://campbuddy.club/e/test', hashtags: '#WCTest' } };
+  const colors = { primary: '#c33a19', secondary: '#e39d1c', ink: '#1e1b4b', paper: '#fbf7f0' };
+  const person = { id: 9, name: 'Kavita Rao', roles: ['speaker'], role_labels: ['Speaker'], talk: 'Modern WordPress Blocks', photo: 'https://test.wordcamp.org/files/square-face-photo.jpg' };
+  const cut = [];
+  for (const size of ['1080x1350', '1080x1080', '1080x1920', '1600x900', '1200x627']) {
+    const [w, h] = size.split('x').map(Number);
+    for (const design of ['blueprint', 'daylight', 'classic', 'polaroid', 'badge', 'split', 'minimal', 'spotlight', 'arch']) {
+      const c = createMockCanvas(w, h);
+      await drawPersonCard(c, size, design, person, kit, colors);
+      const shot = c.getContext('2d').drawCalls.find((d) => d.type === 'drawImage' && String(d.src).includes('square-face-photo') && d.args.length === 8);
+      assert.ok(shot, `${design} ${size} draws the photo`);
+      const [, , sw, sh] = shot.args;
+      const kept = Math.min(sw, sh) / 200;
+      if (kept < 0.7) cut.push(`${design} ${size}: ${Math.round(kept * 100)}%`);
+    }
+  }
+  assert.deepEqual(cut, []);
+});

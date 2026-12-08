@@ -50,6 +50,7 @@ Source: `SIZES`, `FORMATS` in `layout.js`. Files are PNG: **HD** = 2× at 300 DP
   wide, link; `LEAST`). Below that the post gets another card; people are spread evenly, never 8 and 1.
 - A spotlight talk wants a face 1.8× that for one speaker, 1.4× for two, 1.1× for more.
 - **Faces:** crops favour the upper middle of a photo (`faceFocus`). Without a photo: initials on a brand colour. Two people never get the same face.
+- **Photo boxes stay near square** (Dec 2026): nearly every photo the WordCamp sites give is square, and a tall box cut off a face that sits off centre. Every people card keeps at least 70% of a square photo's width and height (`studio-images.test.mjs`): Split's photo is at most 1.2× as tall as wide (1.4× on a story), Arch's doorway at most 1.25× and stands on its plaque or foot. A full-length photo still shows a small face; that is the photo, not the crop.
 - **Artwork:** up to five pieces of the event's site, as photo, illustration or pattern (`SiteTheme::SLOTS`). Brand kit
   sets which part of each stays in view. Posts take them in turn.
 - **Effects:** Glow, Dots, Waves, each on or off per item.
