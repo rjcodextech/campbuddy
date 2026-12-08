@@ -95,6 +95,37 @@ class BrandTokens
 
     public const BANNED = ['revolutionary', 'game-changer', 'seamless', 'unlock', 'elevate', 'supercharge'];
 
+    // Social posts and reels (§8–§9): the studio's own numbers (resources/js/studio/), held equal by tests/js/studio.test.mjs.
+
+    /** [size, use] */
+    public const SOCIAL_SIZES = [
+        ['1080 × 1350', 'Instagram portrait (default)'],
+        ['1080 × 1080', 'Square, Instagram and LinkedIn'],
+        ['1080 × 1920', 'Story and reel cover'],
+        ['1600 × 900', 'X'],
+        ['1200 × 627', 'LinkedIn and blog link'],
+    ];
+
+    /** [name, times the size, DPI] */
+    public const SOCIAL_QUALITY = [['HD', 2, 300], ['Print', 6, 600]];
+
+    public const POST_TEMPLATES = ['Blueprint', 'Daylight', 'Classic', 'Poster', 'Frame', 'Ticket', 'Magazine', 'Split', 'Minimal'];
+
+    public const PEOPLE_TEMPLATES = ['Blueprint', 'Daylight', 'Classic', 'Polaroid', 'Badge', 'Split', 'Minimal', 'Spotlight', 'Arch'];
+
+    public const REEL_TEMPLATES = ['Blueprint', 'Pulse', 'Daylight', 'Stage', 'Poster', 'Photo', 'Minimal'];
+
+    /** Where a reel's words and logos may stand, in px of 1080 × 1920 (below y 1000 words end at `rail`). */
+    public const REEL_SAFE = ['top' => 250, 'bottom' => 1606, 'left' => 84, 'right' => 996, 'rail' => 900];
+
+    /** [part, beats at least, what, colour] */
+    public const REEL_BEATS = [
+        ['Hook', 4, 'Complete on the first frame, three seconds at most.', '#E13B1E'],
+        ['The topic', 4, 'One idea or person a cut, as long as it takes to read.', '#1D4ED8'],
+        ['When and where', 5, 'One slide with the dates and the venue.', '#D97706'],
+        ['End card', 8, 'One call, the QR and campbuddy.club.', '#059669'],
+    ];
+
     /** WCAG contrast ratio of two #RRGGBB colours. */
     public static function contrast(string $a, string $b): float
     {

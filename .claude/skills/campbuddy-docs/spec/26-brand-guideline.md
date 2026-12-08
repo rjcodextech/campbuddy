@@ -18,7 +18,7 @@ attendee site/PWA, Android, and iOS. Camp Card keeps its own badge look.
 | Fonts (web) | `resources/fonts/*.woff2` + `resources/css/fonts.css` | Self-hosted @font-face, Latin / Latin Ext / Devanagari subsets; its own Vite entry, added first to every `@vite([...])` (attendee, admin, manager, guest, legal, guide, memories, welcome). Only Camp Card's Playfair + JetBrains Mono still come from Google Fonts (attendee layout). |
 | Headings (web) | `base/_global.scss` (h1–h3), `base/_typography.scss` (title/number classes) | Baloo 2; list-row names stay Poppins |
 | Admin / manager | `resources/css/app.css` (Tailwind 4 `@theme`) | `font-sans` Poppins, `font-display` Baloo 2 (h1–h3, `.cb-display`, stat values), radius scale overrides (md 10, lg 14, xl 20, 2xl 28, 3xl 40), `.cb-btn` pill; app tab bar uses theme colours |
-| Canvas | `resources/js/brand.js` | `BRAND` hexes, `FONT_TEXT`, `FONT_DISPLAY`, `loadBrandFonts()` — used by `social-kit.js`, `social-reels.js`, `usage-post.js` |
+| Canvas | `resources/js/brand.js` | `BRAND` hexes, `FONT_TEXT`, `FONT_DISPLAY`, `loadBrandFonts()` — used by `resources/js/studio/`, `usage-post.js` |
 | Native | `native-app/.../ui/Theme.kt` | `poppinsFamily()`, `balooFamily()` (headlineSmall/titleLarge in Baloo), `Radii` (chip 6, input 10, row 14, sheet 28, pill); buttons are pills; small fixed corners use `Radii.input` |
 | Native fonts | `composeResources/font/poppins_*.ttf`, `baloo2_*.ttf` | Built from the web woff2 subsets with fontTools (merged Latin + Latin Ext + Devanagari; Baloo instanced at 600/700/800). Inter removed. Licence: `native-app/FONTS-OFL.txt` |
 | App theme defaults | `app/Support/MobileAppDefaults.php`, `ConfigModels.kt` → `DefaultConfigJson.kt` (`php artisan campbuddy:app-config-defaults`) | Same colours; `radius` 20 (was 5). A saved config in Admin → Mobile app keeps its own radius until changed there. |
@@ -32,7 +32,7 @@ wave under section titles, kicker wave, gradient buttons with lift + sheen, card
 already passed), admin `resources/css/app.css` (`.cb-btn` sheen + lift, gradient `.cb-btn-primary`,
 `.cb-event-card` lift, `.cb-hero` dots + wave), native `Components.kt` (`PrimaryButton` gradient + wine shadow,
 `Card` ink shadow, `SectionTitle` + `WaveLine`, `Modifier.brandGlow` on the Home hero) and the reel progress bar
-(`progressBar()` in `social-reels.js`). New tokens in `_variables.scss`: `$shadow-sm…xl`, `$shadow-glow-*`,
+(`border()` in `studio/reels.js`). New tokens in `_variables.scss`: `$shadow-sm…xl`, `$shadow-glow-*`,
 `$color-glow*`, durations/eases, `$art-wave-line`, `$art-wave-soft`, `$art-dots`, `$space-10/12/16`.
 
 ## Brand guidelines page
@@ -40,7 +40,7 @@ already passed), admin `resources/css/app.css` (`.cb-btn` sheen + lift, gradient
 ``/brand-guidelines` (route `brand-guidelines`, public, stateless group; `resources/views/brand/guidelines.blade.php`,
 styles `components/_brand-page.scss`, data `app/Support/BrandTokens.php`): brand, logo (grounds, clear space,
 don'ts), colour (share bar, swatches, live contrast ratios), typography (specimens, scale), space and shape,
-motif and motion, voice, icons and buttons (hover them), apps, checklist.
+motif and motion, voice, icons and buttons (hover them), social posts, reels (safe zone, beats), apps, checklist.
 `npm run brand` also checks the page's hexes; `EveryPageAndAccessTest` checks it returns 200.
 
 ## Checks
@@ -54,6 +54,38 @@ motif and motion, voice, icons and buttons (hover them), apps, checklist.
 - Camp Card (web `_camp-card*.scss`, native `CampCardFaces.kt`): keeps its sharp 4–5px corners,
   serif and mono. Only its sans text follows Poppins (it already used `$font-sans`).
 - Copy: no wording was touched (visual and copy passes stay separate).
+- Social posts and reels wear the **event's** colours, heading font and artwork, not CampBuddy's. Only the lockup is ours.
+- The native app's own Studio keeps its older drawing (owner, 7 Dec 2026).
+- The usage post (Analytics, `usage-post.js`) keeps its three templates; it only borrows the studio's helpers.
+- The drawn phone, map, ticket and boarding pass are pictures: their small print is not held to the smallest text size.
+- The WPSimplified reel guideline's rules on the end card's QR, length, colours and typing are not followed
+  ([25](25-social-design-guideline.md) §5).
+
+## The Social media Studio (rebuilt 7–8 Dec 2026, owner confirmed)
+
+Design rules and numbers: [25](25-social-design-guideline.md). Page and publishing: [9](09-admin-panel.md). The modules in `resources/js/studio/`:
+
+| Module | Holds |
+| --- | --- |
+| `color`, `fonts`, `text`, `shapes`, `effects` | Contrast-safe colours, the site's fonts, setting and painting words, icons and QR, glow / dots / waves |
+| `images`, `art` | Loading through the proxy, logo grounds, face crops, the lockup, the site's artwork |
+| `blocks`, `layout` | Sizes; rows, people, logos, map, phone; the words' column and the foot |
+| `posts`, `people` | The 9 + 9 templates; `planPost` splits a post into cards |
+| `scenes`, `props`, `reels`, `audio`, `video` | What a reel tells, its props, its 7 templates and motion, its sound, the MP4 |
+| `content`, `store` | What a post says (the schedule and news picks), what the browser remembers |
+| `page`, `posts-panel`, `people-panel`, `reels-panel`, `brand-panel` | The controls. `social-kit.js` starts them |
+
+**Adding one:** a template goes into `POST_DESIGNS`, `PEOPLE_DESIGNS` or `REEL_TEMPLATES` **and** into the buttons of
+`partials/social-media.blade.php` and `BrandTokens`; a size into `SIZES` / `FORMATS`, the Blade select and `BrandTokens`.
+Then draw it for an event with many people and one with few.
+
+**Readability guardrails:** smallest text 24 px (cards), 40 / 32 px (reels); 4.5:1 measured over the real background;
+names whole; nothing under Instagram's buttons. `tests/js/studio.test.mjs` fails when a constant, the contrast over four
+palettes, a name or the reel's pacing breaks one.
+
+**Wide sizes** (1600 × 900, 1200 × 627) are laid out wide: words left, body right, QR and brands at the foot. Short of room
+the headline shrinks (to half), then the post takes another card; a card of words alone loses its line, then its topic
+line. The QR and the brands never go. On the boarding pass the bar code goes first, then the date (the headline says it).
 
 ## Studio, fifteen posts, posting plan, reminders, reel templates (22 Oct 2026, owner confirmed)
 
@@ -62,8 +94,8 @@ motif and motion, voice, icons and buttons (hover them), apps, checklist.
   Per-item edits (text, own colours, artwork set or none, effects; reels: template, animation, effects,
   hook, colours, mood, photos) are kept in the browser (`localStorage` key `cb-social:<slug>:…`). Reels play a
   silent live loop that rebuilds 350 ms after an edit; "Play with music" plays once with sound.
-- **Fifteen posts** (`SocialKit::posts`, promotion order, each with `when`, `date`, `date_label`): four new —
-  `venue`, `first-timer`, `wpsimplified`, `moments` — and `schedule`, `meet`, `thank-you` now list points
+- **Twelve posts** since Dec 2026 (`SocialKit::posts`, promotion order, each with `when`, `date`, `date_label`;
+  the days are in `SocialPlan::OFFSETS`). `venue`, `schedule`, `thank-you` and others list points
   (`body: points` → drawn as features). "Download all posts (ZIP)" saves every card + `captions.txt` +
   `posting-plan.txt`.
 - **Posting plan** (`App\Support\SocialPlan`): days counted back from the event's first day; an event added late

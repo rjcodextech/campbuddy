@@ -39,7 +39,7 @@ mirror. `npm run brand` (`tools/brand-check.mjs`) fails when a mirror drifts.
 - **Who:** WordCamp attendees, volunteers, speakers and organisers; mostly in India, mostly on phones, many at their first ("pehla") WordCamp. Hindi, Hinglish and English.
 - **Promise:** calm and useful on a busy day. Every screen answers "what do I do next?" in one glance.
 - **Who it promotes:** every graphic and reel promotes three things at once — the **event**, **CampBuddy** and **WPSimplified** (who made it). The event leads; CampBuddy × WPSimplified sign every card and frame.
-- **The lockup:** "CampBuddy × WPSimplified" — CampBuddy's wordmark, a thin divider, WPSimplified's mark a little smaller (`brandLockup()` in `social-kit.js`). WPSimplified is never larger than CampBuddy.
+- **The lockup:** "CampBuddy × WPSimplified" — CampBuddy's wordmark, a thin divider, WPSimplified's mark a little smaller (`brandLockup()` in `studio/images.js`). WPSimplified is never larger than CampBuddy.
 
 ## 2. Logo
 
@@ -163,7 +163,45 @@ Write like a friend who has been to WordCamp before.
   - `AGENTS.md` lists the guardrail tests that enforce all this.
 - **Admin / manager panel:** same tokens; paper ground, white cards (radius 20), pill buttons, maroon primary, danger red for deletes, Baloo 2 page titles and stat numbers, Poppins tables.
 
-## 8. Native apps (Android & iPhone)
+## 8. Social posts & people cards
+
+Made in Social media → Studio (admin and event managers). The numbers: [spec/25](../spec/25-social-design-guideline.md).
+
+- **Default:** the **Blueprint** template at 1080 × 1350. Posts: Blueprint, Daylight, Classic, Poster, Frame, Ticket, Magazine, Split, Minimal. People: Blueprint, Daylight, Classic, Polaroid, Badge, Split, Minimal, Spotlight, Arch.
+- **The event leads.** Its colours, its heading font, its artwork, its logo at the top of every card.
+- **The foot of every card:** what scanning gets you, the QR, and the CampBuddy × WPSimplified lockup (on a white plate where the ground is dark). Never covered, never left out.
+- **Names are always whole.** Every card, reel and caption says the full name; a long one takes another line or a smaller size. No ellipsis anywhere.
+- **Faces never overlap text.** No photo: initials on a brand colour.
+- **Never an empty card:** a post with little to say lists its points.
+- **Never write:** "Free · no sign-up · works offline" on a graphic or reel (captions may), @handles (use #hashtags), the banned words of §6, or anything that makes CampBuddy look like an official WordCamp or WordPress product.
+- **Export:** PNG. HD is 2× at 300 DPI, Print 6× at 600 DPI. The ZIP holds every card, `captions.txt` and `posting-plan.txt`.
+
+## 9. Reels & stories
+
+- **1080 × 1920, 30 fps,** 25 to 115 s: every speaker and organizer keeps their own scene (owner, 7 Dec 2026).
+- **Flow:** hook (complete on frame 0, three seconds at most) → the reel's own topic, one idea a cut → one date-and-venue slide with "Send this to your WordCamp buddy" → the QR end card with one call.
+- **On screen:** the event's logo at the top centre, the CampBuddy × WPSimplified lockup at the foot, the words between them, the progress border round the frame. Everything stays off Instagram's own buttons and caption. The end card has CampBuddy at the top, WPSimplified at the foot and no event logo.
+- **Templates:** Blueprint, Pulse, Daylight, Stage, Poster, Photo, Minimal. *Its own* gives neighbouring reels different ones. Animations: Rise, Slide in, Pop, Type on.
+- **Calm, never still:** words enter and hold; something new happens at least every three seconds; hard cuts on the beat. No white flashes, shakes or glitches.
+- **Sound:** every cut on a beat of the music, every reel with its own music, all at −14 LUFS with peaks under −2 dBTP. A reel must work with the sound off.
+- **Export:** MP4, H.264 10 Mbps, AAC 48 kHz.
+
+## 10. Promotion cadence
+
+One post a day, in this order (`App\Support\SocialPlan`; days counted from the event's first day). Each has its reel.
+
+| Day | Post | Day | Post |
+| --- | --- | --- | --- |
+| −42 | Event announcement | −17 | Sponsors |
+| −35 | Venue | −14 | Volunteers |
+| −31 | Organizers | −10 | Schedule |
+| −28 | Tickets | −7 | Contributor Day |
+| −24 | Speakers | −1 | Get CampBuddy |
+| −21 | News | +1 (after the last day) | Thank you |
+
+An event added late keeps the order; its posts are spread over the days left. On the day itself the Schedule post can show *Today's schedule* or a *Spotlight talk*. People cards go out between the posts, one person at a time.
+
+## 11. Native apps (Android & iPhone)
 
 - Same tokens as the web (Theme.kt defaults equal `_variables.scss`); the server theme can only send values that pass the contrast rules.
 - Baloo 2 + Poppins bundled (TTF); the phone's system font is never used for UI.
@@ -171,7 +209,7 @@ Write like a friend who has been to WordCamp before.
 - Status bar on paper: dark icons. Splash: paper ground, centred `logo.png`.
 - App icon: `favicon.png` artwork (wine tile, cream circle) — maskable safe zone kept.
 
-## 9. Before you finish — checklist
+## 12. Before you finish — checklist
 
 - [ ] Only CampBuddy logo files, on the right ground or a paper plate, centred.
 - [ ] Every colour is a token (or equals one). Contrast passes in every state.
@@ -179,4 +217,6 @@ Write like a friend who has been to WordCamp before.
 - [ ] Spacing on the 4px scale; radius matches the surface; tap targets ≥ 44px / 48dp.
 - [ ] Deletes are danger red, not maroon.
 - [ ] Copy is plain, friendly, calm and spelled correctly (WordPress, WordCamp, CampBuddy).
+- [ ] Posts and people cards: event logo, QR and both brands there, every name whole, text ≥ 24 px, facts checked against the event's site.
+- [ ] Reels: frame 0 works as a cover, nothing under Instagram's buttons, the QR scans from a phone, watched once with sound and once without.
 - [ ] `npm run brand` and the test suite pass.

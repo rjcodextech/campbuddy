@@ -1,6 +1,7 @@
 // The Social media studio (resources/js/studio/): what it says, how it sets words and colours, how long a
 // reel lasts, what it remembers, and that Stop really stops. The drawing itself: studio-images.test.mjs.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 const studio = (name) => import(`../../resources/js/studio/${name}.js`);
@@ -37,6 +38,7 @@ const { LABEL_MIN, REEL_MIN } = await studio('props');
 const { contrast, surface, solid } = await studio('color');
 const { setText } = await studio('text');
 const { pickedPost, postContent } = await studio('content');
+const { QUALITY } = await studio('page');
 
 const colors = { primary: '#9a2c08', secondary: '#e5b24a', ink: '#16264c', paper: '#fffaf1' };
 const sessions = [
@@ -54,6 +56,19 @@ const kit = {
   captionFacts: {}, promo: {}, people: [], speakers: [], sponsors: [],
 };
 const post = { key: 'schedule', label: 'Schedule', kicker: 'The schedule is out', headline: '*5 sessions*', line: 'Two days', captions: { instagram: 'own', linkedin: 'own', x: 'own' } };
+
+test('the Brand guidelines page (BrandTokens.php) says the studio’s own numbers', () => {
+  const php = readFileSync(new URL('../../app/Support/BrandTokens.php', import.meta.url), 'utf8');
+  const part = (name) => php.match(new RegExp(`const ${name} = \\[([\\s\\S]*?)\\];`))[1];
+  const words = (text) => [...text.matchAll(/'([^']*)'/g)].map((m) => m[1]);
+  assert.deepEqual([...part('SOCIAL_SIZES').matchAll(/(\d+) × (\d+)/g)].map((m) => `${m[1]}x${m[2]}`), Object.keys(SIZES));
+  assert.deepEqual([...part('SOCIAL_QUALITY').matchAll(/(\d+), (\d+)\]/g)].map((m) => ({ scale: Number(m[1]), dpi: Number(m[2]) })), Object.values(QUALITY));
+  assert.deepEqual(words(part('POST_TEMPLATES')).map((w) => w.toLowerCase()), POST_DESIGNS);
+  assert.deepEqual(words(part('PEOPLE_TEMPLATES')).map((w) => w.toLowerCase()), PEOPLE_DESIGNS);
+  assert.deepEqual(words(part('REEL_TEMPLATES')), OWN_TEMPLATES.map((key) => REEL_TEMPLATES[key].label));
+  for (const [, key, value] of part('REEL_SAFE').matchAll(/'(\w+)' => (\d+)/g)) assert.equal(SAFE[key], Number(value), key);
+  assert.deepEqual([...part('REEL_BEATS').matchAll(/', (\d+), '/g)].map((m) => Number(m[1])), [BEATS.hook, BEATS.point, BEATS.fact, BEATS.end]);
+});
 
 test('the sizes, designs and templates the page offers', () => {
   assert.deepEqual(Object.keys(SIZES), ['1080x1350', '1080x1080', '1080x1920', '1600x900', '1200x627']);

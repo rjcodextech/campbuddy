@@ -79,3 +79,21 @@ At minimum: mobile at ~360px, ~390px, and ~430px widths; tablet in both portrait
 - **`npm run test:text`** (`tests/browser/text-audit.mjs` + `helpers/text-probe.mjs`) *(added 23 Oct 2026)*: the same screens (attendee/PWA, admin, manager, plus brand guidelines, privacy, terms, analytics, usage post, QR, reports, mobile app, legal) at **320, 360, 390, 414, 768, 1024 and 1440 px** (`AUDIT_WIDTHS`, `AUDIT_ONLY` regex). Per screen and width it reports text cut off by a clipping box (a scroller's content is not "cut"), ellipsis/line-clamp actually cutting words, multi-line text set too tight (body < 1.3, ≥ 20 px or Baloo 2 < 1.1), type under 12 px, words over words or over a picture (visible parts only), text pressed against its card edge, narrow columns (≥ 3 lines of < 11 characters), WCAG AA contrast on plain backgrounds, broken or stretched pictures, sideways overflow (an off-canvas drawer is ignored) and fonts that failed; saves full-page screenshots + `report.json` to `storage/text-audit/<width>/`. Fails on a non-200, sideways scroll, a JS error, cut-off text, words over words, a broken picture or a failed font. 23 Oct full run: 70 screens × 7 widths.
 - **Safari engine check** *(23 Oct 2026, not committed — needs `playwright` + its WebKit build, ~50 MB)*: the same `TEXT_PROBE` run in Playwright WebKit 18 at iPhone SE / 15 / 15 Pro Max sizes over every attendee screen and five admin screens. It found the admin-written Privacy/Terms text with no spacing between headings and paragraphs (fixed for every browser, `.legal-custom-content` in `_legal.scss`). WebKit on Windows draws Baloo 2's variable weights lighter than iOS Safari does — a limitation of that build, not of the site.
 - Found while writing these, left as is (existing code, not a security gap — admins can act on every event anyway): the admin roster hide/restore URLs don't check that the entry belongs to the event in the URL (`/admin/events/A/roster/<entry of B>/suppress` hides B's entry).
+
+## 15.7 The Social media Studio *(8 Dec 2026)*
+
+The older audit scripts and render harness (`tools/audit-social.mjs`, `tools/audit-reels.mjs`, `tools/social-harness/`) were taken out on 7 Dec 2026. What checks the Studio now:
+
+- **`tests/js/studio.test.mjs`** (a pretend canvas, part of `npm run test:js`): sizes and templates; `BrandTokens.php` says the same numbers; the schedule and news picks; whole names; contrast over four palettes; people spread evenly over cards; a reel's hook within 3 s, cuts on the beat, under three minutes with 40 speakers, something new at least every 3 s in every template, two of the template's own cuts at most and no flash; −14 LUFS with held peaks; what is remembered; Stop.
+- **`tests/js/studio-images.test.mjs`, `social-kit.test.mjs`**: image loading and retries, logo grounds, palettes.
+- **PHP:** `SocialMediaTest` (data, captions inside each network's limits, the page and its pickers, webhook rules), `SocialPlanTest`, `StudioImageProxyTest`, `StudioMusicTest`, `SocialCacheCleanupTest`.
+
+**By eye, after a change to the drawing** (one event with many people, one with few):
+
+1. Posts: all templates at 1080 × 1350 and 1200 × 627, the speakers post on every card, the longest name.
+2. People: someone with a long name and talk, someone without a photo.
+3. Reels: each template once; pause on the first frame, a person, the date slide and the end card. Scan the QR from the screen.
+4. Make one MP4, play it on a phone in Instagram's editor: nothing under the buttons or the caption.
+5. Its loudness: `ffmpeg -i reel.mp4 -filter_complex ebur128=peak=true -f null -` → −14 LUFS ±1, true peak −2 dBFS or lower.
+
+**Measured on 8 Dec 2026** (Chrome, WordCamp Delhi and Bengaluru data): an MP4 of 37 s at −14.1 LUFS and −2.0 dBFS true peak; 63 of 63 QR codes of posts and people cards read, and the end card's from the MP4 at half size; every reel template's scenes free of cut or overlapping words; no scene still for more than 3 s.

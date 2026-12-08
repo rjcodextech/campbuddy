@@ -6,11 +6,11 @@ Same shell as /guide: no event, no tab bar. Data: App\Support\BrandTokens. --}}
     use App\Support\BrandTokens as B;
     use App\Support\LineIcons;
     $title = 'Brand guidelines | '.config('campbuddy.name');
-    $description = 'How CampBuddy looks, sounds and moves: logo, colour, type, shape, motif, voice and icons.';
+    $description = 'How CampBuddy looks, sounds and moves: logo, colour, type, shape, motif, voice, icons, social posts and reels.';
     $sections = [
         'brand' => 'Brand', 'logo' => 'Logo', 'colour' => 'Colour', 'type' => 'Typography', 'shape' => 'Space & shape',
         'motif' => 'Motif & motion', 'voice' => 'Voice & tone', 'ui' => 'Icons & UI',
-        'apps' => 'Apps', 'checklist' => 'Checklist',
+        'social' => 'Social posts', 'reels' => 'Reels', 'apps' => 'Apps', 'checklist' => 'Checklist',
     ];
     $n = fn (string $key) => str_pad((string) (array_search($key, array_keys($sections), true) + 1), 2, '0', STR_PAD_LEFT);
 @endphp
@@ -241,7 +241,73 @@ Same shell as /guide: no event, no tab bar. Data: App\Support\BrandTokens. --}}
                 </ul>
             </section>
 
-            {{-- 09 Apps --}}
+            {{-- 09 Social posts --}}
+            <section id="social" class="home-section bg-section">
+                <p class="bg-kicker">{{ $n('social') }} · Social posts</p>
+                <h2 class="section-head__title bg-h2">The event leads, two brands sign.</h2>
+                <p class="bg-lead">Posts and people cards are made in the Social media Studio. They wear the WordCamp’s own colours, heading font and artwork. Its logo stands at the top; the QR and CampBuddy × WPSimplified stand at the foot of every card.</p>
+                <div class="bg-split">
+                    <div class="bg-post">
+                        <div class="bg-post__card">
+                            <p class="bg-post__head">Meet the <span>speakers</span></p>
+                            <p class="bg-post__sub">Save their talks before the day</p>
+                            <div class="bg-post__faces" aria-hidden="true"><span>AR</span><span>RM</span><span>ND</span><span>SK</span></div>
+                            <div class="bg-post__foot">
+                                <span class="bg-post__pill"><img src="/media/logo-wordmark-sm.png" alt="" width="351" height="104"></span>
+                                <span class="bg-post__pill"><img src="/media/wpsimplified-logo.png" alt=""></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <dl class="bg-specs">
+                            @foreach (B::SOCIAL_SIZES as [$size, $use])
+                                <dt>{{ $size }}</dt><dd>{{ $use }}</dd>
+                            @endforeach
+                            <dt>Files</dt><dd>PNG · {{ collect(B::SOCIAL_QUALITY)->map(fn ($q) => "{$q[0]} {$q[1]}× at {$q[2]} DPI")->implode(', ') }}</dd>
+                            <dt>Post templates</dt><dd>{{ implode(' · ', B::POST_TEMPLATES) }}</dd>
+                            <dt>People templates</dt><dd>{{ implode(' · ', B::PEOPLE_TEMPLATES) }}</dd>
+                        </dl>
+                        <ul class="bg-rules">
+                            <li>Names are always whole: a long one takes another line, it is never cut.</li>
+                            <li>One highlighted phrase a headline. Text at least 24 px on a 1080 canvas, at 4.5:1.</li>
+                            <li>Faces never overlap text. A QR is at least 190 px, dark on white.</li>
+                            <li>Every fact comes from the WordCamp’s own site. CampBuddy never looks like an official WordCamp product.</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            {{-- 10 Reels --}}
+            <section id="reels" class="home-section bg-section">
+                <p class="bg-kicker">{{ $n('reels') }} · Reels & stories</p>
+                <h2 class="section-head__title bg-h2">One topic, on the beat.</h2>
+                <div class="bg-split">
+                    <figure class="bg-safe" aria-label="Safe zone of a reel">
+                        <span class="bg-safe__box">Words and logos<br>y {{ B::REEL_SAFE['top'] }}–{{ B::REEL_SAFE['bottom'] }}</span>
+                        <span class="bg-safe__top">Keep out: top {{ B::REEL_SAFE['top'] }} px</span>
+                        <span class="bg-safe__bottom">Keep out: bottom {{ 1920 - B::REEL_SAFE['bottom'] }} px</span>
+                        <span class="bg-safe__rail"></span>
+                    </figure>
+                    <div>
+                        <div class="bg-beats">
+                            @foreach (B::REEL_BEATS as [$part, $beats, $what, $colour])
+                                <div class="bg-beat"><span class="bg-beat__bar" style="background: {{ $colour }}"></span><strong>{{ $part }}</strong> <small>{{ $beats }} beats or more</small><span>{{ $what }}</span></div>
+                            @endforeach
+                        </div>
+                        <dl class="bg-specs">
+                            <dt>Canvas</dt><dd>1080 × 1920 · 30 fps · MP4</dd>
+                            <dt>Safe zone</dt><dd>x {{ B::REEL_SAFE['left'] }}–{{ B::REEL_SAFE['right'] }}; below y 1000 words end at x {{ B::REEL_SAFE['rail'] }}</dd>
+                            <dt>Text</dt><dd>40 px or more, labels 32 px</dd>
+                            <dt>Logos</dt><dd>The event at the top, CampBuddy × WPSimplified at the foot, on every scene</dd>
+                            <dt>Motion</dt><dd>Words enter, then hold. Something new every three seconds. No flashes.</dd>
+                            <dt>Sound</dt><dd>−14 LUFS, peaks under −2 dBTP; it also works with the sound off</dd>
+                            <dt>Templates</dt><dd>{{ implode(' · ', B::REEL_TEMPLATES) }}</dd>
+                        </dl>
+                    </div>
+                </div>
+            </section>
+
+            {{-- 11 Apps --}}
             <section id="apps" class="home-section bg-section">
                 <p class="bg-kicker">{{ $n('apps') }} · Android & iPhone</p>
                 <h2 class="section-head__title bg-h2">The same tokens, native.</h2>
@@ -253,7 +319,7 @@ Same shell as /guide: no event, no tab bar. Data: App\Support\BrandTokens. --}}
                 </ul>
             </section>
 
-            {{-- 10 Checklist --}}
+            {{-- 12 Checklist --}}
             <section id="checklist" class="home-section bg-section">
                 <p class="bg-kicker">{{ $n('checklist') }} · Before you ship</p>
                 <h2 class="section-head__title bg-h2">The checklist.</h2>
@@ -264,6 +330,7 @@ Same shell as /guide: no event, no tab bar. Data: App\Support\BrandTokens. --}}
                     <li>Spacing on the 4 px scale; radius matches the surface; tap targets ≥ 44 px.</li>
                     <li>Deletes are danger red, not maroon.</li>
                     <li>Copy is plain, friendly, calm — WordPress, WordCamp, CampBuddy spelled right.</li>
+                    <li>Posts and reels: the event’s logo, the QR and both brands are there, every name is whole, nothing sits under Instagram’s buttons.</li>
                     <li><code>npm run brand</code> and the tests pass.</li>
                 </ul>
             </section>
