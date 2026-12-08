@@ -105,6 +105,11 @@ export function usagePalette(c, tpl = 'classic') {
   return { primary: accent, secondary: mix(c.secondary, '#ffffff', 0.3), ink: text, paper: ground, onPrimary: textOn(accent, c.ink, '#ffffff'), white };
 }
 
+/** Where wave i (0 to 3) runs at x: behind the foot's pills, below the last line of text on any card. */
+export function waveY(i, x) {
+  return H - 45 - i * 22 + Math.sin((x / (W / 1.4)) * Math.PI * 2 + i * 0.9) * (12 + i * 3);
+}
+
 /** Two white pills at the foot: CampBuddy × WPSimplified, and campbuddy.club. */
 function footPills(ctx, d, assets, y) {
   const { pal } = d;
@@ -151,7 +156,7 @@ function frame(ctx, d, assets, page, total, title) {
     });
     ctx.globalAlpha = 1;
   } else {
-    // Daylight: paper to white, two glows, a dot grid, waves above the foot. Bold: the main colour, deepening.
+    // Daylight: paper to white, two glows, a dot grid, waves in the foot. Bold: the main colour, deepening.
     const g = ctx.createLinearGradient(0, 0, tpl === 'bold' ? W : 0, H);
     g.addColorStop(0, tpl === 'bold' ? pal.paper : mix(pal.paper, '#ffffff', 0.2));
     g.addColorStop(1, tpl === 'bold' ? mix(pal.paper, '#000000', 0.35) : mix(pal.paper, '#ffffff', 0.85));
@@ -174,11 +179,10 @@ function frame(ctx, d, assets, page, total, title) {
     ctx.lineWidth = 3;
     ctx.lineCap = 'round';
     for (let i = 0; i < 4; i++) {
-      const y0 = H - 190 - i * 22;
       ctx.strokeStyle = alpha(pal.secondary, 0.3 * (1 - i * 0.22));
       ctx.beginPath();
       for (let x = 0; x <= W; x += 10) {
-        const y = y0 + Math.sin((x / (W / 1.4)) * Math.PI * 2 + i * 0.9) * (12 + i * 3);
+        const y = waveY(i, x);
         if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
       ctx.stroke();

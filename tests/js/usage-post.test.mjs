@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 globalThis.document = { getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] };
-const { plan, usagePalette } = await import('../../resources/js/usage-post.js');
+const { plan, usagePalette, waveY } = await import('../../resources/js/usage-post.js');
 const { contrast } = await import('../../resources/js/studio/color.js');
 
 const data = (over = {}) => ({
@@ -24,6 +24,13 @@ test('what stands on white reads on white, in every template', () => {
       const { white } = usagePalette(c, tpl);
       assert.ok(contrast(white.ink, '#ffffff') >= 4.5 && contrast(white.primary, '#ffffff') >= 4.5, `${tpl} ${JSON.stringify(white)}`);
     }
+  }
+});
+
+test("the waves stay in the foot, under every card's last line of text", () => {
+  for (let i = 0; i < 4; i++) {
+    // The lowest text is the cover's dates: their baseline is 172 px above the edge.
+    for (let x = 0; x <= 1080; x += 10) assert.ok(waveY(i, x) > 1350 - 172 + 20 && waveY(i, x) < 1350, `wave ${i} at ${x}`);
   }
 });
 
