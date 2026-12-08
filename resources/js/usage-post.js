@@ -11,7 +11,7 @@
 //      where to get CampBuddy (WPSimplified's credit).
 // A card without enough real data to say something is left out.
 
-import { alpha, mix, readableOn, textOn } from './studio/color.js';
+import { alpha, contrast, mix, readableOn, textOn } from './studio/color.js';
 import { brandLockup } from './studio/images.js';
 import { drawQr, waveMark } from './studio/shapes.js';
 import { zipStore } from './zip-store.js';
@@ -92,13 +92,17 @@ function big(n) {
 /** The scale the card is being drawn at (shadows don't follow the canvas scale). */
 let RES = SCALE;
 
-/** The colours a template draws with: Classic and Daylight on the light colour, Bold on the main colour. */
+/**
+ * The colours a template draws with: Classic and Daylight on the light colour, Bold on the main colour.
+ * `white` is for what stands on a white row or behind the QR, whatever the template's ground.
+ */
 export function usagePalette(c, tpl = 'classic') {
-  if (tpl !== 'bold') return { primary: c.primary, secondary: c.secondary, ink: c.ink, paper: c.paper, onPrimary: textOn(c.primary, c.ink, c.paper) };
+  const white = { ink: readableOn([c.ink, '#0f172a'], ['#ffffff']), primary: readableOn([c.primary, c.ink, '#0f172a'], ['#ffffff']) };
+  if (tpl !== 'bold') return { primary: c.primary, secondary: c.secondary, ink: c.ink, paper: c.paper, onPrimary: textOn(c.primary, c.ink, c.paper), white };
   const ground = c.primary;
   const text = textOn(ground, c.ink, '#ffffff');
   const accent = readableOn([c.secondary, mix(c.secondary, '#ffffff', 0.45), text], [ground]);
-  return { primary: accent, secondary: mix(c.secondary, '#ffffff', 0.3), ink: text, paper: ground, onPrimary: textOn(accent, c.ink, '#ffffff') };
+  return { primary: accent, secondary: mix(c.secondary, '#ffffff', 0.3), ink: text, paper: ground, onPrimary: textOn(accent, c.ink, '#ffffff'), white };
 }
 
 /** Two white pills at the foot: CampBuddy × WPSimplified, and campbuddy.club. */
@@ -353,11 +357,11 @@ function talks(ctx, d) {
     ctx.fillStyle = mix(pal.primary, pal.paper, 0.75);
     roundRect(ctx, 80, y + h - 14, ((W - 160) * t.saves) / max, 14, 7);
     ctx.fill();
-    ctx.fillStyle = pal.primary;
+    ctx.fillStyle = pal.white.primary;
     ctx.font = `900 46px ${FONT}`;
     ctx.fillText(String(i + 1), 104, y + 70);
-    lines(ctx, titleFit, 170, y + 14, pal.ink, 700, 'left', 1.2);
-    ctx.fillStyle = pal.primary;
+    lines(ctx, titleFit, 170, y + 14, pal.white.ink, 700, 'left', 1.2);
+    ctx.fillStyle = pal.white.primary;
     ctx.font = `800 30px ${FONT}`;
     ctx.textAlign = 'right';
     ctx.fillText(`${big(t.saves)} saves`, W - 104, y + 58);
@@ -370,48 +374,52 @@ function thanks(ctx, d) {
   const { pal } = d;
   let y = lines(ctx, fit(ctx, `Thank you, ${d.event.short}!`, W - 160, 88, 52, 2, 900), 80, 270, pal.ink, 900);
   if (d.rating) {
-    y += 60;
+    // The average, and beside it five stars filled to it.
+    y += 50;
     ctx.fillStyle = pal.primary;
     ctx.font = `900 200px ${FONT}`;
-    ctx.fillText(String(d.rating.average), 80, y + 180);
-    // Five stars, filled to the average.
-    const sx = 80;
-    const sy = y + 230;
+    const average = String(d.rating.average);
+    ctx.fillText(average, 80, y + 160);
+    const sx = 80 + ctx.measureText(average).width + 50;
+    const [on] = [pal.secondary, pal.primary, pal.ink].filter((c) => contrast(c, pal.paper) >= 3);
     for (let i = 0; i < 5; i++) {
       const fill = Math.max(0, Math.min(1, d.rating.average - i));
-      star(ctx, sx + i * 96 + 40, sy + 40, 38, mix(pal.secondary, pal.paper, 0.6), 1);
-      if (fill > 0) star(ctx, sx + i * 96 + 40, sy + 40, 38, pal.secondary, fill);
+      star(ctx, sx + i * 96 + 40, y + 60, 38, mix(on ?? pal.ink, pal.paper, 0.7), 1);
+      if (fill > 0) star(ctx, sx + i * 96 + 40, y + 60, 38, on ?? pal.ink, fill);
     }
     ctx.fillStyle = pal.ink;
     ctx.font = `700 40px ${FONT}`;
-    ctx.fillText(`from ${d.rating.count} attendee ratings`, 80, sy + 150, W - 160);
-    y = sy + 170;
+    ctx.fillText(`from ${d.rating.count} attendee ratings`, sx, y + 156, W - 80 - sx);
+    y += 170;
   }
-  if (d.minutes && d.minutes >= 1) {
-    ctx.fillStyle = mix(pal.ink, pal.paper, 0.2);
-    ctx.font = `700 40px ${FONT}`;
-    ctx.fillText(`${d.minutes} minutes in CampBuddy per person, on average`, 80, y + 90, W - 160);
-    y += 90;
-  }
-  const peak = [...d.daily].sort((a, b) => b.users - a.users)[0];
-  if (peak && peak.users >= 3) {
-    const when = new Date(`${peak.date}T00:00:00`).toLocaleString('en', { day: 'numeric', month: 'short' });
-    ctx.fillStyle = mix(pal.ink, pal.paper, 0.2);
-    ctx.font = `700 40px ${FONT}`;
-    ctx.fillText(`Busiest day: ${when}, ${big(peak.users)} people`, 80, y + 90, W - 160);
-    y += 90;
-  }
-  y = lines(ctx, fit(ctx, 'CampBuddy is there for every WordCamp: the schedule with reminders, people to meet and your Camp Card.', W - 460, 40, 28, 5, 600), 80, y + 60, mix(pal.ink, pal.paper, 0.15), 600, 'left', 1.3);
   // A QR to CampBuddy, for the next one.
   const qs = 300;
   const qx = W - 80 - qs;
   const qy = H - 150 - 60 - qs;
-  drawQr(ctx, 'https://campbuddy.club/?utm_source=campbuddy&utm_medium=social&utm_campaign=usage-post', qx, qy, qs, pal.ink, '#ffffff');
+  drawQr(ctx, 'https://campbuddy.club/?utm_source=campbuddy&utm_medium=social&utm_campaign=usage-post', qx, qy, qs, pal.white.ink, '#ffffff');
   ctx.fillStyle = pal.ink;
   ctx.font = `700 26px ${FONT}`;
   ctx.textAlign = 'center';
   ctx.fillText('Your next WordCamp', qx + qs / 2, qy - 16);
   ctx.textAlign = 'left';
+  // Beside the QR, above the foot: smaller all together until it fits.
+  const facts = [];
+  if (d.minutes && d.minutes >= 1) facts.push(`${d.minutes} minutes in CampBuddy per person, on average`);
+  const peak = [...d.daily].sort((a, b) => b.users - a.users)[0];
+  if (peak && peak.users >= 3) facts.push(`Busiest day: ${new Date(`${peak.date}T00:00:00`).toLocaleString('en', { day: 'numeric', month: 'short' })}, ${big(peak.users)} people`);
+  const wide = qx - 80 - 50;
+  const blocks = (size) => [
+    ...facts.map((text) => ({ f: fit(ctx, text, wide, size, size, 3, 700), weight: 700, color: mix(pal.ink, pal.paper, 0.1), lh: 1.25, gap: 28 })),
+    { f: fit(ctx, 'CampBuddy is there for every WordCamp: the schedule with reminders, people to meet and your Camp Card.', wide, size - 4, size - 4, 6, 600), weight: 600, color: mix(pal.ink, pal.paper, 0.15), lh: 1.35, gap: 0 },
+  ];
+  const high = (list) => list.reduce((sum, p) => sum + p.f.lines.length * p.f.size * p.lh + p.gap, 0);
+  y += 60;
+  const room = H - 190 - y;
+  let size = 42;
+  while (size > 28 && high(blocks(size)) > room) size -= 2;
+  const list = blocks(size);
+  y += Math.max(0, (room - high(list)) / 2);
+  list.forEach((p) => { y = lines(ctx, p.f, 80, y, p.color, p.weight, 'left', p.lh) + p.gap; });
 }
 
 function star(ctx, cx, cy, r, color, fill) {

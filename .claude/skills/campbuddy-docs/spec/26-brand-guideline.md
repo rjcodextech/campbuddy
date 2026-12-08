@@ -56,7 +56,7 @@ motif and motion, voice, icons and buttons (hover them), social posts, reels (sa
 - Copy: no wording was touched (visual and copy passes stay separate).
 - Social posts and reels wear the **event's** colours, heading font and artwork, not CampBuddy's. Only the lockup is ours.
 - The native app's own Studio keeps its older drawing (owner, 7 Dec 2026).
-- The usage post (Analytics, `usage-post.js`) keeps its three templates; it only borrows the studio's helpers.
+- The usage post (Analytics, `usage-post.js`) keeps its three templates; it only borrows the studio's helpers. What stands on white there (the talk rows, the QR) takes `pal.white`, never the template's own text colour.
 - The drawn phone, map, ticket and boarding pass are pictures: their small print is not held to the smallest text size.
 - The WPSimplified reel guideline's rules on the end card's QR, length, colours and typing are not followed
   ([25](25-social-design-guideline.md) §5).

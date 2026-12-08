@@ -118,7 +118,6 @@ class SocialKit
         $place = self::venue($event) !== '' ? self::venue($event) : self::place($event);
         $when = trim($dates.($place !== '' ? ' · '.$place : ''));
         $at = $place !== '' ? " at {$place}" : '';
-        $sessions = count(EventData::get($event->id, 'sessions') ?? []);
         $speakers = count(EventData::get($event->id, 'speakers') ?? []);
         $count = fn (int $n, string $one, string $many) => $n.' '.($n === 1 ? $one : $many);
         // The people and sponsors by name in the long captions (every name, whole), when there are 30 or fewer.
@@ -371,7 +370,7 @@ class SocialKit
                 'points' => $titles($scheduleRows),
                 'rows' => $scheduleRows,
                 'parts' => [
-                    'hook' => "The {$name} schedule is in CampBuddy".($sessions ? ': '.$count($sessions, 'session', 'sessions').($speakers ? ' and '.$count($speakers, 'speaker', 'speakers') : '') : '').'.',
+                    'hook' => "The {$name} schedule is in CampBuddy".($f['sessions'] ? ': '.$count($f['sessions'], 'session', 'sessions').($speakers ? ' and '.$count($speakers, 'speaker', 'speakers') : '') : '').'.',
                     'cta' => 'See the full schedule',
                 ] + $pick('sch-caption', [
                     ['body' => 'Save the talks you like and get a reminder before each one, even offline.'],

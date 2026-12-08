@@ -161,6 +161,7 @@ class SocialMediaTest extends TestCase
         $this->assertSame('15 Janpath Rd, New Delhi', $posts['venue']['line']);
         $this->assertSame('Getting there', $posts['venue']['card']);
         $this->assertSame('2 tracks · 2 speakers · 1 workshop', $posts['schedule']['line']);
+        $this->assertStringContainsString('3 sessions and 2 speakers', $posts['schedule']['caption'], 'the caption counts the talks, like the card');
         $this->assertStringContainsString('40+', $posts['app']['line'], '46 people, said as 40+');
         $this->assertStringContainsString('₹949', $posts['tickets']['headline']);
         $this->assertSame('The team making WordCamp Rajasthan happen', $posts['organizers']['line']);
