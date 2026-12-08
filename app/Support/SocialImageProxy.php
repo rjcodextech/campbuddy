@@ -3,7 +3,6 @@
 namespace App\Support;
 
 use App\Models\Event;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
@@ -265,11 +264,11 @@ class SocialImageProxy
                 continue;
             }
             try {
-                $client = Http::timeout(10);
+                $client = WordCampRelay::request($candidate, 10);
                 if ($withRetry) {
                     $client = $client->retry(2, 200);
                 }
-                $response = $client->get($candidate);
+                $response = $client->get(WordCampRelay::url($candidate), WordCampRelay::query($candidate));
             } catch (Throwable) {
                 continue;
             }

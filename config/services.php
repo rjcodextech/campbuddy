@@ -56,6 +56,14 @@ return [
         'api_token' => env('CLOUDFLARE_API_TOKEN'),
     ],
 
+    // Optional, owner-controlled Cloudflare Worker relay for WordCamp.org and
+    // events.wordpress.org requests from hosts whose outbound connection to the
+    // shared WordCamp IP is refused (app/Support/WordCampRelay.php).
+    'wordcamp_relay' => [
+        'url' => env('WORDCAMP_RELAY_URL'),
+        'token' => env('WORDCAMP_RELAY_TOKEN'),
+    ],
+
     // GA4 for the attendee app (partials/analytics.blade.php). Unset = no
     // tag, no requests to Google — so local/staging stay out of the
     // production property unless they're deliberately given the ID.

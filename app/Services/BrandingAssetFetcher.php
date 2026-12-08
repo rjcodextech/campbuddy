@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use Illuminate\Support\Facades\Http;
+use App\Support\WordCampRelay;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
@@ -100,7 +100,9 @@ class BrandingAssetFetcher
     private function faviconFromRestRoot(): ?string
     {
         try {
-            $response = Http::timeout(self::TIMEOUT_SECONDS)->get("{$this->baseUrl}/wp-json/");
+            $url = "{$this->baseUrl}/wp-json/";
+            $response = WordCampRelay::request($url, self::TIMEOUT_SECONDS)
+                ->get(WordCampRelay::url($url), WordCampRelay::query($url));
             $iconUrl = $response->json('site_icon_url');
 
             return is_string($iconUrl) && $iconUrl !== '' ? $iconUrl : null;
@@ -128,7 +130,8 @@ class BrandingAssetFetcher
         $candidate = "{$this->rootDomain}/favicon.ico";
 
         try {
-            $response = Http::timeout(self::TIMEOUT_SECONDS)->head($candidate);
+            $response = WordCampRelay::request($candidate, self::TIMEOUT_SECONDS)
+                ->head(WordCampRelay::url($candidate), WordCampRelay::query($candidate));
 
             return $response->successful() ? $candidate : null;
         } catch (\Throwable) {
@@ -139,7 +142,9 @@ class BrandingAssetFetcher
     private function fetchHomepageHtml(): ?string
     {
         try {
-            $response = Http::timeout(self::TIMEOUT_SECONDS)->get("{$this->baseUrl}/");
+            $url = "{$this->baseUrl}/";
+            $response = WordCampRelay::request($url, self::TIMEOUT_SECONDS)
+                ->get(WordCampRelay::url($url), WordCampRelay::query($url));
 
             return $response->successful() ? $response->body() : null;
         } catch (\Throwable) {

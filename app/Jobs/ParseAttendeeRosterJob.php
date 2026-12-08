@@ -2,12 +2,16 @@
 
 namespace App\Jobs;
 
+use App\Http\Controllers\Api\RosterController;
 use App\Models\AttendeeRoster;
 use App\Models\Event;
 use App\Models\FetchLog;
 use App\Services\AttendeeRosterScraper;
+use App\Support\DataVersion;
 use App\Support\FetchError;
+use App\Support\RosterRoles;
 use App\Support\SafeSync;
+use App\Support\WordCampRelay;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -15,9 +19,9 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Symfony\Component\DomCrawler\Crawler;
 use Throwable;
 
 /**
@@ -79,11 +83,11 @@ class ParseAttendeeRosterJob implements ShouldQueue
                 }
                 $visited[$nextUrl] = true;
 
-                $response = Http::timeout(15)
+                $response = WordCampRelay::request($nextUrl, 15)
                     ->withHeaders(['User-Agent' => 'CampBuddy/1.0 (+https://campbuddy.club)'])
                     ->accept('text/html')
                     ->retry(2, 1000, fn ($e) => $e instanceof ConnectionException || ($e instanceof RequestException && ($e->response?->serverError() || $e->response?->status() === 429)), throw: true)
-                    ->get($nextUrl)
+                    ->get(WordCampRelay::url($nextUrl), WordCampRelay::query($nextUrl))
                     ->throw();
                 $body = $response->body();
 
@@ -160,9 +164,9 @@ class ParseAttendeeRosterJob implements ShouldQueue
             $pruned = $this->pruneDepartedAttendees($seenHashes);
 
             if ($upserts !== [] || $pruned['removed'] > 0) {
-                \App\Http\Controllers\Api\RosterController::forget($this->event);
-                \App\Support\RosterRoles::forget($this->event);
-                \App\Support\DataVersion::forget($this->event->id);
+                RosterController::forget($this->event);
+                RosterRoles::forget($this->event);
+                DataVersion::forget($this->event->id);
             }
 
             $this->log($pruned['held'] > 0 ? 'partial' : 'ok', sprintf(
@@ -213,7 +217,7 @@ class ParseAttendeeRosterJob implements ShouldQueue
     private function nextRosterPageUrl(string $html, string $fallbackBase): ?string
     {
         try {
-            $crawler = new \Symfony\Component\DomCrawler\Crawler($html);
+            $crawler = new Crawler($html);
             $next = $crawler->filter('a.next.page-numbers, link[rel="next"], .nav-next a, a[rel="next"]')->first();
             if ($next->count() === 0) {
                 return null;
@@ -229,7 +233,7 @@ class ParseAttendeeRosterJob implements ShouldQueue
             }
 
             return preg_match('#^https?://#i', $href) === 1 ? $href : null;
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return null;
         }
     }

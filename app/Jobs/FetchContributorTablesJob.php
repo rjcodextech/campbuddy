@@ -8,12 +8,12 @@ use App\Models\FetchLog;
 use App\Services\ContributorDayParser;
 use App\Support\ContributorTables;
 use App\Support\FetchError;
+use App\Support\WordCampRelay;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
@@ -97,11 +97,12 @@ class FetchContributorTablesJob implements ShouldQueue
     {
         $base = rtrim($this->event->source_site_url, '/');
         $retry = fn (Throwable $e) => $e instanceof ConnectionException || ($e instanceof RequestException && ($e->response?->serverError() || $e->response?->status() === 429));
-        $hits = Http::timeout(15)
+        $searchUrl = "{$base}/wp-json/wp/v2/search";
+        $hits = WordCampRelay::request($searchUrl, 15)
             ->withHeaders(['User-Agent' => 'CampBuddy/1.0 (+https://campbuddy.club)'])
             ->acceptJson()
             ->retry(2, 500, $retry, throw: true)
-            ->get("{$base}/wp-json/wp/v2/search", ['search' => 'contributor day', 'per_page' => 10, 'type' => 'post'])->throw()->json();
+            ->get(WordCampRelay::url($searchUrl), WordCampRelay::query($searchUrl, ['search' => 'contributor day', 'per_page' => 10, 'type' => 'post']))->throw()->json();
         $hits = is_array($hits) && array_is_list($hits) ? $hits : [];
 
         $parser = new ContributorDayParser;
@@ -113,11 +114,12 @@ class FetchContributorTablesJob implements ShouldQueue
             if (! str_contains($title, 'contributor') || ! in_array($subtype, ['page', 'post'], true) || ! is_int($hit['id'] ?? null)) {
                 continue;
             }
-            $post = Http::timeout(15)
+            $postUrl = "{$base}/wp-json/wp/v2/{$subtype}s/{$hit['id']}";
+            $post = WordCampRelay::request($postUrl, 15)
                 ->withHeaders(['User-Agent' => 'CampBuddy/1.0 (+https://campbuddy.club)'])
                 ->acceptJson()
                 ->retry(2, 500, $retry, throw: true)
-                ->get("{$base}/wp-json/wp/v2/{$subtype}s/{$hit['id']}", ['_fields' => 'content'])->throw()->json();
+                ->get(WordCampRelay::url($postUrl), WordCampRelay::query($postUrl, ['_fields' => 'content']))->throw()->json();
             $pages++;
             $found = [...$found, ...$parser->parse((string) ($post['content']['rendered'] ?? ''))];
             if ($pages >= 3) {

@@ -7,11 +7,12 @@ use App\Models\FetchLog;
 use App\Services\BrandingAssetFetcher;
 use App\Support\FetchError;
 use App\Support\RemoteImageFetcher;
+use App\Support\SiteTheme;
 use App\Support\SvgGuard;
+use App\Support\WordCampRelay;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -81,7 +82,7 @@ class FetchBrandingAssetsJob implements ShouldQueue
 
             if ($found !== []) {
                 try {
-                    \App\Support\SiteTheme::refresh($this->event);
+                    SiteTheme::refresh($this->event);
                 } catch (Throwable) {
                     // Site theme is progressive enhancement
                 }
@@ -108,7 +109,7 @@ class FetchBrandingAssetsJob implements ShouldQueue
     /** Whether this run should fetch the asset held in the given column. */
     private function wants(string $column): bool
     {
-        return ! $this->onlyMissing || blank($this->event->{$column});
+        return ! ($this->onlyMissing ?? false) || blank($this->event->{$column});
     }
 
     /**
@@ -123,7 +124,8 @@ class FetchBrandingAssetsJob implements ShouldQueue
         $response = null;
         foreach ($candidates as $candidate) {
             try {
-                $res = Http::timeout(10)->get($candidate);
+                $res = WordCampRelay::request($candidate, 10)
+                    ->get(WordCampRelay::url($candidate), WordCampRelay::query($candidate));
             } catch (Throwable) {
                 continue;
             }

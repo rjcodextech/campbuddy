@@ -3,9 +3,9 @@
 namespace App\Services;
 
 use App\Support\EventTime;
+use App\Support\WordCampRelay;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
-use Illuminate\Support\Facades\Http;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
@@ -45,10 +45,11 @@ class WordCampRestClient
      */
     public function fetchTimezone(): ?string
     {
-        $index = Http::timeout(self::TIMEOUT_SECONDS)
+        $url = "{$this->baseUrl}/wp-json/";
+        $index = WordCampRelay::request($url, self::TIMEOUT_SECONDS)
             ->acceptJson()
             ->retry(2, 500, fn (\Throwable $e) => $this->isTransient($e), throw: true)
-            ->get("{$this->baseUrl}/wp-json/")
+            ->get(WordCampRelay::url($url), WordCampRelay::query($url))
             ->throw()
             ->json();
 
@@ -69,15 +70,16 @@ class WordCampRestClient
      */
     public function fetchBlogPosts(int $limit = 5): array
     {
+        $url = "{$this->baseUrl}/wp-json/wp/v2/posts";
         try {
-            $response = Http::timeout(self::TIMEOUT_SECONDS)
+            $response = WordCampRelay::request($url, self::TIMEOUT_SECONDS)
                 ->acceptJson()
                 ->retry(2, 500, fn (\Throwable $e) => $this->isTransient($e), throw: true)
-                ->get("{$this->baseUrl}/wp-json/wp/v2/posts", [
+                ->get(WordCampRelay::url($url), WordCampRelay::query($url, [
                     'per_page' => max(1, min(10, $limit)),
                     'page' => 1,
                     '_fields' => 'id,date,link,title,excerpt',
-                ])
+                ]))
                 ->throw();
         } catch (RequestException $e) {
             if ($e->response->status() === 404) {
@@ -240,11 +242,11 @@ class WordCampRestClient
     private function fetchHtml(string $url): ?string
     {
         try {
-            $response = Http::timeout(self::TIMEOUT_SECONDS)
+            $response = WordCampRelay::request($url, self::TIMEOUT_SECONDS)
                 ->withHeaders(['User-Agent' => 'CampBuddy/1.0 (+https://campbuddy.club)'])
                 ->accept('text/html')
                 ->retry(2, 500, fn (\Throwable $e) => $this->isTransient($e), throw: false)
-                ->get($url);
+                ->get(WordCampRelay::url($url), WordCampRelay::query($url));
 
             if (! $response->successful()) {
                 return null;
@@ -872,15 +874,16 @@ class WordCampRestClient
         $totalPages = 1;
 
         do {
+            $url = "{$this->baseUrl}/wp-json/wp/v2/{$endpoint}";
             try {
-                $response = Http::timeout(self::TIMEOUT_SECONDS)
+                $response = WordCampRelay::request($url, self::TIMEOUT_SECONDS)
                     ->acceptJson()
                     ->retry(3, 500, fn (\Throwable $e) => $this->isTransient($e), throw: true)
-                    ->get("{$this->baseUrl}/wp-json/wp/v2/{$endpoint}", [
+                    ->get(WordCampRelay::url($url), WordCampRelay::query($url, [
                         'per_page' => 100,
                         'page' => $page,
                         ...$query,
-                    ])
+                    ]))
                     ->throw();
             } catch (RequestException $e) {
                 // If the endpoint is not registered on the WordPress site yet (404), return empty list on page 1.

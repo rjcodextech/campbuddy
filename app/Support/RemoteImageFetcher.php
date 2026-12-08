@@ -4,7 +4,6 @@ namespace App\Support;
 
 use App\Rules\NotPrivateNetworkUrl;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -146,12 +145,13 @@ class RemoteImageFetcher
         $lastError = null;
         foreach ($candidates as $candidate) {
             try {
-                $response = Http::timeout(12)
+                $response = WordCampRelay::request($candidate, 12)
                     ->withHeaders(['Accept' => 'image/*,*/*;q=0.8'])
-                    ->get($candidate);
+                    ->get(WordCampRelay::url($candidate), WordCampRelay::query($candidate));
 
                 if (! $response->successful()) {
                     $lastError = new RuntimeException("Could not fetch image: server returned HTTP {$response->status()}.");
+
                     continue;
                 }
 

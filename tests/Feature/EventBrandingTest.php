@@ -262,6 +262,31 @@ class EventBrandingTest extends TestCase
         Http::assertNotSent(fn ($request) => str_ends_with($request->url(), '/files/logo.png'));
     }
 
+    public function test_legacy_queued_branding_jobs_default_to_replacing_assets(): void
+    {
+        $event = $this->event();
+        $event->update(['logo_path' => 'branding/'.$event->id.'/logo.png']);
+        Storage::disk('public')->put($event->logo_path, 'OLD');
+        $this->fakeWordCampSite();
+        $payload = serialize(new FetchBrandingAssetsJob($event, true));
+
+        $payload = str_replace('s:11:"onlyMissing";b:1;', '', $payload, $replacements);
+        $this->assertSame(1, $replacements);
+        $class = FetchBrandingAssetsJob::class;
+        $payload = str_replace(
+            sprintf('O:%d:"%s":2:', strlen($class), $class),
+            sprintf('O:%d:"%s":1:', strlen($class), $class),
+            $payload,
+            $objectCounts,
+        );
+        $this->assertSame(1, $objectCounts);
+
+        $restored = unserialize($payload);
+        $restored->handle();
+
+        $this->assertSame('FETCHED-LOGO', Storage::disk('public')->get($event->fresh()->logo_path));
+    }
+
     public function test_the_admin_refetch_button_does_replace_the_logo(): void
     {
         Storage::disk('public')->put('branding/1/logo.png', 'OLD');

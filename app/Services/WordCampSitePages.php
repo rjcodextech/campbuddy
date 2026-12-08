@@ -2,9 +2,9 @@
 
 namespace App\Services;
 
+use App\Support\WordCampRelay;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
-use Illuminate\Support\Facades\Http;
 use Symfony\Component\DomCrawler\Crawler;
 use Throwable;
 
@@ -88,7 +88,7 @@ class WordCampSitePages
         return $contents;
     }
 
-    private function isTransient(\Throwable $e): bool
+    private function isTransient(Throwable $e): bool
     {
         return $e instanceof ConnectionException || ($e instanceof RequestException && ($e->response?->serverError() || $e->response?->status() === 429));
     }
@@ -102,15 +102,16 @@ class WordCampSitePages
 
         try {
             do {
-                $response = Http::timeout(self::TIMEOUT_SECONDS)
+                $url = "{$this->baseUrl}/wp-json/wp/v2/pages";
+                $response = WordCampRelay::request($url, self::TIMEOUT_SECONDS)
                     ->withHeaders(['User-Agent' => 'CampBuddy/1.0 (+https://campbuddy.club)'])
                     ->acceptJson()
-                    ->retry(2, 500, fn (\Throwable $e) => $this->isTransient($e), throw: true)
-                    ->get("{$this->baseUrl}/wp-json/wp/v2/pages", [
+                    ->retry(2, 500, fn (Throwable $e) => $this->isTransient($e), throw: true)
+                    ->get(WordCampRelay::url($url), WordCampRelay::query($url, [
                         'per_page' => 100,
                         'page' => $page,
                         '_fields' => 'id,slug,link,title',
-                    ])
+                    ]))
                     ->throw();
 
                 foreach ($response->json() ?? [] as $item) {
@@ -190,15 +191,16 @@ class WordCampSitePages
         }
 
         try {
-            $items = Http::timeout(self::TIMEOUT_SECONDS)
+            $url = "{$this->baseUrl}/wp-json/wp/v2/pages";
+            $items = WordCampRelay::request($url, self::TIMEOUT_SECONDS)
                 ->withHeaders(['User-Agent' => 'CampBuddy/1.0 (+https://campbuddy.club)'])
                 ->acceptJson()
-                ->retry(2, 500, fn (\Throwable $e) => $this->isTransient($e), throw: true)
-                ->get("{$this->baseUrl}/wp-json/wp/v2/pages", [
+                ->retry(2, 500, fn (Throwable $e) => $this->isTransient($e), throw: true)
+                ->get(WordCampRelay::url($url), WordCampRelay::query($url, [
                     'include' => implode(',', $ids),
                     'per_page' => count($ids),
                     '_fields' => 'id,link,content',
-                ])
+                ]))
                 ->throw()
                 ->json();
         } catch (Throwable) {
@@ -241,11 +243,11 @@ class WordCampSitePages
     private function fetchHtml(string $url): ?string
     {
         try {
-            $response = Http::timeout(self::TIMEOUT_SECONDS)
+            $response = WordCampRelay::request($url, self::TIMEOUT_SECONDS)
                 ->withHeaders(['User-Agent' => 'CampBuddy/1.0 (+https://campbuddy.club)'])
                 ->accept('text/html')
-                ->retry(2, 500, fn (\Throwable $e) => $this->isTransient($e), throw: false)
-                ->get($url);
+                ->retry(2, 500, fn (Throwable $e) => $this->isTransient($e), throw: false)
+                ->get(WordCampRelay::url($url), WordCampRelay::query($url));
 
             return $response->successful() ? $response->body() : null;
         } catch (Throwable) {

@@ -2,9 +2,9 @@
 
 namespace App\Services;
 
+use App\Support\WordCampRelay;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
-use Illuminate\Support\Facades\Http;
 
 /**
  * Discovers upcoming in-person WordCamps from events.wordpress.org's own
@@ -37,10 +37,10 @@ class WordCampDiscoveryScraper
     public function discoverUpcomingWordCamps(): ?array
     {
         try {
-            $html = Http::timeout(self::TIMEOUT_SECONDS)
+            $html = WordCampRelay::request(self::URL, self::TIMEOUT_SECONDS)
                 ->withHeaders(['User-Agent' => 'CampBuddy/1.0 (+https://wordpress.org/plugins/)'])
                 ->retry(3, 800, fn (\Throwable $e) => $e instanceof ConnectionException || ($e instanceof RequestException && ($e->response?->serverError() || $e->response?->status() === 429)), throw: true)
-                ->get(self::URL)
+                ->get(WordCampRelay::url(self::URL), WordCampRelay::query(self::URL))
                 ->throw()
                 ->body();
         } catch (\Throwable) {

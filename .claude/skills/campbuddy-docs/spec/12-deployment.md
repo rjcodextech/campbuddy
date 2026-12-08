@@ -37,7 +37,19 @@ ln -s ../campbuddy/storage/app/public public_html/storage
 
 **Stale data or a stale logo after a deploy or an upstream change?** Dashboard → *Cache & fresh data* → **Purge cache & refresh data** ([9](09-admin-panel.md)) — it's the supported equivalent of `optimize:clear` + re-ingest + a Cloudflare purge + telling every installed PWA to reload.
 
-**Every event's fetch says "the site could not be reached" at once?** That is the server's network, not CampBuddy or the WordCamp sites. Since 1 Dec 2026 the production logs showed `cURL error 7 … Connection refused` (≈1 s) for every `*.wordcamp.org` site while the same sites answered normally from a developer machine — the server's IP was being refused (all WordCamp sites share one WordPress.org address, 66.6.42.106). Check from the server's SSH/terminal: `curl -sI https://central.wordcamp.org/ | head -1`. If it is refused there too, ask the host whether an outbound firewall blocks it, and if not, ask the WordPress.org meta/systems team (Make WordPress Slack, `#meta-wordcamp`) to unblock the IP. Pages keep showing the last good data meanwhile ([5.2](05-system-architecture.md#52-ingestion-flow)).
+**Every event's fetch says "the site could not be reached" at once?** That is the server's network, not CampBuddy's parser. The production server can reach general HTTPS sites but gets `Connection refused` from `66.6.42.106:443`, the shared WordCamp.org address. First ask the host whether the server's outbound IP is blocked; if not, ask the WordPress.org meta/systems team (Make WordPress Slack, `#meta-wordcamp`) to unblock it. If that is not possible, deploy the optional owner-controlled Worker relay described below. Pages keep showing last-known data meanwhile ([5.2](05-system-architecture.md#52-ingestion-flow)).
+
+### Optional Cloudflare Worker relay for WordCamp.org
+
+Use only when direct origin access is refused and an unblock request is not possible. It routes the same public WordCamp.org GET/HEAD requests through a Worker in CampBuddy's own Cloudflare account. It is disabled by default; no app requests go through it until both `.env` values are set.
+
+1. Create a Cloudflare Worker from [`cloudflare/wordcamp-relay/worker.mjs`](../../../../cloudflare/wordcamp-relay/worker.mjs).
+2. Add a Worker secret named `WORDCAMP_RELAY_TOKEN` (generate at least 32 random characters; never put the value in Git or chat).
+3. Add the custom domain `wordcamp-relay.campbuddy.club`. The Worker endpoint path is `/wordcamp`.
+4. On CampBuddy, set `WORDCAMP_RELAY_URL=https://wordcamp-relay.campbuddy.club/wordcamp` and set `WORDCAMP_RELAY_TOKEN` to the same secret.
+5. Run `php artisan optimize:clear && php artisan optimize` so cached Laravel config loads the new values. Then run `php artisan campbuddy:run-all` and confirm successful session, event-info, and roster fetch rows.
+
+The Worker is intentionally restricted to authenticated GET/HEAD requests for HTTPS `wordcamp.org` hosts and `events.wordpress.org`. It does not forward cookies, caches nothing, rejects redirects outside those hosts, and refuses responses above 8 MiB. Requests carry public event data (including the public attendee roster) through Cloudflare; account/plan limits and the applicable privacy terms still apply. If the Worker also gets a connection refusal, this relay cannot solve the upstream outage. Social Studio's image proxy (`SocialImageProxy`) uses the relay too. So does the discovery list of new WordCamps (`WordCampDiscoveryScraper`): `events.wordpress.org` sits on the same refused `66.6.42.106`, so the owner allowed that one exact host on 8 Dec 2026. The rest of `wordpress.org` is never relayed. The allowlist lives in two places, the Worker and `WordCampRelay`: after changing it, paste the new `worker.mjs` into Cloudflare, or the Worker answers 403.
 
 **`Class "Laravel\Pail\PailServiceProvider" not found` right after an upload?** `bootstrap/cache/packages.php` or `services.php` from a developer machine (built with dev packages) was uploaded. Never upload `bootstrap/cache/`; on the server run `php artisan package:discover` (or delete those two files) to rebuild them from the server's own `vendor/`.
 

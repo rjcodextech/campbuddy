@@ -211,4 +211,24 @@ class StudioImageProxyTest extends TestCase
         $managerKit = SocialKit::data($this->event) + ['imageUrl' => route('manager.events.social.image', $this->event)];
         $this->assertSame(route('manager.events.social.image', $this->event), $managerKit['imageUrl']);
     }
+
+    public function test_wordcamp_images_come_through_the_relay_when_it_is_configured(): void
+    {
+        Storage::fake('local');
+        config([
+            'services.wordcamp_relay.url' => 'https://wordcamp-relay.campbuddy.club/wordcamp',
+            'services.wordcamp_relay.token' => str_repeat('r', 48),
+        ]);
+        Http::fake([
+            'wordcamp-relay.campbuddy.club/*' => Http::response('PNG', 200, ['Content-Type' => 'image/png']),
+            '*' => Http::response('', 500),
+        ]);
+
+        $response = SocialImageProxy::respond('https://rajasthan.wordcamp.org/2026/files/relay-logo.png');
+
+        $this->assertSame(200, $response->getStatusCode());
+        Http::assertSentCount(1);
+        Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Bearer '.str_repeat('r', 48))
+            && $request['target'] === 'https://rajasthan.wordcamp.org/2026/files/relay-logo.png');
+    }
 }

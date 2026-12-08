@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use Illuminate\Support\Facades\Http;
+use App\Support\WordCampRelay;
 use Symfony\Component\DomCrawler\Crawler;
 use Throwable;
 
@@ -32,7 +32,7 @@ class SchedulePageProbe
     public function __construct(private readonly string $siteUrl) {}
 
     /**
-     * @return array{zone_token: ?string, tokens: array, text: string}|null  null when no schedule page could be read
+     * @return array{zone_token: ?string, tokens: array, text: string}|null null when no schedule page could be read
      */
     public function read(): ?array
     {
@@ -270,7 +270,10 @@ class SchedulePageProbe
         $base = rtrim($this->siteUrl, '/');
 
         try {
-            $response = Http::timeout(self::TIMEOUT_SECONDS)->accept('text/html')->get("{$base}/schedule/");
+            $url = "{$base}/schedule/";
+            $response = WordCampRelay::request($url, self::TIMEOUT_SECONDS)
+                ->accept('text/html')
+                ->get(WordCampRelay::url($url), WordCampRelay::query($url));
             if ($response->successful() && str_contains((string) $response->header('Content-Type'), 'html')) {
                 return $response->body();
             }
@@ -279,8 +282,9 @@ class SchedulePageProbe
         }
 
         try {
-            $pages = Http::timeout(self::TIMEOUT_SECONDS)->acceptJson()
-                ->get("{$base}/wp-json/wp/v2/pages", ['slug' => 'schedule', '_fields' => 'content'])
+            $url = "{$base}/wp-json/wp/v2/pages";
+            $pages = WordCampRelay::request($url, self::TIMEOUT_SECONDS)->acceptJson()
+                ->get(WordCampRelay::url($url), WordCampRelay::query($url, ['slug' => 'schedule', '_fields' => 'content']))
                 ->json();
             $html = $pages[0]['content']['rendered'] ?? null;
 

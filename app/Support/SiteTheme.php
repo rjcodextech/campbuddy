@@ -60,7 +60,10 @@ class SiteTheme
     {
         $site = rtrim((string) $event->source_site_url, '/');
         try {
-            $response = Http::timeout(12)->withHeaders(['User-Agent' => self::AGENT])->get($site.'/');
+            $url = $site.'/';
+            $response = WordCampRelay::request($url, 12)
+                ->withHeaders(['User-Agent' => self::AGENT])
+                ->get(WordCampRelay::url($url), WordCampRelay::query($url));
             $response->throw();
             $scraper = new SiteThemeScraper;
             $html = $response->body().self::ownCss($scraper->stylesheets($response->body(), $site));
@@ -287,7 +290,9 @@ class SiteTheme
             if ($pick['uploaded'] ?? false) {
                 $body = $disk->get(substr($pick['url'], strlen('/storage/')));
             } else {
-                $response = Http::timeout(10)->withHeaders(['User-Agent' => 'CampBuddy (+https://campbuddy.club)'])->get($pick['url']);
+                $response = WordCampRelay::request($pick['url'], 10)
+                    ->withHeaders(['User-Agent' => 'CampBuddy (+https://campbuddy.club)'])
+                    ->get(WordCampRelay::url($pick['url']), WordCampRelay::query($pick['url']));
                 $body = $response->successful() ? $response->body() : null;
             }
             $info = is_string($body) && strlen($body) <= 4 * 1024 * 1024 ? @getimagesizefromstring($body) : false;
@@ -368,8 +373,9 @@ class SiteTheme
     {
         $out = [];
         $read = function (array $query) use ($site, &$out): ?int {
-            $items = Http::timeout(10)->acceptJson()
-                ->get($site.'/wp-json/wp/v2/media', $query + ['media_type' => 'image', '_fields' => 'source_url,title,alt_text,media_details'])
+            $url = $site.'/wp-json/wp/v2/media';
+            $items = WordCampRelay::request($url, 10)->acceptJson()
+                ->get(WordCampRelay::url($url), WordCampRelay::query($url, $query + ['media_type' => 'image', '_fields' => 'source_url,title,alt_text,media_details']))
                 ->throw()->json();
             if (! is_array($items)) {
                 return null;
@@ -399,6 +405,7 @@ class SiteTheme
                 if ($page === 1) {
                     report($e);
                 }
+
                 // A library that can't be read can't be searched either.
                 return array_values($out);
             }
@@ -431,7 +438,9 @@ class SiteTheme
         $css = '';
         foreach ($urls as $url) {
             try {
-                $response = Http::timeout(8)->withHeaders(['User-Agent' => self::AGENT])->get($url);
+                $response = WordCampRelay::request($url, 8)
+                    ->withHeaders(['User-Agent' => self::AGENT])
+                    ->get(WordCampRelay::url($url), WordCampRelay::query($url));
                 if ($response->successful() && strlen($response->body()) <= 1024 * 1024) {
                     $css .= "\n<style>".$response->body().'</style>';
                 }
@@ -458,10 +467,14 @@ class SiteTheme
             return [];
         }
         try {
-            $responses = Http::pool(fn ($pool) => array_map(
-                fn ($url) => $pool->as($url)->timeout(6)->withHeaders(['User-Agent' => self::AGENT, 'Range' => 'bytes=0-65535'])->get($url),
-                $urls,
-            ));
+            $responses = Http::pool(fn ($pool) => array_map(function ($url) use ($pool) {
+                $request = WordCampRelay::authorize(
+                    $pool->as($url)->timeout(6)->withHeaders(['User-Agent' => self::AGENT, 'Range' => 'bytes=0-65535']),
+                    $url,
+                );
+
+                return $request->get(WordCampRelay::url($url), WordCampRelay::query($url));
+            }, $urls));
         } catch (Throwable $e) {
             report($e);
 
@@ -495,7 +508,10 @@ class SiteTheme
     private static function readTagline(string $site, string $venue = ''): ?string
     {
         try {
-            $description = Http::timeout(8)->acceptJson()->get($site.'/wp-json/', ['_fields' => 'description'])->throw()->json('description');
+            $url = $site.'/wp-json/';
+            $description = WordCampRelay::request($url, 8)->acceptJson()
+                ->get(WordCampRelay::url($url), WordCampRelay::query($url, ['_fields' => 'description']))
+                ->throw()->json('description');
         } catch (Throwable $e) {
             report($e);
 

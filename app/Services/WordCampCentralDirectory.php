@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Support\EventTime;
-use Illuminate\Support\Facades\Http;
+use App\Support\WordCampRelay;
 use Throwable;
 
 /**
@@ -35,9 +35,9 @@ class WordCampCentralDirectory
 
         foreach ($this->searchTerms($siteUrl, $eventName) as $term) {
             try {
-                $records = Http::timeout(self::TIMEOUT_SECONDS)
+                $records = WordCampRelay::request(self::ENDPOINT, self::TIMEOUT_SECONDS)
                     ->acceptJson()
-                    ->get(self::ENDPOINT, ['search' => $term, 'per_page' => 50])
+                    ->get(WordCampRelay::url(self::ENDPOINT), WordCampRelay::query(self::ENDPOINT, ['search' => $term, 'per_page' => 50]))
                     ->throw()
                     ->json();
             } catch (Throwable) {

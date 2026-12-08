@@ -5,9 +5,9 @@ namespace App\Jobs;
 use App\Models\Event;
 use App\Models\FetchLog;
 use App\Support\EventTime;
+use App\Support\WordCampRelay;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\Http;
 use Throwable;
 
 /**
@@ -111,7 +111,9 @@ class EvaluateEventLifecycleJob implements ShouldQueue
     private function isReachable(string $url): bool
     {
         try {
-            return Http::timeout(10)->get($url)->successful();
+            return WordCampRelay::request($url, 10)
+                ->get(WordCampRelay::url($url), WordCampRelay::query($url))
+                ->successful();
         } catch (Throwable) {
             return false;
         }
