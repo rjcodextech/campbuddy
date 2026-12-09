@@ -71,12 +71,12 @@ class AfterEventTest extends TestCase
         $this->assertNull(EventTime::daysSinceEnd($this->event('wordcamp-today', '2026-10-10')));
     }
 
-    public function test_the_picker_lists_finished_wordcamps_for_three_months_as_completed_after_the_upcoming_ones(): void
+    public function test_the_picker_lists_finished_wordcamps_for_thirty_days_as_completed_after_the_upcoming_ones(): void
     {
         $this->event('wordcamp-next', '2026-11-01');
         $this->event('wordcamp-done', '2026-10-05');       // 5 days ago: still listed
         $this->event('wordcamp-just-done', '2026-10-08');  // 2 days ago: listed first among the finished
-        $this->event('wordcamp-long-gone', '2026-07-01');  // 101 days ago: gone (listed for 90)
+        $this->event('wordcamp-long-gone', '2026-09-01');  // 40 days ago: gone (listed for 30)
 
         $html = $this->get('/')->assertOk()->getContent();
 

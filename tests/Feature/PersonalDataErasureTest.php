@@ -62,7 +62,7 @@ class PersonalDataErasureTest extends TestCase
         DB::table('fetch_log')->insert(['event_id' => $old->id, 'source' => 'wp', 'job_type' => 'sessions', 'status' => 'ok', 'fetched_at' => now()]);
         DB::table('offers')->insert(['event_id' => $old->id, 'title' => 'Old Event Deal', 'description' => 'Event deal copy', 'url' => 'https://old.example', 'created_at' => now(), 'updated_at' => now()]);
         DB::table('quests')->insert(['event_id' => $old->id, 'title' => 'Old Event Quest', 'created_at' => now(), 'updated_at' => now()]);
-        DB::table('consent_logs')->insert(['event_id' => $old->id, 'subject_type' => 'discovery', 'action' => 'accepted', 'notice_version' => 'v1', 'created_at' => now()]);
+        DB::table('consent_logs')->insert(['event_id' => $old->id, 'subject_type' => 'discovery', 'subject_identifier' => 'd-old', 'purpose' => 'Attendee discovery', 'notice_version' => '1.0', 'created_at' => now()]);
 
         // Event-owned branding & override files (only $old uses these)
         \Illuminate\Support\Facades\Storage::disk('public')->put("branding/{$old->id}/logo.png", 'old-logo');
@@ -84,10 +84,10 @@ class PersonalDataErasureTest extends TestCase
         ]);
         $globalOfferId = DB::table('offers')->insertGetId(['event_id' => null, 'title' => 'Global Deal', 'description' => 'Global deal copy', 'url' => 'https://global.example', 'media_asset_id' => $mediaId, 'created_at' => now(), 'updated_at' => now()]);
         $globalQuestId = DB::table('quests')->insertGetId(['event_id' => null, 'title' => 'Global Quest', 'created_at' => now(), 'updated_at' => now()]);
-        $stealId = DB::table('free_steals')->insertGetId(['name' => 'WP CLI', 'url' => 'https://wp-cli.org', 'description' => 'CLI', 'category' => 'dev', 'media_asset_id' => $mediaId, 'created_at' => now(), 'updated_at' => now()]);
-        $managerId = DB::table('event_managers')->insertGetId(['name' => 'Org', 'email' => 'org@example.com', 'password' => 'hash', 'created_at' => now(), 'updated_at' => now()]);
+        $stealId = DB::table('free_steals')->insertGetId(['name' => 'WP CLI', 'maker' => 'WP-CLI Team', 'url' => 'https://wp-cli.org', 'description' => 'CLI', 'category' => 'dev', 'media_asset_id' => $mediaId, 'created_at' => now(), 'updated_at' => now()]);
+        $managerId = DB::table('event_managers')->insertGetId(['name' => 'Org', 'email' => 'org@example.com', 'phone' => '+919999999999', 'password' => 'hash', 'created_at' => now(), 'updated_at' => now()]);
         DB::table('event_event_manager')->insert(['event_id' => $old->id, 'event_manager_id' => $managerId]);
-        $globalConsentId = DB::table('consent_logs')->insertGetId(['event_id' => null, 'subject_type' => 'analytics', 'action' => 'accepted', 'notice_version' => 'v1', 'created_at' => now()]);
+        $globalConsentId = DB::table('consent_logs')->insertGetId(['event_id' => null, 'subject_type' => 'analytics', 'subject_identifier' => 'web', 'purpose' => 'Website analytics', 'notice_version' => '1.0', 'created_at' => now()]);
         $discoveryLogId = DB::table('fetch_log')->insertGetId(['event_id' => null, 'source' => 'events_wordpress_org', 'job_type' => 'discovery', 'status' => 'ok', 'fetched_at' => now()]);
 
         $this->assertTrue(PersonalDataErasure::due($old));
@@ -101,7 +101,7 @@ class PersonalDataErasureTest extends TestCase
 
         $this->artisan('campbuddy:erase-expired-data')->assertSuccessful();
 
-        foreach (['discovery_profiles', 'push_subscriptions', 'native_push_tokens', 'session_bookmarks', 'event_device_visits', 'attendee_roster', 'event_feeds', 'event_feedback'] as $table) {
+        foreach (['discovery_profiles', 'push_subscriptions', 'native_push_tokens', 'session_bookmarks', 'event_device_visits', 'attendee_roster', 'event_feeds', 'event_feedback', 'consent_logs', 'offers', 'quests'] as $table) {
             $this->assertSame(0, DB::table($table)->where('event_id', $old->id)->count(), "{$table} of the old event is gone");
         }
         $this->assertSame(1, DB::table('discovery_profiles')->where('event_id', $recent->id)->count());

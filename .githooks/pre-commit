@@ -10,7 +10,7 @@ if ! git diff --cached --name-only | grep -Eq '^(resources/(views|scss|js|css)/|
 fi
 
 echo "CampBuddy guardrails: brand tokens, page standard (source + rendered)…"
-npm run --silent brand
+node tools/brand-check.mjs
 node --test tests/js/page-standard.test.mjs > /dev/null 2>&1 || {
     node --test tests/js/page-standard.test.mjs
     echo "Page standard guardrail failed (tests/js/page-standard.test.mjs). See AGENTS.md."
