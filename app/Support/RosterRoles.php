@@ -84,12 +84,24 @@ class RosterRoles
         return Cache::remember(self::cacheKey($event).':unlisted', 60, fn () => self::build($event)['unlisted']);
     }
 
+    /**
+     * Site lineup records (organizers, speakers, volunteers) matched to each
+     * attendee roster ID, in role priority order.
+     *
+     * @return array<int, list<array{role: string, name: string, photo: ?string}>>
+     */
+    public static function siteMatches(Event $event): array
+    {
+        return Cache::remember(self::cacheKey($event).':site-matches', 60, fn () => self::build($event)['site_matches']);
+    }
+
     /** After a hand mark or a Contributor table changes: the next request rebuilds. */
     public static function forget(Event $event): void
     {
         Cache::forget(self::cacheKey($event));
         Cache::forget(self::cacheKey($event).':unlisted');
         Cache::forget(self::cacheKey($event).':grouped-unlisted');
+        Cache::forget(self::cacheKey($event).':site-matches');
     }
 
     private static function cacheKey(Event $event): string
@@ -198,7 +210,19 @@ class RosterRoles
             }
         }
 
-        return ['marked' => self::shape($found, $talks), 'auto' => $auto, 'unlisted' => self::withoutRole($event, $site, $found)];
+        $siteMatches = [];
+        foreach ($site as $one) {
+            $p = is_array($one['person'] ?? null) ? $one['person'] : [];
+            $photo = SafeUrl::image($p['avatar_url'] ?? $p['gravatar_url'] ?? null);
+            $siteName = trim((string) ($p['name'] ?? ''));
+            foreach ($one['ids'] ?? [] as $id) {
+                if ($photo !== null || $siteName !== '') {
+                    $siteMatches[$id][] = ['role' => $one['role'], 'name' => $siteName, 'photo' => $photo];
+                }
+            }
+        }
+
+        return ['marked' => self::shape($found, $talks), 'auto' => $auto, 'unlisted' => self::withoutRole($event, $site, $found), 'site_matches' => $siteMatches];
     }
 
     /**

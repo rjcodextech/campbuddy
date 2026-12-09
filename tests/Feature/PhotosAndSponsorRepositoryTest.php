@@ -473,9 +473,11 @@ class PhotosAndSponsorRepositoryTest extends TestCase
         EventData::put($this->event->id, 'speakers', [
             ['id' => 10, 'name' => 'Meera Nair', 'avatar_url' => null, 'gravatar_url' => null],
             ['id' => 11, 'name' => 'Arjun Das', 'avatar_url' => 'https://cdn.speaker.example/arjun.png', 'gravatar_url' => 'https://secure.gravatar.com/avatar/missinghash?s=96&d=mm'],
+            ['id' => 12, 'name' => 'Aditya Vikram Singh', 'avatar_url' => 'https://cdn.speaker.example/aditya.webp', 'gravatar_url' => null],
+            ['id' => 13, 'name' => 'Pulkit Gupta', 'avatar_url' => 'https://cdn.speaker.example/pulkit.jpg', 'gravatar_url' => 'https://secure.gravatar.com/avatar/?s=96&d=mm&r=g'],
         ]);
         EventData::put($this->event->id, 'sessions', [
-            ['id' => 100, 'title' => 'Fast Blocks', 'starts_at' => '2026-12-12T10:00:00+05:30', 'speaker_ids' => [10, 11], 'track_names' => ['Main']],
+            ['id' => 100, 'title' => 'Fast Blocks', 'starts_at' => '2026-12-12T10:00:00+05:30', 'speaker_ids' => [10, 11, 12, 13], 'track_names' => ['Main']],
         ]);
 
         // Roster speaker Arjun has no cached roster photo_url (missing Gravatar), while his speaker feed has avatar_url.
@@ -499,6 +501,28 @@ class PhotosAndSponsorRepositoryTest extends TestCase
             'photo_url' => null,
             'photo_source' => 'none',
         ]);
+        // Middle name dropped on attendee roster ("Aditya Singh" -> speaker "Aditya Vikram Singh")
+        AttendeeRoster::create([
+            'event_id' => $this->event->id,
+            'name' => 'Aditya Singh',
+            'gravatar_url' => 'https://secure.gravatar.com/avatar/690fbd228b57eb61ab94db796337c75079640d0b88035dbc63484a33a1319a2b?s=96&d=mm&r=g',
+            'links' => [],
+            'content_hash' => 'aditya-singh',
+            'is_suppressed' => false,
+            'photo_url' => null,
+            'photo_source' => 'none',
+        ]);
+        // Hashless empty Gravatar placeholder stored in roster photo_url ("avatar/?s=96&d=mm&r=g")
+        AttendeeRoster::create([
+            'event_id' => $this->event->id,
+            'name' => 'Pulkit Gupta',
+            'gravatar_url' => 'https://secure.gravatar.com/avatar/d5f508eb226ae8cade7ed9f0f0cda7115f419afe760e0b64af278ed042b47c1f?s=96&d=mm&r=g',
+            'links' => [],
+            'content_hash' => 'pulkit-gupta',
+            'is_suppressed' => false,
+            'photo_url' => 'https://secure.gravatar.com/avatar/?s=96&d=mm&r=g',
+            'photo_source' => 'site',
+        ]);
 
         $kit = SocialKit::data($this->event->fresh());
         $sponsors = collect($kit['sponsors'])->keyBy('name');
@@ -509,7 +533,9 @@ class PhotosAndSponsorRepositoryTest extends TestCase
         $this->assertStringContainsString('event-images/override-speaker.png', (string) $speakers['Meera Nair']['photo']);
         $this->assertStringContainsString('event-images/override-speaker.png', (string) $people['Meera Nair']['photo']);
         $this->assertSame('https://cdn.speaker.example/arjun.png', $people['Arjun Das']['photo']);
-        $this->assertCount(2, $kit['schedule']['sessions'][0]['photos']);
+        $this->assertSame('https://cdn.speaker.example/aditya.webp', $people['Aditya Singh']['photo']);
+        $this->assertSame('https://cdn.speaker.example/pulkit.jpg', $people['Pulkit Gupta']['photo']);
+        $this->assertCount(4, $kit['schedule']['sessions'][0]['photos']);
 
         // Event-scoped SocialImageProxy allows external CDNs already attached to this event (safe SVG + octet-stream sniffed PNG)
         // while still blocking arbitrary external hosts.

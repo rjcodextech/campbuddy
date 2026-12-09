@@ -588,10 +588,10 @@ class SocialKit
         return ['days' => $days, 'sessions' => $sessions->all(), 'next' => $next['id'] ?? null];
     }
 
-    /** A Gravatar at a size fit for a post. */
+    /** A Gravatar at a size fit for a post (ignoring empty /avatar/? placeholder URLs). */
     public static function bigPhoto(?string $url, int $size = 600): ?string
     {
-        if (! $url) {
+        if (! $url || self::isEmptyGravatar($url)) {
             return null;
         }
 
@@ -603,6 +603,11 @@ class SocialKit
         // No picture of their own: Gravatar answers 404 instead of its grey silhouette, and the
         // card draws their initials in the brand colours.
         return str_contains($url, 'd=') ? (string) preg_replace('/([?&])d=[^&]*/', '$1d=404', $url) : $url.(str_contains($url, '?') ? '&' : '?').'d=404';
+    }
+
+    private static function isEmptyGravatar(?string $url): bool
+    {
+        return $url !== null && (bool) preg_match('~gravatar\.com/avatar/?(?:[?#]|$)~i', $url);
     }
 
     /** @return list<array{id: int, title: string, summary: ?string, date: ?string, date_label: ?string, link: ?string}> */
@@ -673,7 +678,7 @@ class SocialKit
     {
         $roles = RosterRoles::forEvent($event);
         $overrides = self::resolvedOverrides($event);
-        $sitePhotos = self::sitePeoplePhotos($event, $overrides);
+        $siteMatches = RosterRoles::siteMatches($event);
         $columns = Schema::hasColumn('attendee_roster', 'photo_url') ? ['id', 'name', 'gravatar_url', 'photo_url', 'photo_source'] : ['id', 'name', 'gravatar_url'];
         $entries = $event->attendeeRoster()->where('is_suppressed', false)->orderBy('name')->get($columns);
 
@@ -720,8 +725,8 @@ class SocialKit
             $people[] = [
                 'id' => $entry->id,
                 'name' => $entry->name,
-                // Match Photos & Logos priority: explicit override -> roster photo_url -> site role photo -> roster gravatar.
-                'photo' => self::bigPhoto(self::resolveRosterPersonPhoto($entry, $personRoles, $overrides, $sitePhotos)),
+                // Match Photos & Logos priority: explicit override -> roster photo -> matched site lineup photo -> roster gravatar.
+                'photo' => self::bigPhoto(self::resolveRosterPersonPhoto($entry, $personRoles, $overrides, $siteMatches[$entry->id] ?? [])),
                 'roles' => $personRoles,
                 'role_labels' => $labels,
                 'talk' => $talk,
@@ -877,52 +882,17 @@ class SocialKit
     }
 
     /**
-     * Index organizers, speakers and volunteers' own site photos so roster entries
-     * whose Gravatar is missing (d=404) still inherit their Photos & Logos portrait.
-     *
-     * @param  array{byType: array<string, array<string, string>>, personAny: array<string, string>}  $overrides
-     * @return array{byName: array<string, string>, byHash: array<string, string>}
-     */
-    private static function sitePeoplePhotos(Event $event, array $overrides): array
-    {
-        $byName = [];
-        $byHash = [];
-        foreach (['organizer' => 'organizers', 'speaker' => 'speakers', 'volunteer' => 'volunteers'] as $role => $feedKey) {
-            foreach (EventData::get($event->id, $feedKey) ?? [] as $item) {
-                if (! is_array($item)) {
-                    continue;
-                }
-                $name = trim((string) ($item['name'] ?? ''));
-                $photo = ($name !== '' ? self::overrideForPerson($overrides, $role, $name) : null)
-                    ?? SafeUrl::image($item['avatar_url'] ?? $item['gravatar_url'] ?? null);
-                if (! $photo) {
-                    continue;
-                }
-                $loose = $name !== '' ? PersonName::loose($name) : '';
-                if ($loose !== '') {
-                    $byName[$loose] ??= $photo;
-                }
-                if ($hash = RosterRoles::avatarHash($item['gravatar_url'] ?? $item['avatar_url'] ?? null)) {
-                    $byHash[$hash] ??= $photo;
-                }
-            }
-        }
-
-        return ['byName' => $byName, 'byHash' => $byHash];
-    }
-
-    /**
      * Resolve an attendee roster person's portrait using the same priority as Photos & Logos.
      *
      * @param  list<string>  $roles
      * @param  array{byType: array<string, array<string, string>>, personAny: array<string, string>}  $overrides
-     * @param  array{byName: array<string, string>, byHash: array<string, string>}  $sitePhotos
+     * @param  list<array{role: string, name: string, photo: ?string}>  $matchedSitePeople
      */
     private static function resolveRosterPersonPhoto(
         \App\Models\AttendeeRoster $entry,
         array $roles,
         array $overrides,
-        array $sitePhotos,
+        array $matchedSitePeople,
     ): ?string {
         $name = trim((string) $entry->name);
         if ($name !== '') {
@@ -937,19 +907,34 @@ class SocialKit
             }
         }
 
-        if (! empty($entry->photo_url)) {
-            return $entry->photo_url;
+        // Also honour manual overrides keyed by the matched speaker/organizer/volunteer name (e.g. "Aditya Vikram Singh" -> "Aditya Singh").
+        foreach ($matchedSitePeople as $match) {
+            if ($match['name'] !== '' && ($url = self::overrideForPerson($overrides, $match['role'], $match['name']))) {
+                return $url;
+            }
         }
 
-        $hash = RosterRoles::avatarHash($entry->gravatar_url);
-        $siteMatch = ($hash !== null ? ($sitePhotos['byHash'][$hash] ?? null) : null)
-            ?? (($name !== '' && ($loose = PersonName::loose($name)) !== '') ? ($sitePhotos['byName'][$loose] ?? null) : null);
+        $sitePhoto = collect($matchedSitePeople)
+            ->pluck('photo')
+            ->filter(fn (?string $u) => $u !== null && ! self::isEmptyGravatar($u))
+            ->first(fn (string $u) => ! str_contains($u, 'gravatar.com/'))
+            ?? collect($matchedSitePeople)->pluck('photo')->first(fn (?string $u) => $u !== null && ! self::isEmptyGravatar($u));
 
-        if ($siteMatch && ($entry->gravatar_url === null || ! str_contains($siteMatch, 'gravatar.com/'))) {
-            return $siteMatch;
+        $rosterPhoto = ! empty($entry->photo_url) && ! self::isEmptyGravatar($entry->photo_url) ? $entry->photo_url : null;
+
+        if ($rosterPhoto !== null) {
+            if ($sitePhoto !== null && str_contains($rosterPhoto, 'gravatar.com/') && ! str_contains($sitePhoto, 'gravatar.com/')) {
+                return $sitePhoto;
+            }
+
+            return $rosterPhoto;
         }
 
-        return $entry->gravatar_url;
+        if ($sitePhoto !== null && ($entry->gravatar_url === null || self::isEmptyGravatar($entry->gravatar_url) || ! str_contains($sitePhoto, 'gravatar.com/'))) {
+            return $sitePhoto;
+        }
+
+        return self::isEmptyGravatar($entry->gravatar_url) ? null : $entry->gravatar_url;
     }
 
     /**
