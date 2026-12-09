@@ -438,4 +438,94 @@ class PhotosAndSponsorRepositoryTest extends TestCase
         $this->assertSame($fullResPng, $proxy->getContent());
         $this->assertTrue(Storage::disk('local')->exists('social-cache/'.sha1($sizedUrl)));
     }
+
+    public function test_social_kit_and_proxy_stay_in_sync_with_photos_and_logos(): void
+    {
+        Storage::fake('local');
+
+        // Sponsor whose feed entry has no logo_url yet, while the global repo has its logo.
+        // Plus a sponsor whose override/logo sits on an external sponsor CDN, plus an SVG sponsor logo.
+        SponsorLogo::create([
+            'name' => 'Jetpack',
+            'normalized_name' => 'jetpack',
+            'website_host' => 'jetpack.com',
+            'disk' => 'public',
+            'path' => 'sponsor-logos/jetpack.png',
+            'mime_type' => 'image/png',
+            'is_manual' => true,
+        ]);
+        Storage::disk('public')->put('sponsor-logos/jetpack.png', $this->tinyPng());
+
+        Storage::disk('public')->put('event-images/override-speaker.png', $this->tinyPng());
+        EventImageOverride::create([
+            'event_id' => $this->event->id,
+            'entity_type' => 'speaker',
+            'entity_key' => 'meera nair',
+            'display_name' => 'Meera Nair',
+            'disk' => 'public',
+            'path' => 'event-images/override-speaker.png',
+        ]);
+
+        EventData::put($this->event->id, 'sponsors', [
+            ['id' => 1, 'name' => 'Jetpack', 'logo_url' => null, 'website' => 'https://jetpack.com', 'tier_names' => ['Gold']],
+            ['id' => 2, 'name' => 'Kinsta', 'logo_url' => 'https://cdn.kinsta.example/logo.svg', 'website' => 'https://kinsta.example', 'tier_names' => ['Silver']],
+        ]);
+        EventData::put($this->event->id, 'speakers', [
+            ['id' => 10, 'name' => 'Meera Nair', 'avatar_url' => null, 'gravatar_url' => null],
+            ['id' => 11, 'name' => 'Arjun Das', 'avatar_url' => 'https://cdn.speaker.example/arjun.png', 'gravatar_url' => 'https://secure.gravatar.com/avatar/missinghash?s=96&d=mm'],
+        ]);
+        EventData::put($this->event->id, 'sessions', [
+            ['id' => 100, 'title' => 'Fast Blocks', 'starts_at' => '2026-12-12T10:00:00+05:30', 'speaker_ids' => [10, 11], 'track_names' => ['Main']],
+        ]);
+
+        // Roster speaker Arjun has no cached roster photo_url (missing Gravatar), while his speaker feed has avatar_url.
+        AttendeeRoster::create([
+            'event_id' => $this->event->id,
+            'name' => 'Arjun Das',
+            'gravatar_url' => 'https://secure.gravatar.com/avatar/missinghash?s=96&d=mm',
+            'links' => [],
+            'content_hash' => 'arjun-das',
+            'is_suppressed' => false,
+            'photo_url' => null,
+            'photo_source' => 'none',
+        ]);
+        AttendeeRoster::create([
+            'event_id' => $this->event->id,
+            'name' => 'Meera Nair',
+            'gravatar_url' => null,
+            'links' => [],
+            'content_hash' => 'meera-nair',
+            'is_suppressed' => false,
+            'photo_url' => null,
+            'photo_source' => 'none',
+        ]);
+
+        $kit = SocialKit::data($this->event->fresh());
+        $sponsors = collect($kit['sponsors'])->keyBy('name');
+        $speakers = collect($kit['speakers'])->keyBy('name');
+        $people = collect($kit['people'])->keyBy('name');
+
+        $this->assertStringContainsString('sponsor-logos/jetpack.png', (string) $sponsors['Jetpack']['logo']);
+        $this->assertStringContainsString('event-images/override-speaker.png', (string) $speakers['Meera Nair']['photo']);
+        $this->assertStringContainsString('event-images/override-speaker.png', (string) $people['Meera Nair']['photo']);
+        $this->assertSame('https://cdn.speaker.example/arjun.png', $people['Arjun Das']['photo']);
+        $this->assertCount(2, $kit['schedule']['sessions'][0]['photos']);
+
+        // Event-scoped SocialImageProxy allows external CDNs already attached to this event (safe SVG + octet-stream sniffed PNG)
+        // while still blocking arbitrary external hosts.
+        Http::fake([
+            'https://cdn.kinsta.example/logo.svg' => Http::response('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40"><rect width="120" height="40"/></svg>', 200, ['Content-Type' => 'image/svg+xml; charset=utf-8']),
+            'https://cdn.speaker.example/arjun.png' => Http::response($this->tinyPng(), 200, ['Content-Type' => 'application/octet-stream']),
+        ]);
+
+        $this->actingAs(User::factory()->create());
+        $this->get(route('admin.events.social.image', [$this->event, 'u' => 'https://cdn.kinsta.example/logo.svg']))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/svg+xml');
+        $this->get(route('admin.events.social.image', [$this->event, 'u' => 'https://cdn.speaker.example/arjun.png']))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png');
+        $this->get(route('admin.events.social.image', [$this->event, 'u' => 'https://unrelated-evil.example/a.png']))
+            ->assertNotFound();
+    }
 }

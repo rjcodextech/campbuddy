@@ -84,7 +84,7 @@ class SocialController extends Controller
     {
         Gate::authorize('viewAny', Event::class);
 
-        return SocialImageProxy::respond((string) $request->query('u'));
+        return SocialImageProxy::respond((string) $request->query('u'), $event);
     }
 
     /** A track from the shared Studio music library, for the reels. */

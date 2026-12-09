@@ -539,3 +539,11 @@ test('a square photo keeps at least 70% of its width and height on every people 
   }
   assert.deepEqual(cut, []);
 });
+
+test('drawContain() ignores 0x0 images safely instead of dividing by zero', async () => {
+  const { drawContain } = await import('../../resources/js/studio/images.js');
+  const c = createMockCanvas(200, 200);
+  const ctx = c.getContext('2d');
+  drawContain(ctx, { width: 0, height: 0, naturalWidth: 0, naturalHeight: 0 }, 10, 10, 180, 180);
+  assert.equal(ctx.drawCalls.filter((d) => d.type === 'drawImage').length, 0);
+});

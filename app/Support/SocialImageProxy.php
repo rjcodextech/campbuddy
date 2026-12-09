@@ -21,7 +21,7 @@ class SocialImageProxy
 
     private const MAX_BYTES = 4 * 1024 * 1024;
 
-    public static function allowed(string $url): bool
+    public static function allowed(string $url, ?Event $event = null): bool
     {
         if (str_starts_with($url, '/storage/') && ! str_contains($url, '..')) {
             return true;
@@ -46,6 +46,10 @@ class SocialImageProxy
             return true;
         }
 
+        if ($event !== null && self::urlBelongsToEvent($url, $event)) {
+            return true;
+        }
+
         try {
             $eventHosts = Event::whereNotNull('source_site_url')
                 ->pluck('source_site_url')
@@ -63,6 +67,45 @@ class SocialImageProxy
         }
 
         return false;
+    }
+
+    /** Allow third-party sponsor/speaker CDN URLs that already appear on this event's own records. */
+    private static function urlBelongsToEvent(string $url, Event $event): bool
+    {
+        // Reject private/loopback SSRF targets using the same guard as WordCamp URLs.
+        if (SafeUrl::web($url) === null) {
+            return false;
+        }
+
+        $targetHost = strtolower((string) parse_url($url, PHP_URL_HOST));
+        if ($targetHost === '') {
+            return false;
+        }
+
+        $hosts = [];
+        $collect = static function ($value) use (&$collect, &$hosts): void {
+            if (is_array($value)) {
+                array_walk($value, $collect);
+            } elseif (is_string($value) && preg_match('#^https?://#i', $value)) {
+                $h = strtolower((string) parse_url($value, PHP_URL_HOST));
+                if ($h !== '') {
+                    $hosts[$h] = true;
+                }
+            }
+        };
+
+        try {
+            foreach (['sponsors', 'speakers', 'organizers', 'volunteers'] as $kind) {
+                $collect(EventData::get($event->id, $kind) ?? []);
+            }
+            $collect($event->site_theme ?? []);
+            $collect(\App\Models\EventImageOverride::where('event_id', $event->id)->pluck('source_url')->all());
+            $collect(\App\Models\SponsorLogo::whereNotNull('source_url')->pluck('source_url')->all());
+        } catch (Throwable) {
+            return false;
+        }
+
+        return isset($hosts[$targetHost]);
     }
 
     /** A copy no event uses any more is removed once it is older than this. */
@@ -191,13 +234,13 @@ class SocialImageProxy
         return array_keys($urls);
     }
 
-    public static function respond(string $url): Response
+    public static function respond(string $url, ?Event $event = null): Response
     {
         if ($local = self::serveOwnPublicStorage($url)) {
             return $local;
         }
 
-        abort_unless(self::allowed($url), 404);
+        abort_unless(self::allowed($url, $event), 404);
 
         $path = 'social-cache/'.sha1($url);
         $disk = Storage::disk('local');
@@ -205,7 +248,7 @@ class SocialImageProxy
         if (! $disk->exists($path)) {
             $font = (bool) preg_match('/\.(woff2?)$/i', (string) parse_url($url, PHP_URL_PATH), $ext);
             $fontType = $font ? (strtolower($ext[1]) === 'woff2' ? 'font/woff2' : 'font/woff') : null;
-            abort_unless(self::cacheRemoteAsset($url, $path, $font, false, $fontType), 404);
+            abort_unless(self::cacheRemoteAsset($url, $path, $font, false, $fontType, $event), 404);
         }
 
         return response($disk->get($path), 200, [
@@ -254,13 +297,13 @@ class SocialImageProxy
         ]);
     }
 
-    private static function cacheRemoteAsset(string $url, string $cachePath, bool $font, bool $withRetry, ?string $fontType = null): bool
+    private static function cacheRemoteAsset(string $url, string $cachePath, bool $font, bool $withRetry, ?string $fontType = null, ?Event $event = null): bool
     {
         $disk = Storage::disk('local');
         $candidates = $font ? [$url] : (RemoteImageFetcher::candidatesFor($url) ?: [$url]);
 
         foreach ($candidates as $candidate) {
-            if (! self::allowed($candidate)) {
+            if (! self::allowed($candidate, $event)) {
                 continue;
             }
             try {
@@ -272,9 +315,22 @@ class SocialImageProxy
             } catch (Throwable) {
                 continue;
             }
-            $type = $font ? (string) $fontType : (string) $response->header('Content-Type');
-            if ($response->successful() && ($font || str_starts_with($type, 'image/')) && strlen($response->body()) <= self::MAX_BYTES) {
-                $disk->put($cachePath, $response->body());
+            if (! $response->successful()) {
+                continue;
+            }
+
+            $body = $response->body();
+            if (strlen($body) > self::MAX_BYTES || $body === '') {
+                continue;
+            }
+
+            $type = $font ? (string) $fontType : self::detectImageMime($body, (string) $response->header('Content-Type'), $candidate);
+            if ($type === null || ($type === 'image/svg+xml' && ! SvgGuard::isSafe($body))) {
+                continue;
+            }
+
+            if ($font || str_starts_with($type, 'image/')) {
+                $disk->put($cachePath, $body);
                 $disk->put($cachePath.'.type', $type);
 
                 return true;
@@ -282,5 +338,28 @@ class SocialImageProxy
         }
 
         return false;
+    }
+
+    private static function detectImageMime(string $bytes, string $declaredHeader, string $url): ?string
+    {
+        $declared = strtolower(trim(explode(';', $declaredHeader)[0]));
+        if (str_starts_with($declared, 'image/')) {
+            return $declared;
+        }
+
+        // Fall back to byte inspection when a CDN serves images as application/octet-stream.
+        try {
+            $finfo = new \finfo(FILEINFO_MIME_TYPE);
+            $detected = strtolower((string) $finfo->buffer($bytes));
+            if (str_starts_with($detected, 'image/')) {
+                return $detected;
+            }
+            if ((str_contains($detected, 'xml') || str_contains($detected, 'text/plain') || preg_match('/\.svg(?:\?|$)/i', $url)) && str_contains(strtolower(substr($bytes, 0, 512)), '<svg')) {
+                return 'image/svg+xml';
+            }
+        } catch (Throwable) {
+        }
+
+        return null;
     }
 }

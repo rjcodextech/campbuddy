@@ -3,7 +3,10 @@
 namespace App\Support;
 
 use App\Models\Event;
+use App\Models\EventImageOverride;
+use App\Models\SponsorLogo;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Admin / manager → Event → Social media: everything the page needs to draw
@@ -544,7 +547,17 @@ class SocialKit
     {
         $zone = EventTime::zone($event);
         $now ??= CarbonImmutable::now();
-        $speakers = collect(EventData::get($event->id, 'speakers') ?? [])->keyBy('id');
+        $speakers = collect(EventData::get($event->id, 'speakers') ?? [])->map(function ($p) use ($event, &$overrides) {
+            if (! is_array($p)) {
+                return $p;
+            }
+            $overrides ??= self::resolvedOverrides($event);
+            $name = trim((string) ($p['name'] ?? ''));
+            $override = $name !== '' ? self::overrideForPerson($overrides, 'speaker', $name) : null;
+            $p['resolved_photo'] = $override ?? SafeUrl::image($p['avatar_url'] ?? $p['gravatar_url'] ?? null);
+
+            return $p;
+        })->keyBy('id');
 
         $sessions = collect(ScheduleDelay::apply($event, EventData::get($event->id, 'sessions') ?? []))
             ->filter(fn ($s) => is_array($s) && ! empty($s['starts_at']) && ($s['title'] ?? '') !== '')
@@ -561,7 +574,7 @@ class SocialKit
                     'track' => $s['track_names'][0] ?? null,
                     'type' => $s['session_type'] ?? null,
                     'speakers' => $people->pluck('name')->values()->all(),
-                    'photos' => $people->map(fn ($p) => self::bigPhoto($p['avatar_url'] ?? null))->filter()->values()->all(),
+                    'photos' => $people->map(fn ($p) => self::bigPhoto($p['resolved_photo'] ?? $p['avatar_url'] ?? $p['gravatar_url'] ?? null))->filter()->values()->all(),
                 ];
             })
             ->sortBy('at')
@@ -605,8 +618,16 @@ class SocialKit
     /** @return list<array{name: string, photo: ?string}> the speakers for the lineup post */
     public static function speakers(Event $event): array
     {
+        $overrides = self::resolvedOverrides($event);
+
         return collect(EventData::get($event->id, 'speakers') ?? [])
-            ->map(fn ($p) => ['name' => (string) ($p['name'] ?? ''), 'photo' => self::bigPhoto($p['avatar_url'] ?? null, 300)])
+            ->map(function ($p) use ($overrides) {
+                $name = trim((string) ($p['name'] ?? ''));
+                $override = $name !== '' ? self::overrideForPerson($overrides, 'speaker', $name) : null;
+                $photo = $override ?? SafeUrl::image($p['avatar_url'] ?? $p['gravatar_url'] ?? null);
+
+                return ['name' => (string) ($p['name'] ?? ''), 'photo' => self::bigPhoto($photo, 300)];
+            })
             ->filter(fn ($p) => $p['name'] !== '')
             // The same person listed twice: one face.
             ->unique(fn ($p) => mb_strtolower(trim($p['name'])))
@@ -616,8 +637,24 @@ class SocialKit
     /** @return list<array{name: string, logo: ?string, tier: ?string}> */
     public static function sponsors(Event $event): array
     {
+        $overrides = self::resolvedOverrides($event);
+        $sponsorOverrides = $overrides['byType']['sponsor'] ?? [];
+
+        $repoAll = Schema::hasTable('sponsor_logos') ? SponsorLogo::query()->get() : collect();
+        $repoByNormalized = $repoAll->keyBy('normalized_name');
+        $repoByHost = $repoAll->filter(fn (SponsorLogo $l) => filled($l->website_host))->keyBy('website_host');
+
         return collect(EventData::get($event->id, 'sponsors') ?? [])
-            ->map(fn ($s) => ['name' => (string) ($s['name'] ?? ''), 'logo' => $s['logo_url'] ?? null, 'tier' => $s['tier_names'][0] ?? null])
+            ->map(function ($s) use ($sponsorOverrides, $repoByNormalized, $repoByHost) {
+                $rawName = (string) ($s['name'] ?? '');
+                $name = trim($rawName);
+                $key = $name !== '' ? EventImageOverride::keyFor('sponsor', $name) : '';
+                $logo = ($key !== '' ? ($sponsorOverrides[$key] ?? null) : null)
+                    ?? SafeUrl::image($s['logo_url'] ?? null)
+                    ?? ($name !== '' ? SponsorLogo::findMatch($name, $s['website'] ?? null, $repoByNormalized, $repoByHost)?->url() : null);
+
+                return ['name' => $rawName, 'logo' => $logo, 'tier' => $s['tier_names'][0] ?? null];
+            })
             ->filter(fn ($s) => $s['name'] !== '')
             ->unique(fn ($s) => mb_strtolower(trim($s['name'])))
             ->values()->all();
@@ -635,7 +672,9 @@ class SocialKit
     public static function people(Event $event): array
     {
         $roles = RosterRoles::forEvent($event);
-        $columns = \Illuminate\Support\Facades\Schema::hasColumn('attendee_roster', 'photo_url') ? ['id', 'name', 'gravatar_url', 'photo_url'] : ['id', 'name', 'gravatar_url'];
+        $overrides = self::resolvedOverrides($event);
+        $sitePhotos = self::sitePeoplePhotos($event, $overrides);
+        $columns = Schema::hasColumn('attendee_roster', 'photo_url') ? ['id', 'name', 'gravatar_url', 'photo_url', 'photo_source'] : ['id', 'name', 'gravatar_url'];
         $entries = $event->attendeeRoster()->where('is_suppressed', false)->orderBy('name')->get($columns);
 
         $cards = [];
@@ -681,8 +720,8 @@ class SocialKit
             $people[] = [
                 'id' => $entry->id,
                 'name' => $entry->name,
-                // The best photo found for them (their site photo, a real Gravatar, their WordPress.org picture).
-                'photo' => self::bigPhoto($entry->photo()),
+                // Match Photos & Logos priority: explicit override -> roster photo_url -> site role photo -> roster gravatar.
+                'photo' => self::bigPhoto(self::resolveRosterPersonPhoto($entry, $personRoles, $overrides, $sitePhotos)),
                 'roles' => $personRoles,
                 'role_labels' => $labels,
                 'talk' => $talk,
@@ -691,7 +730,7 @@ class SocialKit
             ];
         }
 
-        $people = self::siteOnly($event, $people, $cardOf);
+        $people = self::siteOnly($event, $people, $cardOf, $overrides);
 
         // Their captions once their roles are all in (one person, two tickets: both roles).
         // `caption` is the LinkedIn one, for what takes a single caption (the native app).
@@ -737,12 +776,13 @@ class SocialKit
      * @param  array<int, int>  $cardOf  list entry id => index in $people
      * @return list<array<string, mixed>>
      */
-    private static function siteOnly(Event $event, array $people, array $cardOf): array
+    private static function siteOnly(Event $event, array $people, array $cardOf, array $overrides = []): array
     {
         $unlisted = RosterRoles::unlisted($event);
         if ($unlisted === []) {
             return $people;
         }
+        $overrides = $overrides !== [] ? $overrides : self::resolvedOverrides($event);
 
         // Cards that already carry a role from the site's lists, by loose name.
         $byName = [];
@@ -760,6 +800,8 @@ class SocialKit
             $loose = PersonName::loose($name);
             $hash = RosterRoles::avatarHash($person['gravatar_url'] ?? null);
             $taken = array_map(fn ($id) => $cardOf[$id] ?? -1, $one['ids']);
+            $sitePhoto = ($name !== '' ? self::overrideForPerson($overrides, $role, $name) : null)
+                ?? SafeUrl::image($person['avatar_url'] ?? $person['gravatar_url'] ?? null);
 
             $i = ($hash !== null ? ($byHash[$hash] ?? null) : null) ?? $byName[$loose] ?? null;
             if ($i !== null && ! in_array($i, $taken, true)) {
@@ -768,7 +810,7 @@ class SocialKit
                 $people[$i]['role_labels'] = array_map(fn ($r) => RosterRoles::LABELS[$r] ?? $r, $mine);
                 $people[$i]['link'] = self::link($event, 'people-'.str_replace('_', '-', $mine[0]));
                 $people[$i]['talk'] ??= $one['talks'][0] ?? null;
-                $people[$i]['photo'] ??= self::bigPhoto($person['avatar_url'] ?? $person['gravatar_url'] ?? null);
+                $people[$i]['photo'] ??= self::bigPhoto($sitePhoto);
 
                 continue;
             }
@@ -778,8 +820,8 @@ class SocialKit
             $people[] = [
                 'id' => $id > 0 ? -$id : -(crc32($role.':'.$name) & 0x7FFFFFFF),
                 'name' => $name,
-                // The site's photo of them (else their Gravatar there); none: initials.
-                'photo' => self::bigPhoto($person['avatar_url'] ?? $person['gravatar_url'] ?? null),
+                // Override -> site's photo of them (else their Gravatar there); none: initials.
+                'photo' => self::bigPhoto($sitePhoto),
                 'roles' => [$role],
                 'role_labels' => [RosterRoles::LABELS[$role]],
                 'talk' => $one['talks'][0] ?? null,
@@ -797,6 +839,117 @@ class SocialKit
         usort($people, fn ($a, $b) => $collator ? $collator->compare((string) $a['name'], (string) $b['name']) : strcasecmp((string) $a['name'], (string) $b['name']));
 
         return $people;
+    }
+
+    /**
+     * Load per-event manual image overrides once for consistent Photos & Logos / Studio parity.
+     *
+     * @return array{byType: array<string, array<string, string>>, personAny: array<string, string>}
+     */
+    private static function resolvedOverrides(Event $event): array
+    {
+        if (! Schema::hasTable('event_image_overrides')) {
+            return ['byType' => [], 'personAny' => []];
+        }
+
+        $byType = [];
+        $personAny = [];
+        foreach (EventImageOverride::where('event_id', $event->id)->get() as $override) {
+            $url = $override->url();
+            if (! $url) {
+                continue;
+            }
+            $byType[$override->entity_type][$override->entity_key] = $url;
+            if (in_array($override->entity_type, self::SITE_ROLES, true)) {
+                $personAny[$override->entity_key] ??= $url;
+            }
+        }
+
+        return ['byType' => $byType, 'personAny' => $personAny];
+    }
+
+    /** @param array{byType: array<string, array<string, string>>, personAny: array<string, string>} $overrides */
+    private static function overrideForPerson(array $overrides, string $role, string $name): ?string
+    {
+        $key = EventImageOverride::keyFor($role, $name);
+
+        return $overrides['byType'][$role][$key] ?? $overrides['personAny'][$key] ?? null;
+    }
+
+    /**
+     * Index organizers, speakers and volunteers' own site photos so roster entries
+     * whose Gravatar is missing (d=404) still inherit their Photos & Logos portrait.
+     *
+     * @param  array{byType: array<string, array<string, string>>, personAny: array<string, string>}  $overrides
+     * @return array{byName: array<string, string>, byHash: array<string, string>}
+     */
+    private static function sitePeoplePhotos(Event $event, array $overrides): array
+    {
+        $byName = [];
+        $byHash = [];
+        foreach (['organizer' => 'organizers', 'speaker' => 'speakers', 'volunteer' => 'volunteers'] as $role => $feedKey) {
+            foreach (EventData::get($event->id, $feedKey) ?? [] as $item) {
+                if (! is_array($item)) {
+                    continue;
+                }
+                $name = trim((string) ($item['name'] ?? ''));
+                $photo = ($name !== '' ? self::overrideForPerson($overrides, $role, $name) : null)
+                    ?? SafeUrl::image($item['avatar_url'] ?? $item['gravatar_url'] ?? null);
+                if (! $photo) {
+                    continue;
+                }
+                $loose = $name !== '' ? PersonName::loose($name) : '';
+                if ($loose !== '') {
+                    $byName[$loose] ??= $photo;
+                }
+                if ($hash = RosterRoles::avatarHash($item['gravatar_url'] ?? $item['avatar_url'] ?? null)) {
+                    $byHash[$hash] ??= $photo;
+                }
+            }
+        }
+
+        return ['byName' => $byName, 'byHash' => $byHash];
+    }
+
+    /**
+     * Resolve an attendee roster person's portrait using the same priority as Photos & Logos.
+     *
+     * @param  list<string>  $roles
+     * @param  array{byType: array<string, array<string, string>>, personAny: array<string, string>}  $overrides
+     * @param  array{byName: array<string, string>, byHash: array<string, string>}  $sitePhotos
+     */
+    private static function resolveRosterPersonPhoto(
+        \App\Models\AttendeeRoster $entry,
+        array $roles,
+        array $overrides,
+        array $sitePhotos,
+    ): ?string {
+        $name = trim((string) $entry->name);
+        if ($name !== '') {
+            foreach ($roles as $role) {
+                if ($url = self::overrideForPerson($overrides, $role, $name)) {
+                    return $url;
+                }
+            }
+            $loose = PersonName::loose($name);
+            if ($loose !== '' && isset($overrides['personAny'][$loose])) {
+                return $overrides['personAny'][$loose];
+            }
+        }
+
+        if (! empty($entry->photo_url)) {
+            return $entry->photo_url;
+        }
+
+        $hash = RosterRoles::avatarHash($entry->gravatar_url);
+        $siteMatch = ($hash !== null ? ($sitePhotos['byHash'][$hash] ?? null) : null)
+            ?? (($name !== '' && ($loose = PersonName::loose($name)) !== '') ? ($sitePhotos['byName'][$loose] ?? null) : null);
+
+        if ($siteMatch && ($entry->gravatar_url === null || ! str_contains($siteMatch, 'gravatar.com/'))) {
+            return $siteMatch;
+        }
+
+        return $entry->gravatar_url;
     }
 
     /**

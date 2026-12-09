@@ -48,8 +48,67 @@ export function brandLockup() {
 const TRIES = 3;
 const IMAGE_WAIT = 15000;
 const IMAGE_BUDGET = 12000;
+const MAX_CONCURRENT_LOADS = 6;
 const FAILED_FOR = 60000;
 const failed = new Map();
+
+let activeLoads = 0;
+const loadWaiters = [];
+
+function withLoadSlot(task) {
+  return new Promise((resolve, reject) => {
+    const run = () => {
+      activeLoads++;
+      Promise.resolve().then(task).then(resolve, reject).finally(() => {
+        activeLoads--;
+        const next = loadWaiters.shift();
+        if (next) next();
+      });
+    };
+    if (activeLoads < MAX_CONCURRENT_LOADS) run();
+    else loadWaiters.push(run);
+  });
+}
+
+function urlIsSvg(url) {
+  try { return /\.svg(?:[?&#]|$)/i.test(decodeURIComponent(url)); } catch { return /\.svg(?:[?#]|$)/i.test(url); }
+}
+
+/** Give an SVG that has only viewBox explicit pixel dimensions so canvas drawContain / trimmed never see 0x0. */
+async function hydrateSvgSize(url) {
+  if (typeof fetch !== 'function' || typeof Blob === 'undefined' || typeof URL?.createObjectURL !== 'function') return null;
+  try {
+    const res = await fetch(url, { credentials: 'same-origin' });
+    if (!res.ok) return null;
+    const text = await res.text();
+    if (!/<svg\b/i.test(text)) return null;
+    let w = 600;
+    let h = 600;
+    const vb = text.match(/\bviewBox\s*=\s*["']\s*[-+]?[\d.]+\s+[-+]?[\d.]+\s+([\d.]+)\s+([\d.]+)/i);
+    if (vb) {
+      const vw = parseFloat(vb[1]);
+      const vh = parseFloat(vb[2]);
+      if (vw > 0 && vh > 0) {
+        const scale = Math.max(1, 600 / Math.max(vw, vh));
+        w = Math.round(vw * scale);
+        h = Math.round(vh * scale);
+      }
+    }
+    const sized = text.replace(/<svg\b([^>]*)>/i, (_, attrs) => {
+      const clean = attrs.replace(/\b(?:width|height)\s*=\s*(?:"[^"]*"|'[^']*')/gi, '').trim();
+      return `<svg ${clean} width="${w}" height="${h}">`;
+    });
+    const blobUrl = URL.createObjectURL(new Blob([sized], { type: 'image/svg+xml' }));
+    return await new Promise((resolve) => {
+      const sizedImg = new Image();
+      sizedImg.onload = () => { URL.revokeObjectURL(blobUrl); resolve((sizedImg.naturalWidth || sizedImg.width) > 0 ? sizedImg : null); };
+      sizedImg.onerror = () => { URL.revokeObjectURL(blobUrl); resolve(null); };
+      sizedImg.src = blobUrl;
+    });
+  } catch {
+    return null;
+  }
+}
 
 /** One go at a picture: loaded, decoded and with a size of its own, or null. */
 function fetchImage(url) {
@@ -59,18 +118,26 @@ function fetchImage(url) {
       img.crossOrigin = 'anonymous';
     }
     let timer = 0;
-    const done = (ok) => {
+    const done = (ok, override = null) => {
       clearTimeout(timer);
       img.onload = null;
       img.onerror = null;
-      resolve(ok ? img : null);
+      resolve(ok ? (override ?? img) : null);
     };
     timer = setTimeout(() => { done(false); img.src = ''; }, IMAGE_WAIT);
     img.onload = () => {
-      Promise.resolve(img.decode?.()).catch(() => {}).then(() => {
-        let isSvg = false;
-        try { isSvg = /\.svg(?:[?&#]|$)/i.test(decodeURIComponent(url)); } catch { isSvg = /\.svg(?:[?#]|$)/i.test(url); }
-        done(img.naturalWidth > 0 || img.width > 0 || isSvg);
+      Promise.resolve(img.decode?.()).catch(() => {}).then(async () => {
+        const isSvg = urlIsSvg(url);
+        if ((img.naturalWidth || img.width) > 0) {
+          done(true);
+          return;
+        }
+        if (isSvg) {
+          const sized = await hydrateSvgSize(url);
+          done(true, sized ?? img);
+          return;
+        }
+        done(false);
       });
     };
     img.onerror = () => done(false);
@@ -83,16 +150,18 @@ function fetchImage(url) {
 
 /** Each address in turn until one works, up to TRIES rounds. */
 async function firstImage(urls) {
-  const start = Date.now();
-  for (let round = 0; round < TRIES; round++) {
-    if (round) await new Promise((r) => setTimeout(r, 700 * round));
-    for (const [i, url] of urls.entries()) {
-      if ((round || i) && Date.now() - start > IMAGE_BUDGET) return null;
-      const img = await fetchImage(url);
-      if (img) return img;
+  return withLoadSlot(async () => {
+    const start = Date.now();
+    for (let round = 0; round < TRIES; round++) {
+      if (round) await new Promise((r) => setTimeout(r, 700 * round));
+      for (const [i, url] of urls.entries()) {
+        if ((round || i) && Date.now() - start > IMAGE_BUDGET) return null;
+        const img = await fetchImage(url);
+        if (img) return img;
+      }
     }
-  }
-  return null;
+    return null;
+  });
 }
 
 function remembered(key, load) {
@@ -273,6 +342,7 @@ function trimmedFrom(img, bg) {
   try {
     const w = img.naturalWidth || img.width;
     const h = img.naturalHeight || img.height;
+    if (!w || !h) return img;
     const k = Math.min(1, 400 / Math.max(w, h));
     const c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(w * k));
@@ -322,6 +392,7 @@ export function trimmed(img) {
   try {
     const w = img.naturalWidth || img.width;
     const h = img.naturalHeight || img.height;
+    if (!w || !h) return img;
     const k = Math.min(1, 400 / Math.max(w, h));
     const c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(w * k));
@@ -369,9 +440,12 @@ export function logoTile(ctx, img, x, y, w, h, pal, r = 24, pad = 0.1) {
 }
 
 export function drawContain(ctx, img, x, y, w, h) {
-  const ratio = Math.min(w / img.width, h / img.height);
-  const dw = img.width * ratio;
-  const dh = img.height * ratio;
+  const iw = img?.naturalWidth || img?.width || 0;
+  const ih = img?.naturalHeight || img?.height || 0;
+  if (!iw || !ih) return;
+  const ratio = Math.min(w / iw, h / ih);
+  const dw = iw * ratio;
+  const dh = ih * ratio;
   ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
 }
 

@@ -92,9 +92,9 @@ class SocialController extends Controller
     /** A WordCamp-hosted image (sponsor logo) served from here, so the page's canvas may use it. */
     public function image(Request $request, string $eventId): Response
     {
-        $this->managedEvent($request, $eventId);
+        $event = $this->managedEvent($request, $eventId);
 
-        return SocialImageProxy::respond((string) $request->query('u'));
+        return SocialImageProxy::respond((string) $request->query('u'), $event);
     }
 
     /** A track from the shared Studio music library, for the reels. */
