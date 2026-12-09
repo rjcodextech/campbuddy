@@ -29,6 +29,7 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 /storage/ui-audit*
+/storage/audit-*
 /storage/text-audit*
 /storage/social-audit*
 /storage/reels-audit*

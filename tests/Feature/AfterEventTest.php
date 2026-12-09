@@ -110,10 +110,10 @@ class AfterEventTest extends TestCase
         $this->get('/event/wordcamp-next')->assertOk()->assertDontSee('Thank you for being at');
     }
 
-    public function test_it_is_archived_only_after_three_months(): void
+    public function test_it_is_archived_only_after_thirty_days(): void
     {
-        $kept = $this->event('wordcamp-kept', '2026-08-01');   // 70 days ago: still listed as Completed
-        $gone = $this->event('wordcamp-gone', '2026-07-01');   // 101 days ago
+        $kept = $this->event('wordcamp-kept', '2026-09-25');   // 16 days ago: still listed as Completed
+        $gone = $this->event('wordcamp-gone', '2026-09-01');   // 40 days ago: past 30-day window
 
         (new EvaluateEventLifecycleJob)->handle();
 

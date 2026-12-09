@@ -7,11 +7,11 @@
 @endphp
 <header class="topbar topbar--public {{ $event ? 'topbar--event' : '' }}">
     <div class="topbar__inner">
-        <a href="{{ route('home') }}" class="brand" data-track="home_link_click" data-track-target="brand">
+        <a href="{{ route('home') }}" class="brand" rel="home" data-track="home_link_click" data-track-target="brand">
             <img src="/media/logo-wordmark-sm.png" alt="CampBuddy home" class="brand__logo brand__logo--wordmark" width="351" height="104">
         </a>
 
-        <nav class="topbar__nav" aria-label="Main Navigation">
+        <nav class="topbar__nav" aria-label="Main Navigation" data-seo-nav="primary">
             <a href="{{ route('home') }}"
                class="topbar__text-btn {{ $onHome ? 'topbar__text-btn--active' : '' }}"
                data-track="{{ $event ? 'switch_event_click' : 'home_link_click' }}"

@@ -30,13 +30,13 @@ class ScheduledTasks
         'send-thank-you-push' => 'Day 3 after an event: the thank-you push (rating, save as PDF), once, in the venue\'s daytime.',
         'send-after-event-pushes' => 'Day 7 "Keep your WordCamp" and day 15 "Take it with you" pushes, once each, in the venue\'s daytime.',
         'discover-wordcamps' => 'Finds new in-person WordCamps on events.wordpress.org and adds them as drafts.',
-        'evaluate-event-lifecycle' => 'Publishes ready drafts, and archives events three months after they end.',
+        'evaluate-event-lifecycle' => 'Publishes ready drafts, and archives events 30 days after they end.',
         'prune-fetch-log' => 'Removes fetch-log rows older than 7 days (the latest of each kind stays).',
         'clear-social-cache' => 'Removes Social media copies of logos, artwork and fonts no event uses, and deletes cache for events ended 30+ days ago.',
         'post-reminders' => 'Pushes the social posts due today (posting plan) to the organizers who turned on post reminders, in the venue’s morning.',
         'indexnow' => 'Tells search engines about new and changed pages (live site only).',
         'prune-device-transfers' => 'Deletes finished or expired "move to this device" requests.',
-        'erase-expired-personal-data' => 'Erases personal data from events past their retention period (DPDPA 2023).',
+        'erase-expired-personal-data' => 'Deletes events ended more than 30 days ago and all event-specific data while preserving shared assets (DPDPA 2023).',
         'work-queue' => 'Works off the queue (fetches, pushes) that the tasks above put on it.',
     ];
 

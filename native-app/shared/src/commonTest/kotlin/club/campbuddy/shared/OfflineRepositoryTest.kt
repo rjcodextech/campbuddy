@@ -150,4 +150,53 @@ class OfflineRepositoryTest {
         assertEquals(1, repo.catalogTick.value)
         assertEquals("cat2", store.map["catalog_ver"])
     }
+
+    @Test
+    fun bundleSyncCachesAllEventSectionsInOneRequestAndAvoidsDuplicateTabFetches() = runTest {
+        val store = OfflineTestStore().apply { put("dataver:wc", "v1") }
+        val seen = mutableListOf<String>()
+        val bundleJson = """
+            {
+              "data": {
+                "event": {"slug": "wc", "name": "WordCamp Test", "data_version": "v2"},
+                "sessions": [{"id": 1, "title": "Opening"}],
+                "speakers": [{"id": 2, "name": "Asha"}],
+                "sponsors": [{"id": 3, "name": "HostCo"}],
+                "deals": [{"id": 4, "title": "50% off"}],
+                "free_steals": [{"id": 5, "name": "FreeTool"}],
+                "quests": [{"id": 6, "title": "Say Hi"}],
+                "contributor_tables": [{"name": "Docs"}],
+                "info": [{"title": "Venue", "rows": []}],
+                "delay": [],
+                "guide": {},
+                "data_version": "v2"
+              }
+            }
+        """.trimIndent()
+        val engine = MockEngine { request ->
+            val p = request.url.encodedPath
+            lock.withLock { seen += p }
+            when {
+                p.endsWith("/events/wc/data-version") -> respond("""{"version":"v2"}""", HttpStatusCode.OK, headersOf("Content-Type" to listOf("application/json"), "ETag" to listOf("""W/"v2"""")))
+                p.endsWith("/app/events/wc/bundle") -> respond(bundleJson, HttpStatusCode.OK, headersOf("Content-Type", "application/json"))
+                p.endsWith("/events/wc/roster") -> respond("""{"data":[],"last_page":1}""", HttpStatusCode.OK, headersOf("Content-Type", "application/json"))
+                else -> respond("""{"data":{}}""", HttpStatusCode.OK, headersOf("Content-Type", "application/json"))
+            }
+        }
+        val api = ApiClient(baseUrl = "https://campbuddy.test/api/v1", client = HttpClient(engine) { install(ContentNegotiation) { json(AppJson) } })
+        val repo = Repository(api, store)
+
+        val changed = real { repo.syncEventIfChanged("wc") }
+        assertTrue(changed)
+        assertEquals("v2", store.map["dataver:wc"])
+        assertEquals(1, seen.count { it.endsWith("/app/events/wc/bundle") })
+        assertEquals(0, seen.count { it.endsWith("/app/events/wc/sessions") })
+
+        val beforeTabReads = seen.size
+        assertEquals(1, real { repo.sessions("wc") }.value.size)
+        assertEquals(1, real { repo.deals("wc") }.value.size)
+        assertEquals(1, real { repo.sponsors("wc") }.value.size)
+        assertEquals(1, real { repo.quests("wc") }.value.size)
+        assertEquals(beforeTabReads, seen.size, "verified tabs read from local cache with zero extra requests")
+    }
 }

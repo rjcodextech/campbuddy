@@ -5,6 +5,9 @@ namespace App\Jobs;
 use App\Models\Event;
 use App\Models\FetchLog;
 use App\Services\WordCampDiscoveryScraper;
+use App\Support\EventTime;
+use Carbon\CarbonImmutable;
+use DateTimeZone;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Str;
@@ -23,7 +26,7 @@ class DiscoverWordCampsJob implements ShouldQueue
 
     public function handle(): void
     {
-        $discovered = (new WordCampDiscoveryScraper)->discoverUpcomingWordCamps();
+        $discovered = resolve(WordCampDiscoveryScraper::class)->discoverUpcomingWordCamps();
 
         if ($discovered === null) {
             FetchLog::create([
@@ -41,6 +44,17 @@ class DiscoverWordCampsJob implements ShouldQueue
 
         foreach ($discovered as $wordcamp) {
             $url = rtrim($wordcamp['url'], '/');
+
+            // Never re-import an event whose 30-day post-event retention window already ended.
+            $lastDay = $wordcamp['ends_on'] ?: ($wordcamp['starts_on'] ?: null);
+            if ($lastDay !== null) {
+                $cutoff = CarbonImmutable::parse($lastDay.' 23:59:59', new DateTimeZone('Etc/GMT+12'))
+                    ->addDays(EventTime::RETENTION_DAYS)
+                    ->utc();
+                if ($cutoff->lt(now())) {
+                    continue;
+                }
+            }
 
             if (Event::where('source_site_url', $url)->exists()) {
                 continue;

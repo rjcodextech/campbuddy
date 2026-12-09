@@ -26,18 +26,18 @@
 <header {{ $attributes->class([
     'page-head', 'page-head--hub' => $hub, 'section-head',
     'home-hero' => $art, 'home-hero--art' => $art, 'home-hero--'.($art['kind'] ?? '') => $art, 'home-hero--mask' => ! empty($art['alpha']),
-]) }} @if ($art) style="--hero-art: url('{{ $art['url'] }}')" @endif>
+]) }} data-seo-hero @if ($art) style="--hero-art: url('{{ $art['url'] }}')" @endif>
     @if ($trail !== [] || isset($status))
         <div class="page-head__bar">
             @if ($trail !== [])
-                <nav class="page-head__trail" aria-label="Breadcrumb">
+                <nav class="page-head__trail" aria-label="Breadcrumb" data-seo-breadcrumbs>
                     <ol>
                         @foreach ($trail as $crumb)
                             <li>
                                 @if (! empty($crumb['url']) && ! $loop->last)
-                                    <a href="{{ $crumb['url'] }}">{{ $crumb['label'] }}</a>
+                                    <a href="{{ $crumb['url'] }}" data-breadcrumb-level="{{ $loop->iteration }}" @if ($loop->first && $crumb['url'] === route('home')) rel="home" @endif>{{ $crumb['label'] }}</a>
                                 @else
-                                    <span aria-current="page">{{ $crumb['label'] }}</span>
+                                    <span aria-current="page" data-breadcrumb-level="{{ $loop->iteration }}">{{ $crumb['label'] }}</span>
                                 @endif
                             </li>
                         @endforeach
@@ -61,13 +61,13 @@
                          onerror="this.onerror=null; this.src='/media/icons/icon-192.png';">
                 </span>
             @endif
-            <h1 @if ($titleId) id="{{ $titleId }}" @endif class="page-head__title">{{ $slot }}</h1>
+            <h1 @if ($titleId) id="{{ $titleId }}" @endif class="page-head__title" data-seo-heading="primary">{{ $slot }}</h1>
         </div>
 
         @if (isset($lead) || isset($actions))
             <div class="page-head__aside">
                 @isset($lead)
-                    <p {{ $lead->attributes->class(['page-head__lead']) }}>{{ $lead }}</p>
+                    <p {{ $lead->attributes->class(['page-head__lead']) }} data-seo-lead>{{ $lead }}</p>
                 @endisset
 
                 @isset($actions)

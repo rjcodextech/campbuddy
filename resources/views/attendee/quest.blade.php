@@ -10,8 +10,8 @@
     --}}
     <main id="main-content" class="event-inner-main" tabindex="-1">
         <x-attendee.page-head :trail="[['label' => $event->short_name ?: $event->display_name, 'url' => route('event.home', $event)], ['label' => 'Hallway Quests']]">
-            Quest
-            <x-slot:lead>Small things to try at the WordCamp, and a checklist to tick off. Your ticks are saved on this phone.</x-slot:lead>
+            Hallway Quests
+            <x-slot:lead>Easy, friendly prompts to help you break the ice, meet new people, and get more out of this WordCamp.</x-slot:lead>
         </x-attendee.page-head>
 
         @if ($quests->isNotEmpty())
@@ -29,7 +29,7 @@
             <p class="quest-empty__text">Pick your first Quest.</p>
         </div>
 
-        <section id="things-to-do-section" class="event-section" aria-labelledby="things-to-do-heading" hidden>
+        <section id="things-to-do-section" class="event-section" data-seo-section="quests-featured" aria-labelledby="things-to-do-heading" hidden>
             <div class="section-head">
                 <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="check-square" /></span>
                 <h2 id="things-to-do-heading" class="section-head__title">Things to do</h2>
@@ -37,7 +37,7 @@
             <div id="things-to-do-list"></div>
         </section>
 
-        <section id="checklist-section" class="event-section" aria-labelledby="checklist-heading" hidden>
+        <section id="checklist-section" class="event-section" data-seo-section="quests-checklist" aria-labelledby="checklist-heading" hidden>
             <div class="section-head">
                 <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="clipboard" /></span>
                 <h2 id="checklist-heading" class="section-head__title">Checklist</h2>

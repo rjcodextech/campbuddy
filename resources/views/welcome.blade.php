@@ -7,7 +7,7 @@
     <title>{{ config('campbuddy.name') }} | {{ config('campbuddy.tagline') }}</title>
     @include('attendee.partials.seo', [
         'seoTitle' => config('campbuddy.name').' | '.config('campbuddy.tagline'),
-        'seoDescription' => 'CampBuddy is a free companion app for WordCamp attendees: see what\'s on now, plan the talks you want, meet people who share your interests and follow a friendly first-timer guide. No sign-up.',
+        'seoDescription' => 'Make the most out of your WordCamp with CampBuddy: meet people who share your interests, claim sponsor deals and free WordPress tools, plan the talks you want, and swap QR Camp Cards. Free, offline-ready, no sign-up.',
         'seoSchema' => [
             ...\App\Support\Seo::site(),
             \App\Support\Seo::faq(array_map(fn ($e) => [$e['q'], $e['a']], \App\Support\FirstTimerGuide::quickQuestions())),
@@ -25,7 +25,7 @@
 
     @vite(['resources/css/fonts.css', 'resources/scss/main.scss', 'resources/js/attendee/app.js'])
 </head>
-<body class="app-shell" data-page-type="picker">
+<body class="app-shell" data-page-type="picker" data-seo-index="index" data-canonical-path="/">
     <div class="app-frame">
         @include('attendee.partials.desktop-notice')
 
@@ -78,10 +78,10 @@
                         </x-slot:status>
                     @endif
 
-                    One calm hub for <span class="page-head__mark">sessions, people</span> &amp; Contributor Day.
+                    Make the most out of <span class="page-head__mark">this WordCamp</span>.
 
                     <x-slot:lead>
-                        Pick your WordCamp to build an offline corridor schedule, swap digital Camp Cards by QR, and see live hall delays before crossing rooms.
+                        Meet new people who share your interests, claim sponsor deals and free tools, plan your talks, and swap QR Camp Cards &mdash; free, offline-ready, no sign-up.
                     </x-slot:lead>
 
                     {{-- landing-hero__actions: landing-bar.js tucks the bottom bar while these are on screen. --}}
@@ -101,9 +101,10 @@
                     </x-slot:actions>
 
                     <x-slot:meta>
-                        <li class="page-head__chip"><x-attendee.line-icon name="heart" /> Free</li>
-                        <li class="page-head__chip"><x-attendee.line-icon name="lock" /> No sign-up</li>
-                        <li class="page-head__chip"><x-attendee.line-icon name="wifi" /> Works offline</li>
+                        <li class="page-head__chip"><x-attendee.line-icon name="users" /> Meet new people</li>
+                        <li class="page-head__chip"><x-attendee.line-icon name="tag" /> Deals &amp; free tools</li>
+                        <li class="page-head__chip"><x-attendee.line-icon name="calendar" /> Plan your talks</li>
+                        <li class="page-head__chip"><x-attendee.line-icon name="qr-code" /> 1-scan contact swap</li>
                     </x-slot:meta>
                 </x-attendee.page-head>
 
@@ -139,7 +140,7 @@
                             <div class="hero-stage__card hero-stage__card--spotlight" id="hero-spotlight-card">
                                 <div class="hero-stage__card-header">
                                     <span class="track-pill" id="hero-spotlight-badge">{{ $firstSpotlight['badge'] ?? 'Speaker Spotlight' }}</span>
-                                    <span class="hero-stage__card-tag">Offline Cached</span>
+                                    <span class="hero-stage__card-tag">Works offline</span>
                                 </div>
 
                                 <div class="hero-stage__talk-title" id="hero-spotlight-title">{{ $firstSpotlight['title'] ?? 'WordCamp Delhi 2026' }}</div>
@@ -152,7 +153,7 @@
                                             {{ !empty($firstSpotlight['title']) ? strtoupper(substr(trim($firstSpotlight['title']), 0, 2)) : '★' }}
                                         @endif
                                     </span>
-                                    <span class="star-badge" id="hero-spotlight-meta">{{ $firstSpotlight['meta'] ?? 'Schedules, speakers & QR Camp Card' }}</span>
+                                    <span class="star-badge" id="hero-spotlight-meta">{{ $firstSpotlight['meta'] ?? 'Talks, deals, people & QR Camp Card' }}</span>
                                 </div>
 
                                 <div class="hero-stage__card-footer">
@@ -174,9 +175,9 @@
                                             <strong>Digital Camp Card (QR)</strong>
                                             <span>
                                                 @if ($featuredMeta && (($featuredMeta['sessions'] ?? 0) > 0 || ($featuredMeta['sponsors'] ?? 0) > 0))
-                                                    {{ $featuredMeta['sessions'] }} Sessions &middot; {{ $featuredMeta['sponsors'] }} Sponsors &middot; P2P Swap
+                                                    {{ $featuredMeta['sessions'] }} Talks &middot; {{ $featuredMeta['sponsors'] }} Sponsors &middot; Instant QR Swap
                                                 @else
-                                                    Swap LinkedIn, site &amp; contacts via camera
+                                                    Meet &amp; swap LinkedIn, site &amp; contacts in one scan
                                                 @endif
                                             </span>
                                         </div>
@@ -185,10 +186,10 @@
                                 </div>
 
                                 <div class="hero-stage__chips" aria-label="Core Capabilities">
-                                    <span class="stage-chip"><x-attendee.line-icon name="calendar" /> Schedule</span>
+                                    <span class="stage-chip"><x-attendee.line-icon name="users" /> Meet People</span>
+                                    <span class="stage-chip"><x-attendee.line-icon name="tag" /> Deals &amp; Steals</span>
+                                    <span class="stage-chip"><x-attendee.line-icon name="calendar" /> My Schedule</span>
                                     <span class="stage-chip"><x-attendee.line-icon name="qr-code" /> Camp Card</span>
-                                    <span class="stage-chip"><x-attendee.line-icon name="wrench" /> Contribute</span>
-                                    <span class="stage-chip"><x-attendee.line-icon name="ticket" /> Quests</span>
                                 </div>
                             </div>
                         </div>
@@ -197,12 +198,12 @@
             </div>
 
             {{-- Directory Section --}}
-            <section id="find-your-camp" aria-labelledby="find-your-camp-heading">
+            <section id="find-your-camp" aria-labelledby="find-your-camp-heading" data-seo-section="events-directory">
                 <div class="directory-bar">
                     <div class="section-head">
                         <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="map" /></span>
                         <h2 id="find-your-camp-heading" class="section-head__title">Find your WordCamp</h2>
-                        <span class="section-head__desc">Focused to your region automatically — switch country or view all anytime.</span>
+                        <span class="section-head__desc">Pick your event to see talks, people to meet, and attendee deals &mdash; filtered to your region.</span>
                     </div>
 
                     <div class="directory-bar__tools">
@@ -278,7 +279,7 @@
             </section>
 
             {{-- Optional Quick Onboarding --}}
-            <section id="onboarding-welcome" class="ob" aria-labelledby="onboarding-welcome-heading" hidden>
+            <section id="onboarding-welcome" class="ob" aria-labelledby="onboarding-welcome-heading" data-seo-section="onboarding" hidden>
                 <div class="onboarding-card">
                     {{-- A boarding pass (Platform Signs): the stub says what it costs, the body what you get. --}}
                     <div class="ob__intro" data-ob-intro>
@@ -291,12 +292,12 @@
                         </div>
                         <div class="ob__intro-body">
                             <h2 class="form-group__title" id="onboarding-welcome-heading">Make CampBuddy yours</h2>
-                            <p class="form-group__desc"><span class="u-visually-hidden">Optional, about 30 seconds. </span>Five quick taps and CampBuddy points you to the right talks and people. It all stays on this phone.</p>
+                            <p class="form-group__desc"><span class="u-visually-hidden">Optional, about 30 seconds. </span>Five quick taps so you walk in knowing which talks to catch, who to meet, and where to contribute. Everything stays on this phone.</p>
                             <ul class="ob__perks" role="list">
                                 <li><x-attendee.line-icon name="calendar" /> Talks picked for you</li>
-                                <li><x-attendee.line-icon name="users" /> People to meet</li>
-                                <li><x-attendee.line-icon name="wrench" /> Contributor Day teams</li>
-                                <li><x-attendee.line-icon name="id-card" /> Camp Card filled in</li>
+                                <li><x-attendee.line-icon name="users" /> People worth meeting</li>
+                                <li><x-attendee.line-icon name="wrench" /> Your Contributor table</li>
+                                <li><x-attendee.line-icon name="id-card" /> Camp Card ready to scan</li>
                             </ul>
                             <div class="onboarding-card__actions">
                                 <button type="button" class="btn btn--outline" data-action="skip-all">Not now</button>

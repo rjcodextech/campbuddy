@@ -3,10 +3,10 @@
 
     <main id="main-content" class="event-inner-main" tabindex="-1">
         <x-attendee.page-head :trail="[['label' => $event->short_name ?: $event->display_name, 'url' => route('event.home', $event)], ['label' => 'Contributor Day']]">
-            Where could you help?
+            Find Your Contributor Table
             <x-slot:lead>
-                No code needed &mdash; writers, designers, organizers, and students all have a table.
-                <strong>Students:</strong> contributions appear on your WordPress.org profile for your CV.
+                No coding needed &mdash; writers, designers, organizers, and students all make a real impact.
+                <strong>Students:</strong> contributions show on your WordPress.org profile for your CV.
             </x-slot:lead>
         </x-attendee.page-head>
 
@@ -39,7 +39,7 @@
         </div>
 
         {{-- Filled by contribute.js when the organizers entered tables; hidden otherwise. --}}
-        <section id="contrib-tables" class="card contrib-tables event-section" aria-labelledby="contrib-tables-title" hidden>
+        <section id="contrib-tables" class="card contrib-tables event-section" data-seo-section="contributor-tables" aria-labelledby="contrib-tables-title" hidden>
             <div class="section-head">
                 <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="wrench" /></span>
                 <h2 class="section-head__title" id="contrib-tables-title">Tables at this WordCamp</h2>
@@ -48,7 +48,7 @@
             <ul class="contrib-tables__list" id="contrib-tables-list"></ul>
         </section>
 
-        <section id="contrib-all-teams" class="event-section" aria-labelledby="contrib-all-heading">
+        <section id="contrib-all-teams" class="event-section" data-seo-section="contributor-teams" aria-labelledby="contrib-all-heading">
             <div class="section-head">
                 <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="columns" /></span>
                 <h2 id="contrib-all-heading" class="section-head__title contrib-all-title">All contributor teams</h2>

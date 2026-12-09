@@ -11,6 +11,7 @@
     @include('attendee.partials.seo', [
         'seoTitle' => $aboutTitle,
         'seoDescription' => $aboutDescription,
+        'seoOgType' => 'article',
         'seoSchema' => [
             \App\Support\Seo::guideArticle('About CampBuddy: The WordCamp Companion by WPSimplified', $aboutDescription),
             \App\Support\Seo::faq([
@@ -28,7 +29,7 @@
     @include('attendee.partials.analytics')
     @vite(['resources/css/fonts.css', 'resources/scss/main.scss', 'resources/js/attendee/app.js'])
 </head>
-<body class="app-shell" data-page-type="about">
+<body class="app-shell" data-page-type="about" data-seo-index="index" data-canonical-path="{{ request()->getPathInfo() }}">
     <div class="app-frame">
         @include('attendee.partials.desktop-notice')
 
@@ -58,10 +59,10 @@
                 <div class="guide-doc-content">
                     <x-attendee.page-head title-id="about-hero-title"
                         :trail="[['label' => 'Home', 'url' => route('home')], ['label' => 'About CampBuddy']]">
-                        The <span class="page-head__mark">Zero-Signup</span> Offline Companion for WordCamp
+                        Make the most out of <span class="page-head__mark">every WordCamp</span>.
 
                         <x-slot:lead>
-                            Privacy-first WordCamp companion by WPSimplified &mdash; free, zero login, offline-ready.
+                            Meet people who share your interests, claim sponsor deals and free tools, plan your talks, and leave with real connections &mdash; all from your phone.
                         </x-slot:lead>
 
                         <x-slot:actions>
@@ -76,19 +77,19 @@
                         </x-slot:actions>
 
                         <x-slot:meta>
-                            <li class="page-head__chip"><x-attendee.line-icon name="lock" /> Zero sign-up (DPDPA 2023)</li>
-                            <li class="page-head__chip"><x-attendee.line-icon name="wifi" /> 100% Offline-Ready</li>
-                            <li class="page-head__chip"><x-attendee.line-icon name="zap" /> Instant PWA</li>
-                            <li class="page-head__chip"><x-attendee.line-icon name="heart" /> 100% Free Forever</li>
+                            <li class="page-head__chip"><x-attendee.line-icon name="users" /> Meet new people</li>
+                            <li class="page-head__chip"><x-attendee.line-icon name="tag" /> Deals &amp; free tools</li>
+                            <li class="page-head__chip"><x-attendee.line-icon name="calendar" /> Personal day plan</li>
+                            <li class="page-head__chip"><x-attendee.line-icon name="qr-code" /> 1-scan contact swap</li>
                         </x-slot:meta>
                     </x-attendee.page-head>
 
             {{-- Section 1: Attendee Superpowers (Bento Grid) --}}
-            <section id="attendee-features" class="guide-section" aria-labelledby="features-heading">
+            <section id="attendee-features" class="guide-section" aria-labelledby="features-heading" data-seo-section="attendee-features">
                 <div class="section-head">
                     <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="sparkles" /></span>
-                    <h2 id="features-heading" class="section-head__title">Everything you need on WordCamp day</h2>
-                    <span class="section-head__desc">Four core tools for schedules, hallway connections, and Contributor Day.</span>
+                    <h2 id="features-heading" class="section-head__title">Everything you need to enjoy WordCamp day</h2>
+                    <span class="section-head__desc">Meet people, pick the best talks, claim attendee perks, and find your Contributor Day table.</span>
                 </div>
 
                 <div class="about-bento">
@@ -163,7 +164,7 @@
             </section>
 
             {{-- Section 2: For Organizers & Media --}}
-            <section id="organizer-features" class="guide-section" aria-labelledby="organizer-heading">
+            <section id="organizer-features" class="guide-section" aria-labelledby="organizer-heading" data-seo-section="organizer-features">
                 <div class="section-head">
                     <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="megaphone" /></span>
                     <h2 id="organizer-heading" class="section-head__title">Operational calm for volunteer teams</h2>
@@ -213,11 +214,11 @@
             </section>
 
             {{-- Section 3: The 3 Core Promises --}}
-            <section id="core-promises" class="guide-section" aria-labelledby="promises-heading">
+            <section id="core-promises" class="guide-section" aria-labelledby="promises-heading" data-seo-section="core-promises">
                 <div class="section-head">
                     <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="shield-check" /></span>
-                    <h2 id="promises-heading" class="section-head__title">Built differently for conferences</h2>
-                    <span class="section-head__desc">Privacy-first architecture built to hold up on crowded venue Wi-Fi.</span>
+                    <h2 id="promises-heading" class="section-head__title">Built around your WordCamp day</h2>
+                    <span class="section-head__desc">Your data stays on your phone, there are zero ads, and everything keeps working even if venue Wi-Fi drops.</span>
                 </div>
 
                 <div class="about-grid-3">
@@ -264,7 +265,7 @@
             </section>
 
             {{-- Section 4: Clear Answers FAQ --}}
-            <section id="faq" class="guide-section" aria-labelledby="about-faq-heading">
+            <section id="faq" class="guide-section" aria-labelledby="about-faq-heading" data-seo-section="faq">
                 <div class="section-head">
                     <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="help-circle" /></span>
                     <h2 id="about-faq-heading" class="section-head__title">Frequently asked questions</h2>
@@ -306,7 +307,7 @@
             @include('attendee.partials.data-request-section')
 
             {{-- Asymmetrical CampBuddy x WPSimplified Broadsheet Colophon --}}
-            <section class="about-wps-banner" aria-labelledby="wps-partnership-title">
+            <section class="about-wps-banner" aria-labelledby="wps-partnership-title" data-seo-section="wps-partnership">
                 <div class="about-wps-banner__inner">
                     <div class="about-wps-banner__lead">
                         <div class="about-wps-banner__badge">
@@ -314,7 +315,7 @@
                             <span>Open Source Community Initiative</span>
                         </div>
                         <h3 id="wps-partnership-title" class="about-wps-banner__title">
-                            CampBuddy &times; <a href="https://wpsimplified.in" target="_blank" rel="noopener">WPSimplified</a>
+                            CampBuddy &times; <a href="https://wpsimplified.in" target="_blank" rel="noopener noreferrer">WPSimplified</a>
                         </h3>
                         <p class="about-wps-banner__desc">
                             Simplifying WordPress for everyone. Built and maintained by WPSimplified as a free, open-source gift for the global WordPress community. Zero sign-up, zero ads, and 100% offline-ready for every WordCamp worldwide.
@@ -335,7 +336,7 @@
                             <a href="{{ route('guide') }}" class="btn btn--outline">
                                 <span>First-Timer Guide</span>
                             </a>
-                            <a href="https://wpsimplified.in" target="_blank" rel="noopener" class="btn btn--outline">
+                            <a href="https://wpsimplified.in" target="_blank" rel="noopener noreferrer" class="btn btn--outline">
                                 <span>Visit WPSimplified</span>
                                 <span aria-hidden="true">&rarr;</span>
                             </a>

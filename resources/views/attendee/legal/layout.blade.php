@@ -5,8 +5,15 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>{{ $pageTitle }} | {{ config('campbuddy.name') }}</title>
-    <meta name="description" content="{{ $pageDescription }}">
-    <link rel="canonical" href="{{ url()->current() }}">
+    @include('attendee.partials.seo', [
+        'seoTitle' => $pageTitle.' | '.config('campbuddy.name'),
+        'seoDescription' => $pageDescription,
+        'seoOgType' => 'article',
+        'seoSchema' => [
+            \App\Support\Seo::webPage('WebPage', $pageTitle, $pageDescription),
+            \App\Support\Seo::breadcrumbs([['CampBuddy', route('home')], [$pageTitle, url()->current()]]),
+        ],
+    ])
 
     @include('attendee.partials.head-meta', ['manifestUrl' => route('manifest', absolute: false)])
 
@@ -14,7 +21,7 @@
 
     @vite(['resources/css/fonts.css', 'resources/scss/main.scss', 'resources/js/attendee/app.js'])
 </head>
-<body class="app-shell" data-page-type="legal">
+<body class="app-shell" data-page-type="legal" data-seo-index="index" data-canonical-path="{{ request()->getPathInfo() }}">
     @include('attendee.partials.line-icons')
     <div class="app-frame">
         @include('attendee.partials.desktop-notice')

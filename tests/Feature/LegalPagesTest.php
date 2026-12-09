@@ -65,8 +65,8 @@ class LegalPagesTest extends TestCase
         foreach (['push', 'bookmark'] as $word) {
             $this->assertStringContainsString($word === 'push' ? 'Notifications' : 'sessions you asked to be reminded about', $notice);
         }
-        $this->assertStringContainsString('deleted about 90 days after the event', $notice);
-        $this->assertSame(60, \App\Support\PersonalDataErasure::ERASE_AFTER_DAYS);
+        $this->assertStringContainsString('deleted about 30 days after the event', $notice);
+        $this->assertSame(0, \App\Support\PersonalDataErasure::ERASE_AFTER_DAYS);
         $this->assertSame(30, \App\Support\EventTime::RETENTION_DAYS);
     }
 

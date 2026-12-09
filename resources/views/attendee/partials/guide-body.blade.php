@@ -100,7 +100,7 @@
             @endif
 
             <x-slot:lead>
-                How the day flows, key WordCamp terms, packing basics, and hallway tips.
+                Walk in confident: how the day flows, easy ways to meet people, what to bring, and key WordCamp terms.
             </x-slot:lead>
 
             <x-slot:actions>
@@ -120,10 +120,10 @@
                 @if ($event && filled($event->venue))
                     <li class="page-head__chip"><x-attendee.line-icon name="map-pin" /> {{ $event->venue }}</li>
                 @else
-                    <li class="page-head__chip"><x-attendee.line-icon name="ticket" /> Free community guide</li>
+                    <li class="page-head__chip"><x-attendee.line-icon name="users" /> Meet people easily</li>
                 @endif
-                <li class="page-head__chip"><x-attendee.line-icon name="wifi" /> Works offline</li>
-                <li class="page-head__chip"><x-attendee.line-icon name="users" /> Hallway tips</li>
+                <li class="page-head__chip"><x-attendee.line-icon name="graduation-cap" /> Student &amp; fresher tips</li>
+                <li class="page-head__chip"><x-attendee.line-icon name="coffee" /> Hallway icebreakers</li>
             </x-slot:meta>
         </x-attendee.page-head>
 
@@ -381,7 +381,7 @@
 
 @include('attendee.partials.offline-explainer')
 
-<section id="guide-faq" class="guide-section" data-guide-chapter="faq" data-guide-chapter-label="FAQ" data-track-section-view="faq" aria-labelledby="guide-faq-heading">
+<section id="guide-faq" class="guide-section" data-seo-section="guide-faq" data-guide-chapter="faq" data-guide-chapter-label="FAQ" data-track-section-view="faq" aria-labelledby="guide-faq-heading">
     <div class="section-head">
         <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="help-circle" /></span>
         <span class="u-eyebrow"><x-attendee.line-icon name="help-circle" /> Common Concerns</span>
@@ -390,7 +390,7 @@
     </div>
     <div class="guide-accordion">
         @foreach (FirstTimerGuide::faq() as $entry)
-            <details class="guide-accordion__item" data-track-open="faq_open" data-track-question="{{ $entry['q'] }}">
+            <details class="guide-accordion__item" data-seo-faq="item" data-track-open="faq_open" data-track-question="{{ $entry['q'] }}">
                 <summary>{{ $entry['q'] }}</summary>
                 <p>{{ $entry['a'] }}</p>
             </details>
@@ -398,7 +398,7 @@
     </div>
 </section>
 
-<section class="guide-section guide-next" aria-labelledby="guide-next-heading">
+<section class="guide-section guide-next" data-seo-section="guide-next" aria-labelledby="guide-next-heading">
     <h2 id="guide-next-heading" class="guide-section__title">Ready? Three small steps</h2>
     @if ($event)
         <div class="guide-next__list">

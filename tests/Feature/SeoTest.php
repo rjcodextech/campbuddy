@@ -61,6 +61,7 @@ class SeoTest extends TestCase
 
     public function test_the_picker_describes_the_site_the_app_and_its_faq(): void
     {
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-10-01T10:00:00Z'));
         $this->event();
 
         $html = $this->get('/')->assertOk()
@@ -212,5 +213,42 @@ class SeoTest extends TestCase
         $this->artisan('campbuddy:indexnow')->expectsOutputToContain('Skipped')->assertSuccessful();
 
         Http::assertNothingSent();
+    }
+
+    public function test_every_public_and_legal_page_has_schema_canonical_rel_and_seo_attributes(): void
+    {
+        $event = $this->event();
+
+        $homeHtml = $this->get('/')->assertOk()
+            ->assertSee('rel="alternate" type="text/plain"', false)
+            ->assertSee('rel="privacy-policy"', false)
+            ->assertSee('rel="terms-of-service"', false)
+            ->assertSee('data-seo-hero', false)
+            ->assertSee('data-seo-heading="primary"', false)
+            ->assertSee('data-seo-section="events-directory"', false)
+            ->getContent();
+
+        $pickerGraph = $this->graph($homeHtml);
+        $webSite = collect($pickerGraph)->firstWhere('@type', 'WebSite');
+        $webApp = collect($pickerGraph)->firstWhere('@type', 'WebApplication');
+        $this->assertSame('Organization', $webSite['publisher']['@type']);
+        $this->assertSame('SearchAction', $webSite['potentialAction']['@type']);
+        $this->assertNotEmpty($webApp['featureList']);
+
+        foreach ([route('about'), route('privacy'), route('terms'), route('brand-guidelines')] as $url) {
+            $html = $this->get($url)->assertOk()
+                ->assertSee('<link rel="canonical" href="'.$url.'">', false)
+                ->assertSee('property="og:title"', false)
+                ->assertSee('name="twitter:card"', false)
+                ->getContent();
+
+            $this->assertNotEmpty($this->graph($html), "{$url}: has JSON-LD schema");
+        }
+
+        $memoriesHtml = $this->get(route('event.memories', $event))->assertOk()
+            ->assertSee('content="noindex, follow"', false)
+            ->assertSee('<link rel="canonical" href="'.route('event.memories', $event).'">', false)
+            ->getContent();
+        $this->assertEqualsCanonicalizing(['Event', 'CollectionPage', 'BreadcrumbList'], $this->types($this->graph($memoriesHtml)));
     }
 }

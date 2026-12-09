@@ -69,6 +69,23 @@ data class Speaker(
     @SerialName("avatar_url") val avatarUrl: String? = null,
 )
 
+/** Everything needed to render and cache an event offline in a single HTTP request. */
+@Serializable
+data class EventBundle(
+    val event: EventDetail,
+    val sessions: List<Session> = emptyList(),
+    val speakers: List<Speaker> = emptyList(),
+    val sponsors: List<Sponsor> = emptyList(),
+    val deals: List<Deal> = emptyList(),
+    @SerialName("free_steals") val freeSteals: List<FreeSteal> = emptyList(),
+    val quests: List<Quest> = emptyList(),
+    @SerialName("contributor_tables") val contributorTables: List<ContributorTable> = emptyList(),
+    val info: List<InfoGroup> = emptyList(),
+    val delay: List<DelayInfo> = emptyList(),
+    val guide: Guide = Guide(),
+    @SerialName("data_version") val dataVersion: String? = null,
+)
+
 // ---- organizer ----------------------------------------------------------------------------------
 
 @Serializable

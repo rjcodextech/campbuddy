@@ -33,6 +33,7 @@ import club.campbuddy.shared.model.LeadRequest
 import club.campbuddy.shared.model.DelayData
 import club.campbuddy.shared.model.DelayInfo
 import club.campbuddy.shared.model.DelayRequest
+import club.campbuddy.shared.model.EventBundle
 import club.campbuddy.shared.model.EventCard
 import club.campbuddy.shared.model.EventDetail
 import club.campbuddy.shared.model.LoginRequest
@@ -186,6 +187,31 @@ class ApiClient(
     suspend fun speakers(slug: String): List<Speaker> = get<Data<List<Speaker>>>("/app/events/$slug/speakers").data
 
     suspend fun info(slug: String): List<InfoGroup> = get<Data<List<InfoGroup>>>("/app/events/$slug/info").data
+
+    /** One-shot offline bundle for an event; returns null on 304 Not Modified when `since` matches. */
+    suspend fun eventBundle(slug: String, since: String? = null): EventBundle? {
+        val url = if (!since.isNullOrBlank()) {
+            "$baseUrl/app/events/$slug/bundle?since=${since.encodeURLParameter()}"
+        } else {
+            "$baseUrl/app/events/$slug/bundle"
+        }
+        val response = http.get(url) { common() }
+        if (response.status == HttpStatusCode.NotModified) return null
+        return checked(response).body<Data<EventBundle>>().data
+    }
+
+    /** Conditional GET returning null when ETag matches (304 Not Modified). */
+    suspend fun getConditionalText(path: String, etag: String? = null, token: String? = null): Pair<String, String?>? {
+        val response = http.get("$baseUrl$path") {
+            common()
+            if (token != null) bearerAuth(token)
+            if (!etag.isNullOrBlank()) header("If-None-Match", etag)
+            header("Cache-Control", "no-cache")
+        }
+        if (response.status == HttpStatusCode.NotModified) return null
+        val checkedResponse = checked(response)
+        return checkedResponse.bodyAsText() to checkedResponse.headers["ETag"]
+    }
 
     suspend fun guide(slug: String): Guide = get<Data<Guide>>("/app/events/$slug/guide").data
 

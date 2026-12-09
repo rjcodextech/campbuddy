@@ -124,10 +124,11 @@ fun App(deps: AppDeps) {
     // The saved (or bundled) config draws the first frame; the fresh one replaces it when it arrives.
     LaunchedEffect(Unit) { repository.freshConfig()?.let { config = it } }
 
-    // Whenever the app returns to foreground (or opens), check server versions right away so cron updates land seamlessly.
+    // Whenever the app returns to foreground, check server versions right away so cron updates land seamlessly.
     val currentScreen = stack.lastOrNull()
     val activeSlug = (currentScreen as? Screen.Event)?.slug
     LaunchedEffect(deps.foregroundTick) {
+        if (deps.foregroundTick <= 0) return@LaunchedEffect
         repository.freshConfig()?.let { config = it }
         repository.syncCatalogIfChanged()
         if (activeSlug != null) repository.syncEventIfChanged(activeSlug)

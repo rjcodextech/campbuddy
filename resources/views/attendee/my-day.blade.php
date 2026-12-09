@@ -3,8 +3,8 @@
 
     <main id="main-content" class="event-inner-main" tabindex="-1">
         <x-attendee.page-head :trail="[['label' => $event->short_name ?: $event->display_name, 'url' => route('event.home', $event)], ['label' => 'Schedule']]">
-            My Day
-            <x-slot:lead>Browse all tracks, star your talks, and switch to My schedule on camp day.</x-slot:lead>
+            Plan Your Day
+            <x-slot:lead>Star the talks you want to catch, get 10-minute alerts before they start, and follow your own camp-day timeline.</x-slot:lead>
         </x-attendee.page-head>
 
         @include('attendee.partials.delay-banner')

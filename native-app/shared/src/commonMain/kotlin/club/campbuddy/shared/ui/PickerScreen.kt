@@ -259,9 +259,14 @@ fun PickerScreen(
                                 lineHeight = 20.sp,
                             ),
                         )
-                        // Facts as chips under the lead (DESIGN.md: never a kicker above the title).
+                        // User-benefit chips under the lead (DESIGN.md: never a kicker above the title).
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf("heart" to "Free", "lock" to "No sign-up", "wifi" to "Works offline").forEach { (icon, label) ->
+                            listOf(
+                                "users" to words("picker.free"),
+                                "tag" to words("picker.no_signup"),
+                                "calendar" to words("picker.works_offline"),
+                                "qr-code" to words("picker.pill_camp_card"),
+                            ).forEach { (icon, label) ->
                                 Row(
                                     Modifier.background(brand.background, Radii.chip).border(1.dp, brand.line, Radii.chip).padding(horizontal = 10.dp, vertical = 4.dp),
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),

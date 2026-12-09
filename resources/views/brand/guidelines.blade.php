@@ -20,12 +20,20 @@ Same shell as /guide: no event, no tab bar. Data: App\Support\BrandTokens. --}}
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>{{ $title }}</title>
-    @include('attendee.partials.seo', ['seoTitle' => $title, 'seoDescription' => $description])
+    @include('attendee.partials.seo', [
+        'seoTitle' => $title,
+        'seoDescription' => $description,
+        'seoOgType' => 'article',
+        'seoSchema' => [
+            \App\Support\Seo::webPage('TechArticle', 'CampBuddy Brand Guidelines', $description),
+            \App\Support\Seo::breadcrumbs([['CampBuddy', route('home')], ['Brand guidelines', route('brand-guidelines')]]),
+        ],
+    ])
     @include('attendee.partials.head-meta', ['manifestUrl' => route('manifest', absolute: false)])
     @include('attendee.partials.analytics')
     @vite(['resources/css/fonts.css', 'resources/scss/main.scss', 'resources/js/attendee/app.js'])
 </head>
-<body class="app-shell" data-page-type="brand_guidelines">
+<body class="app-shell" data-page-type="brand_guidelines" data-seo-index="index" data-canonical-path="{{ request()->getPathInfo() }}">
     @include('attendee.partials.line-icons')
     <div class="app-frame">
         @include('attendee.partials.public-header')

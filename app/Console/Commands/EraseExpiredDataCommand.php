@@ -6,8 +6,8 @@ use App\Support\PersonalDataErasure;
 use Illuminate\Console\Command;
 
 /**
- * Deletes what attendees shared (discovery profiles, shared Camp Cards, push addresses, deal-form leads…) for
- * events whose retention window plus 60 days has passed. The scheduler runs it every night:
+ * Deletes events completed more than 30 days ago along with their event-specific
+ * data while keeping shared assets intact (DPDPA s.8(7)). The scheduler runs it twice daily:
  *
  *   php artisan campbuddy:erase-expired-data            # do it
  *   php artisan campbuddy:erase-expired-data --dry-run  # only count
@@ -16,7 +16,7 @@ class EraseExpiredDataCommand extends Command
 {
     protected $signature = 'campbuddy:erase-expired-data {--dry-run : Only count what would be removed}';
 
-    protected $description = 'Erase attendees\' shared data for events finished more than ~90 days ago (DPDPA: purpose served)';
+    protected $description = 'Delete events finished more than 30 days ago and all event-specific data while preserving shared assets';
 
     public function handle(): int
     {

@@ -13,6 +13,7 @@ picker page (welcome.blade.php): no event, so no tab bar. --}}
     @include('attendee.partials.seo', [
         'seoTitle' => $guideTitle,
         'seoDescription' => $guideDescription,
+        'seoOgType' => 'article',
         'seoSchema' => [
             \App\Support\Seo::guideArticle('Your first WordCamp? Start here.', $guideDescription),
             \App\Support\Seo::faq(array_map(fn ($e) => [$e['q'], $e['a']], \App\Support\FirstTimerGuide::faq())),
@@ -28,7 +29,7 @@ picker page (welcome.blade.php): no event, so no tab bar. --}}
 
     @vite(['resources/css/fonts.css', 'resources/scss/main.scss', 'resources/js/attendee/app.js'])
 </head>
-<body class="app-shell" data-page-type="guide_general">
+<body class="app-shell" data-page-type="guide_general" data-seo-index="index" data-canonical-path="{{ request()->getPathInfo() }}">
     <div class="app-frame">
         @include('attendee.partials.desktop-notice')
 

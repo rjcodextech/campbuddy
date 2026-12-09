@@ -52,12 +52,12 @@ class EventTime
 
     /**
      * How long a finished event stays on the picker as "Completed" with its
-     * pages open (schedule, PDF export, memories): 90 days, then it is
-     * archived (owner, 11 Oct 2026). Attendee-entered data still expires after
-     * RETENTION_DAYS, and the event's data stops being refreshed from its site
-     * after FETCH_DAYS (EventTime::refreshing): after that it is a finished record.
+     * pages open (schedule, PDF export, memories): 30 days, then it is
+     * archived and removed together with its event-specific data.
+     * Attendee-entered data stays for RETENTION_DAYS (30), and the event's
+     * data stops being refreshed from its site after FETCH_DAYS (7).
      */
-    public const LISTED_DAYS = 90;
+    public const LISTED_DAYS = 30;
 
     /** Days after its last day when the thank-you push goes out and the card starts showing. */
     public const THANK_YOU_AFTER_DAYS = 3;

@@ -226,12 +226,12 @@ private fun GuideHero(tag: String?) {
                     "New to ${tag ?: "WordCamp"}?\nStart here.",
                     style = MaterialTheme.typography.headlineSmall.copy(color = Color.White, fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.ExtraBold),
                 )
-                Text("How the day runs, the words people use, and how to meet peers with ease.", style = MaterialTheme.typography.bodyMedium.copy(color = Color(0xFFCBD5E1)))
+                Text("Walk in confident: how the day runs, the words people use, and easy ways to meet people.", style = MaterialTheme.typography.bodyMedium.copy(color = Color(0xFFCBD5E1)))
             }
             Image(painterResource(Res.drawable.art_first_badge), contentDescription = null, modifier = Modifier.width(80.dp).padding(start = 8.dp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("clock" to "5-minute read", "wifi" to "Works offline").forEach { (icon, label) ->
+            listOf("clock" to "5-minute read", "users" to "Meet people easily").forEach { (icon, label) ->
                 Row(
                     Modifier.background(Color(0xFFD97706), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,

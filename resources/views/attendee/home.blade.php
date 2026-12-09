@@ -30,7 +30,7 @@
                 {{ $event->display_name }}
 
                 <x-slot:lead>
-                    {{ $event->info['venue'] ?? 'Browse sessions across tracks, plan your My Day schedule, and exchange offline QR Camp Cards.' }}
+                    {{ $event->info['venue'] ?? 'Plan your talks, meet attendees, claim sponsor deals, and swap QR Camp Cards — offline-ready.' }}
                 </x-slot:lead>
 
                 <x-slot:actions>
@@ -95,7 +95,7 @@
         <div id="bring-data" class="home-section" hidden></div>
 
         {{-- Section 1: People & Matches Horizontal Strip --}}
-        <section class="people-strip event-section" aria-labelledby="people-strip-heading">
+        <section class="people-strip event-section" aria-labelledby="people-strip-heading" data-seo-section="people-matches">
             <div class="section-head">
                 <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="users" /></span>
                 <h2 id="people-strip-heading" class="section-head__title">My People &amp; Matches</h2>
@@ -118,11 +118,11 @@
         </section>
 
         {{-- Section 2: Quick Actions Grid --}}
-        <section class="action-grid event-section" aria-labelledby="action-grid-heading">
+        <section class="action-grid event-section" aria-labelledby="action-grid-heading" data-seo-section="quick-actions">
             <div class="section-head">
                 <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="zap" /></span>
                 <h2 id="action-grid-heading" class="section-head__title">Quick Actions</h2>
-                <span class="section-head__desc">Fast access across every hall and tool at {{ $event->short_name ?: $event->display_name }}.</span>
+                <span class="section-head__desc">Everything to help you make the most of {{ $event->short_name ?: $event->display_name }}.</span>
             </div>
 
             <div class="action-grid__cells">
@@ -142,7 +142,7 @@
                     </div>
                     <div class="action-tile__body">
                         <span class="action-tile__title">My Day</span>
-                        <span class="action-tile__subtitle">Personal starred timeline</span>
+                        <span class="action-tile__subtitle">Your saved talks &amp; alerts</span>
                     </div>
                 </a>
 
@@ -151,8 +151,8 @@
                         <x-attendee.line-icon name="gift" />
                     </div>
                     <div class="action-tile__body">
-                        <span class="action-tile__title">Sponsors</span>
-                        <span class="action-tile__subtitle">Deals &amp; free steals</span>
+                        <span class="action-tile__title">Deals &amp; Sponsors</span>
+                        <span class="action-tile__subtitle">Attendee deals &amp; free steals</span>
                     </div>
                 </a>
 
@@ -161,8 +161,8 @@
                         <x-attendee.line-icon name="award" />
                     </div>
                     <div class="action-tile__body">
-                        <span class="action-tile__title">Contributor XP</span>
-                        <span class="action-tile__subtitle">Tables &amp; badges</span>
+                        <span class="action-tile__title">Contributor Day</span>
+                        <span class="action-tile__subtitle">Find your table &amp; badges</span>
                     </div>
                 </a>
 
@@ -172,7 +172,7 @@
                     </div>
                     <div class="action-tile__body">
                         <span class="action-tile__title">Venue &amp; Info</span>
-                        <span class="action-tile__subtitle">{{ $event->short_name ?: 'Wi-Fi & venue maps' }}</span>
+                        <span class="action-tile__subtitle">{{ $event->short_name ?: 'Wi-Fi, venue & maps' }}</span>
                     </div>
                 </a>
 
@@ -182,7 +182,7 @@
                     </div>
                     <div class="action-tile__body">
                         <span class="action-tile__title">CampCard QR</span>
-                        <span class="action-tile__subtitle">Share digital badge</span>
+                        <span class="action-tile__subtitle">Swap contacts in one scan</span>
                     </div>
                 </a>
             </div>
@@ -208,7 +208,7 @@
                 <a class="start-here__link" href="{{ route('event.guide', $event) }}" data-track="guide_open" data-track-surface="home_start_here">
                     <span class="start-here__title">New to WordCamp? Start here</span>
                 </a>
-                <span class="start-here__desc">Schedule flow, WordCamp lingo, and quick hallway tips in a 5-minute guide.</span>
+                <span class="start-here__desc">How the day flows, WordCamp lingo, and easy ways to meet people in a 5-minute read.</span>
                 <span class="start-here__cta" aria-hidden="true">Read the guide &rarr;</span>
             </div>
             <button type="button" class="start-here__dismiss" id="start-here-dismiss" aria-label="Hide this guide card" data-track="start_here_dismiss"><x-attendee.line-icon name="x" /></button>
@@ -223,7 +223,7 @@
         </div>
 
         {{-- Quest & Plan Progress Card --}}
-        <section aria-labelledby="progress-heading" class="home-section home-progress-card">
+        <section aria-labelledby="progress-heading" class="home-section home-progress-card" data-seo-section="progress">
             <div class="section-head">
                 <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="target" /></span>
                 <h2 id="progress-heading" class="section-head__title">Your progress</h2>

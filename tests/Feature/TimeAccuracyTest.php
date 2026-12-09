@@ -363,12 +363,12 @@ class TimeAccuracyTest extends TestCase
         EvaluateEventLifecycleJob::dispatchSync();
         $this->assertSame('active', $la->fresh()->status, 'still listed as Completed');
 
-        // Listed to the end of 8 Jan in Los Angeles (PST) = 07:59:59 UTC on the 9th.
-        $this->travelTo(CarbonImmutable::parse('2027-01-09T07:00:00Z'));
+        // Retention & listing run to the end of 9 Nov in Los Angeles (PST) = 07:59:59 UTC on the 10th.
+        $this->travelTo(CarbonImmutable::parse('2026-11-10T07:00:00Z'));
         EvaluateEventLifecycleJob::dispatchSync();
         $this->assertSame('active', $la->fresh()->status);
 
-        $this->travelTo(CarbonImmutable::parse('2027-01-09T09:00:00Z'));
+        $this->travelTo(CarbonImmutable::parse('2026-11-10T09:00:00Z'));
         EvaluateEventLifecycleJob::dispatchSync();
         $this->assertSame('archived', $la->fresh()->status);
     }
@@ -383,18 +383,14 @@ class TimeAccuracyTest extends TestCase
         $this->assertSame('active', $nz->fresh()->status);
         $this->assertTrue(EventTime::isOver($nz));
 
-        // Retention runs to the end of 9 Nov in Auckland (UTC+13) = 10:59:59 UTC that day.
+        // Retention & listing run to the end of 9 Nov in Auckland (UTC+13) = 10:59:59 UTC that day.
         $this->travelTo(CarbonImmutable::parse('2026-11-09T10:00:00Z'));
         $this->assertTrue(EventTime::retained($nz->fresh()));
-        $this->travelTo(CarbonImmutable::parse('2026-11-09T12:00:00Z'));
-        $this->assertFalse(EventTime::retained($nz->fresh()));
-
-        // Listed to the end of 8 Jan in Auckland (UTC+13) = 10:59:59 UTC that day.
-        $this->travelTo(CarbonImmutable::parse('2027-01-08T10:00:00Z'));
         EvaluateEventLifecycleJob::dispatchSync();
         $this->assertSame('active', $nz->fresh()->status);
 
-        $this->travelTo(CarbonImmutable::parse('2027-01-08T12:00:00Z'));
+        $this->travelTo(CarbonImmutable::parse('2026-11-09T12:00:00Z'));
+        $this->assertFalse(EventTime::retained($nz->fresh()));
         EvaluateEventLifecycleJob::dispatchSync();
         $this->assertSame('archived', $nz->fresh()->status);
     }

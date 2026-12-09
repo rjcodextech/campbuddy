@@ -11,7 +11,7 @@
 <footer class="site-footer">
     <div class="site-footer__inner">
         <div class="site-footer__top">
-            <a href="{{ route('home') }}" class="site-footer__logo-link" aria-label="{{ config('campbuddy.name') }} Home">
+            <a href="{{ route('home') }}" class="site-footer__logo-link" rel="home" aria-label="{{ config('campbuddy.name') }} Home">
                 <img src="/media/logo-wordmark-sm.png" alt="{{ config('campbuddy.name') }}" width="140" height="42">
             </a>
 
@@ -20,12 +20,12 @@
 
         <div class="site-footer__bottom">
             <p class="footer-copy">
-                &copy; {{ date('Y') }} {{ config('campbuddy.name') }} &middot; Built by <a href="https://wpsimplified.in" target="_blank" rel="noopener">WPSimplified</a> for the WordPress community.
+                &copy; {{ date('Y') }} {{ config('campbuddy.name') }} &middot; Built by <a href="https://wpsimplified.in" target="_blank" rel="noopener noreferrer">WPSimplified</a> for the WordPress community.
             </p>
 
-            <nav class="site-footer__legal" aria-label="Legal">
-                <a href="{{ route('privacy') }}">Privacy</a>
-                <a href="{{ route('terms') }}">Terms</a>
+            <nav class="site-footer__legal" aria-label="Legal" data-seo-nav="legal">
+                <a href="{{ route('privacy') }}" rel="privacy-policy">Privacy</a>
+                <a href="{{ route('terms') }}" rel="terms-of-service">Terms</a>
                 <button type="button" class="footer-nav-links__choice" data-analytics-choice hidden>Analytics choice</button>
                 @include('attendee.partials.apk-link')
             </nav>

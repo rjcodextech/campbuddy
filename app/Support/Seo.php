@@ -30,6 +30,15 @@ class Seo
         'event.contribute' => 'weekly',
     ];
 
+    /** Official brand social profiles for schema.org sameAs links. */
+    private const SOCIAL_URLS = [
+        'https://campbuddy.club/',
+        'https://www.youtube.com/@CampBuddyClub',
+        'https://www.instagram.com/campbuddyclub/',
+        'https://x.com/CampBuddyClub',
+        'https://wpsimplified.in/',
+    ];
+
     /** Events a search engine may see: live, visible, newest dates first. */
     public static function publicEvents(): Collection
     {
@@ -66,13 +75,14 @@ class Seo
         $at = $when ? " ({$when})" : '';
 
         $description = match ($route) {
-            'event.my-day' => "Full schedule for {$name}{$at}: talks, workshops, tracks and speakers. Star the sessions you want and get a reminder before they start.",
-            'event.explore' => "Sponsors, attendees and venue information for {$name}{$at}.",
+            'event.my-day' => "Full schedule for {$name}{$at}: talks, workshops, tracks and speakers. Star the sessions you want and get 10-minute alerts before they start.",
+            'event.explore' => "Meet attendees, visit sponsors, claim deals, grab free WordPress tools and inspect venue information for {$name}{$at}.",
             'event.contribute' => "Contributor Day at {$name}: find the WordPress team that suits you — no coding needed — and what to say when you get there.",
             'event.guide' => "First time at {$name}? What happens during the day, the words people use, what to bring and how to meet people.",
-            'event.quest' => "Small, friendly challenges that make meeting people at {$name} easy.",
-            'event.camp-card' => "Make a digital name card with a QR code for {$name}.",
-            default => "{$name}{$at}: what's on now, the full schedule, people to meet and a friendly guide for first-timers.",
+            'event.quest' => "Small, friendly hallway quests that make meeting people at {$name} easy.",
+            'event.camp-card' => "Create a custom digital QR Camp Card for {$name} and swap contacts in one scan.",
+            'event.memories' => "Official photo album and recorded talks from {$name}{$at}.",
+            default => "Make the most out of {$name}{$at}: meet attendees, claim sponsor deals, plan talks and swap QR Camp Cards.",
         };
 
         return [
@@ -108,6 +118,16 @@ class Seo
                 self::faq(array_map(fn ($e) => [$e['q'], $e['a']], FirstTimerGuide::faq())),
                 self::glossary(),
             ];
+        } elseif ($route !== 'event.my-day') {
+            $seo = self::eventPage($event, $route);
+            $extra = [
+                self::webPage(
+                    $route === 'event.explore' ? 'CollectionPage' : 'WebPage',
+                    "{$pageName} — {$event->display_name}",
+                    $seo['description'],
+                    $event->updated_at?->toAtomString(),
+                ),
+            ];
         }
 
         $crumbs = [['CampBuddy', route('home')], [$event->display_name, route('event.home', $event)]];
@@ -128,6 +148,9 @@ class Seo
             'description' => "{$event->display_name} is a WordCamp: a community-organized conference about WordPress.",
             'eventAttendanceMode' => 'https://schema.org/OfflineEventAttendanceMode',
             'eventStatus' => 'https://schema.org/EventScheduled',
+            'isAccessibleForFree' => false,
+            'inLanguage' => 'en',
+            'about' => ['@type' => 'Thing', 'name' => 'WordPress'],
             'image' => [self::absolute($event->logoUrl() ?? self::IMAGE)],
         ];
 
@@ -189,7 +212,32 @@ class Seo
                 'name' => config('campbuddy.name'),
                 'alternateName' => config('campbuddy.tagline'),
                 'url' => $home,
+                'description' => config('campbuddy.pwa.description'),
                 'inLanguage' => 'en',
+                'publisher' => [
+                    '@type' => 'Organization',
+                    '@id' => $home.'#organization',
+                    'name' => config('campbuddy.name'),
+                    'url' => $home,
+                    'logo' => [
+                        '@type' => 'ImageObject',
+                        'url' => self::absolute('/media/icons/icon-512.png'),
+                    ],
+                    'sameAs' => self::SOCIAL_URLS,
+                    'parentOrganization' => [
+                        '@type' => 'Organization',
+                        'name' => 'WPSimplified',
+                        'url' => 'https://wpsimplified.in/',
+                    ],
+                ],
+                'potentialAction' => [
+                    '@type' => 'SearchAction',
+                    'target' => [
+                        '@type' => 'EntryPoint',
+                        'urlTemplate' => $home.'?q={search_term_string}#find-your-camp',
+                    ],
+                    'query-input' => 'required name=search_term_string',
+                ],
             ],
             [
                 '@type' => 'WebApplication',
@@ -197,14 +245,48 @@ class Seo
                 'url' => $home,
                 'description' => config('campbuddy.pwa.description'),
                 'applicationCategory' => 'LifestyleApplication',
-                'operatingSystem' => 'Any (web browser)',
+                'operatingSystem' => 'Any (web browser, Android, iOS)',
                 'browserRequirements' => 'Requires a modern web browser',
+                'softwareVersion' => '2.0',
                 'isAccessibleForFree' => true,
                 'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'USD'],
                 'audience' => ['@type' => 'Audience', 'audienceType' => 'WordCamp attendees, first-timers and students'],
+                'featureList' => [
+                    'Meet new WordCamp attendees with shared interests',
+                    'Claim sponsor deals and curated free WordPress tools',
+                    'Plan multi-track schedules with 10-minute session alerts',
+                    'Swap digital QR Camp Cards with no sign-up',
+                    'Find Contributor Day tables for your skills',
+                    'Works offline on crowded venue Wi-Fi',
+                ],
+                'author' => [
+                    '@type' => 'Organization',
+                    'name' => 'WPSimplified',
+                    'url' => 'https://wpsimplified.in/',
+                ],
+                'screenshot' => self::absolute('/media/usps/v2/myday.webp'),
                 'image' => self::absolute(self::IMAGE),
             ],
         ];
+    }
+
+    public static function webPage(string $type, string $name, string $description, ?string $dateModified = null): array
+    {
+        $node = [
+            '@type' => $type,
+            'name' => $name,
+            'description' => $description,
+            'url' => url()->current(),
+            'inLanguage' => 'en',
+            'isPartOf' => ['@id' => route('home').'#website'],
+            'publisher' => ['@type' => 'Organization', 'name' => config('campbuddy.name'), 'url' => route('home')],
+        ];
+
+        if ($dateModified) {
+            $node['dateModified'] = $dateModified;
+        }
+
+        return $node;
     }
 
     /** @param  array<int, array{0: string, 1: string}>  $items  [name, answer] */
@@ -282,6 +364,9 @@ class Seo
             ['loc' => route('home'), 'lastmod' => null, 'changefreq' => 'daily', 'priority' => '1.0'],
             ['loc' => route('guide'), 'lastmod' => null, 'changefreq' => 'monthly', 'priority' => '0.9'],
             ['loc' => route('about'), 'lastmod' => null, 'changefreq' => 'weekly', 'priority' => '0.9'],
+            ['loc' => route('brand-guidelines'), 'lastmod' => null, 'changefreq' => 'monthly', 'priority' => '0.5'],
+            ['loc' => route('privacy'), 'lastmod' => null, 'changefreq' => 'monthly', 'priority' => '0.3'],
+            ['loc' => route('terms'), 'lastmod' => null, 'changefreq' => 'monthly', 'priority' => '0.3'],
         ];
 
         foreach (self::publicEvents() as $event) {

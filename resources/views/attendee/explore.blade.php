@@ -35,8 +35,8 @@
 
     <main id="main-content" class="event-inner-main" tabindex="-1">
         <x-attendee.page-head :trail="[['label' => $event->short_name ?: $event->display_name, 'url' => route('event.home', $event)], ['label' => 'Directory & Perks']]">
-            Explore
-            <x-slot:lead>Meet attendees, visit sponsors, claim deals, and inspect venue information.</x-slot:lead>
+            Meet &amp; Explore
+            <x-slot:lead>Meet attendees who share your goals, visit sponsor booths, claim attendee deals, and grab free WordPress tools.</x-slot:lead>
         </x-attendee.page-head>
 
         {{-- Five equal cells, an icon over a short label, so all five fit a phone (.tab-strip--icons). --}}

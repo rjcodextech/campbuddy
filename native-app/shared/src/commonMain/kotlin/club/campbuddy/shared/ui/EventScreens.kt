@@ -699,16 +699,16 @@ private fun ActionGrid(
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ActionTile(
-                    title = "Sponsors",
-                    subtitle = "Deals & free steals",
+                    title = "Deals & Sponsors",
+                    subtitle = "Attendee deals & free steals",
                     icon = "gift",
                     accent = brand.primary,
                     modifier = Modifier.weight(1f),
                     onClick = { onRoute("explore", "sponsors") },
                 )
                 ActionTile(
-                    title = "Contributor XP",
-                    subtitle = "Tables & badges",
+                    title = "Hallway Quests",
+                    subtitle = "Icebreakers & badges",
                     icon = "award",
                     accent = brand.accent,
                     modifier = Modifier.weight(1f),
@@ -727,7 +727,7 @@ private fun ActionGrid(
                 )
                 ActionTile(
                     title = "CampCard QR",
-                    subtitle = "Share digital badge",
+                    subtitle = "Swap contacts in 1 scan",
                     icon = "qr-code",
                     accent = brand.accent,
                     modifier = Modifier.weight(1f),

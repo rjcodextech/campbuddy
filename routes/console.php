@@ -42,8 +42,9 @@ Artisan::command('inspire', function () {
 |
 | Jobs run sequentially with a small stagger, never concurrently against
 | multiple upstream WordCamp sites at once. A finished event stops being
-| fetched RETENTION_DAYS after its last day (EventTime::refreshing), though
-| it stays listed as "Completed" for three months.
+| fetched FETCH_DAYS after its last day (EventTime::refreshing), stays
+| listed as "Completed" for RETENTION_DAYS (30 days), and is then archived
+| and cleaned along with its event-specific data.
 */
 Schedule::call(function () {
     Event::whereIn('status', ['approved', 'active'])->get()->filter(fn (Event $event) => EventTime::refreshing($event))->values()->each(function (Event $event) {
@@ -121,7 +122,7 @@ Schedule::job(new SendAfterEventPushesJob)->twiceDaily(5, 17)->name('send-after-
 Schedule::job(new DiscoverWordCampsJob)->twiceDaily(5, 17)->name('discover-wordcamps')->withoutOverlapping(30);
 
 // Auto-publish a draft once its site is up and it has a real attendee,
-// and archive whatever's dates have already passed — twice daily at 5:00 AM & 5:00 PM.
+// and archive whatever's 30-day listing window has passed — twice daily at 5:00 AM & 5:00 PM.
 Schedule::job(new EvaluateEventLifecycleJob)->twiceDaily(5, 17)->name('evaluate-event-lifecycle')->withoutOverlapping(30);
 
 // Keeps 7 days plus the newest row of each (event, kind of fetch); runs twice daily at 5:00 AM & 5:00 PM.
@@ -145,7 +146,8 @@ Schedule::call(fn () => Artisan::call('campbuddy:indexnow'))
     ->name('indexnow')
     ->withoutOverlapping(30);
 
-// DPDPA compliance: erase expired shared personal data twice daily at 5:00 AM & 5:00 PM.
+// DPDPA compliance & 30-day lifecycle cleanup: delete events completed > 30 days ago
+// and all event-specific data (preserving shared assets) twice daily at 5:00 AM & 5:00 PM.
 Schedule::call(fn () => Artisan::call('campbuddy:erase-expired-data'))
     ->twiceDaily(5, 17)
     ->name('erase-expired-personal-data')

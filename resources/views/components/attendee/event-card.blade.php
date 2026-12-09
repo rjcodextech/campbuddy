@@ -54,6 +54,9 @@
 @endif
 
 <a href="{{ $href }}" @unless ($isCompleted) data-picker-card data-country="{{ $country ?? '' }}" @endunless data-track="select_event" @if ($event) data-track-event-slug="{{ $event->slug }}" @endif
+   data-event-name="{{ $title }}" data-event-status="{{ $isCompleted ? 'completed' : 'upcoming' }}"
+   @if ($location) data-event-venue="{{ $location }}" @endif
+   @if ($sessionsCount > 0) data-sessions-count="{{ $sessionsCount }}" @endif
    {{ $attributes->class(['event-card', 'event-card--completed' => $isCompleted, 'event-card--upcoming' => ! $isCompleted]) }}>
     <div class="event-card__stub">
         @if ($start)

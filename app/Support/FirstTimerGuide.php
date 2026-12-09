@@ -245,7 +245,7 @@ class FirstTimerGuide
     public static function quickQuestions(): array
     {
         return [
-            ['q' => 'What is CampBuddy?', 'a' => 'A free web app for WordCamp attendees. It shows what\'s on right now, lets you plan your talks, helps you find people to meet, and gives you a Camp Card to swap contacts.'],
+            ['q' => 'What is CampBuddy?', 'a' => 'A free web app that helps you make the most out of WordCamp — meet people who share your interests, grab sponsor deals and free WordPress tools, plan your talks, and swap contacts with a QR Camp Card.'],
             ['q' => 'Is it free?', 'a' => 'Yes. No ads, nothing to pay for.'],
             ['q' => 'Do I need to sign up or download an app?', 'a' => 'No. There\'s no account and nothing to get from an app store. It opens in your phone\'s browser. Tap "Install app" if you want it on your home screen.'],
             ['q' => 'Where does the schedule come from?', 'a' => 'From each WordCamp\'s own website, refreshed through the day. The WordCamp website always has the final word.'],

@@ -14,13 +14,14 @@ use Throwable;
  * Daily lifecycle sweep, independent of the discovery cadence:
  *
  * 1. Archive: an active/approved event whose last day is over is done, so it
- *    moves to archived automatically — but only LISTED_DAYS (three months)
+ *    moves to archived automatically — but only LISTED_DAYS (30 days)
  *    after that day (EventTime::listingEnd), so it stays on the picker as
- *    "Completed" until then. Its last day is its end date, start date
- *    or last scheduled session day, whichever is latest (see EventTime::lastDay:
- *    DiscoverWordCampsJob can't always supply an end date). A draft event that's already past
- *    and never got promoted just stays a draft — nothing to archive,
- *    it was never live.
+ *    "Completed" until then. Once those 30 days pass, the scheduled cleanup
+ *    (`campbuddy:erase-expired-data`) removes the event and its event-specific data.
+ *    Its last day is its end date, start date or last scheduled session day,
+ *    whichever is latest (see EventTime::lastDay: DiscoverWordCampsJob can't always
+ *    supply an end date). A draft event that's already past and never got promoted
+ *    stays un-archived as a draft until the 30-day cleanup deletes it.
  * 2. Auto-publish: a still-upcoming draft is trusted enough to go live
  *    without manual admin approval once its own website is reachable
  *    AND it already has at least one public attendee — reuses

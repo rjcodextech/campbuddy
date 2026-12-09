@@ -11,8 +11,19 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>{{ $documentTitle }}</title>
-    <meta name="description" content="Photos and recorded talks from {{ $event->display_name }}.">
-    <meta name="robots" content="noindex">
+    @php($memoriesDescription = \App\Support\Seo::eventPage($event, 'event.memories')['description'])
+    @include('attendee.partials.seo', [
+        'seoTitle' => $documentTitle,
+        'seoDescription' => $memoriesDescription,
+        'seoRobots' => 'noindex, follow',
+        'seoSchema' => [
+            \App\Support\Seo::event($event),
+            \App\Support\Seo::webPage('CollectionPage', 'Memories — '.$event->display_name, $memoriesDescription, $event->updated_at?->toAtomString()),
+            \App\Support\Seo::breadcrumbs($live
+                ? [['CampBuddy', route('home')], [$event->display_name, route('event.home', $event)], ['Memories', url()->current()]]
+                : [['CampBuddy', route('home')], ['Memories — '.$event->display_name, url()->current()]]),
+        ],
+    ])
     @include('attendee.partials.head-meta', ['manifestUrl' => route('manifest', absolute: false), 'tabIcon' => $event->faviconUrl()])
 
 
@@ -20,7 +31,7 @@
 
     @vite(['resources/css/fonts.css', 'resources/scss/main.scss'])
 </head>
-<body class="app-shell" data-page-type="memories">
+<body class="app-shell" data-page-type="memories" data-seo-index="noindex" data-event-slug="{{ $event->slug }}" data-canonical-path="{{ request()->getPathInfo() }}">
     @include('attendee.partials.line-icons')
 
     <div class="app-frame">

@@ -3,8 +3,8 @@
 
     <main id="main-content" class="event-inner-main" tabindex="-1">
         <x-attendee.page-head :trail="[['label' => $event->short_name ?: $event->display_name, 'url' => route('event.home', $event)], ['label' => 'Digital Badge']]">
-            Camp Card
-            <x-slot:lead>Pick a card layout, edit your details locally, and swap via QR or download for print.</x-slot:lead>
+            Your Digital Camp Card
+            <x-slot:lead>Turn your links into a custom QR badge and swap LinkedIn, portfolio, and WordPress.org details in one scan.</x-slot:lead>
         </x-attendee.page-head>
 
         {{-- Verified Attendee Claim Profile Banner --}}

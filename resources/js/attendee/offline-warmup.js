@@ -143,10 +143,12 @@ export async function warmOfflineCache({
 
     // 1. The pages. Always replaced in place (their content follows the event's data). The one on screen is
     // fresh already — and normally saved by the worker — but on the very first visit the worker is not in
-    // control yet, so it is only skipped when it really is saved.
+    // control yet, so it is only skipped when it really is saved. Static site info pages (/guide, /about,
+    // /privacy, /terms) are skipped when already cached to minimize redundant requests across events.
+    const STATIC_SITE_PATHS = new Set(['/guide', '/about', '/privacy', '/terms']);
     await pool(pageAddresses(slug, doc, origin), CONCURRENCY, deadline, async (path) => {
       try {
-        if (path === here && (await cache.match(abs(path)))) return;
+        if ((path === here || STATIC_SITE_PATHS.has(path)) && (await cache.match(abs(path)))) return;
 
         const response = await fetchImpl(abs(path), { cache: 'reload', credentials: 'same-origin' });
 
