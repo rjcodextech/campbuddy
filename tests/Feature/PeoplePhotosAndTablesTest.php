@@ -147,6 +147,36 @@ class PeoplePhotosAndTablesTest extends TestCase
         $this->assertSame([['team' => 'training', 'title' => null, 'leads' => ['Asha Rao', 'Ravi Kumar']]], $table);
 
         $this->assertSame([], $parser->parse('<p>Welcome to WordCamp! Tickets are on sale.</p>'));
+
+        $delhiHtml = <<<'HTML'
+            <div class="wcdh-mt-card is-medium">
+                <h3 class="wcdh-mt-name">Community &amp; Education</h3>
+                <p class="wcdh-mt-level">Some know-how</p>
+                <p class="wcdh-mt-desc">Supports meetups and WordCamps.</p>
+                <ul class="wcdh-mt-tasks"><li>Learn how meetups run</li><li>Help new organisers</li></ul>
+                <div class="wcdh-mt-lead">
+                    <figure><img src="https://delhi.wordcamp.org/2026/files/2026/12/Anand.jpg" alt=""></figure>
+                    <p class="wcdh-mt-lead-name">Anand Upadhyay</p>
+                </div>
+            </div>
+            <div class="wcdh-mt-card is-medium">
+                <h3 class="wcdh-mt-name">Themes &amp; Plugins</h3>
+                <p class="wcdh-mt-level">Some know-how</p>
+                <ul class="wcdh-mt-tasks"><li>Test themes</li></ul>
+                <div class="wcdh-mt-lead"><p class="wcdh-mt-lead-name">Abhay Kulkarni</p></div>
+            </div>
+        HTML;
+        $rich = $parser->parseRich($delhiHtml);
+        $this->assertCount(2, $rich);
+        $this->assertSame('community', $rich[0]['team']);
+        $this->assertSame('Community & Education', $rich[0]['title']);
+        $this->assertSame('medium', $rich[0]['level']);
+        $this->assertSame('Supports meetups and WordCamps.', $rich[0]['note']);
+        $this->assertSame(['Learn how meetups run', 'Help new organisers'], $rich[0]['pointers']);
+        $this->assertSame('Anand Upadhyay', $rich[0]['lead_items'][0]['name']);
+        $this->assertSame('https://delhi.wordcamp.org/2026/files/2026/12/Anand.jpg', $rich[0]['lead_items'][0]['avatar_url']);
+        $this->assertSame('other', $rich[1]['team']);
+        $this->assertSame('Themes & Plugins', $rich[1]['title']);
     }
 
     public function test_tables_from_the_site_never_replace_ones_typed_in_by_hand(): void

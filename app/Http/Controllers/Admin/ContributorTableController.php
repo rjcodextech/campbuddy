@@ -22,13 +22,16 @@ class ContributorTableController extends Controller
             'event' => $event,
             'tables' => ContributorTable::forEvent($event),
             'names' => $event->attendeeRoster()->where('is_suppressed', false)->orderBy('name')->pluck('name')->unique()->values(),
+            'eventLeads' => ContributorTables::eventLeads($event),
         ]);
     }
 
     public function store(Request $request, Event $event): RedirectResponse
     {
         Gate::authorize('update', $event);
-        $table = ContributorTable::create(['event_id' => $event->id] + ContributorTables::fields($event, $request->validate(ContributorTables::rules())));
+        $validated = $request->validate(ContributorTables::rules());
+        $table = ContributorTable::create(['event_id' => $event->id] + ContributorTables::fields($event, $validated));
+        ContributorTables::syncSecondTables($event, $table, $validated);
         ContributorTables::changed($event);
 
         return redirect()->route('admin.events.tables.index', $event)->with('status', ContributorTables::describe($table).' added.');
@@ -38,7 +41,9 @@ class ContributorTableController extends Controller
     {
         Gate::authorize('update', $event);
         abort_unless($table->event_id === $event->id, 404);
-        $table->update(ContributorTables::fields($event, $request->validate(ContributorTables::rules())));
+        $validated = $request->validate(ContributorTables::rules());
+        $table->update(ContributorTables::fields($event, $validated, $table));
+        ContributorTables::syncSecondTables($event, $table, $validated);
         ContributorTables::changed($event);
 
         return redirect()->route('admin.events.tables.index', $event)->with('status', ContributorTables::describe($table).' saved.');

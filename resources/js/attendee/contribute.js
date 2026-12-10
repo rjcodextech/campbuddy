@@ -129,8 +129,10 @@ export function whereText(tables) {
 
 /** One table lead's card. Their links and photo come from organizers and scraped pages: web addresses only. */
 export function renderLeadCard(lead) {
+  const alsoLeads = Array.isArray(lead.also_leads) ? lead.also_leads.filter(Boolean) : [];
   const el = render('tpl-contribute-lead-card', {
     name: lead.name,
+    'also-leads': alsoLeads.length ? `Also leads: ${alsoLeads.join(', ')}` : null,
     designation: lead.designation || null,
     bio: lead.bio || null,
     initial: lead.name ? lead.name.charAt(0).toUpperCase() : '?',
@@ -187,22 +189,73 @@ export function renderLeadCard(lead) {
   return el;
 }
 
+function leadIdentityKey(lead) {
+  if (lead?.roster_id) return `id:${lead.roster_id}`;
+  return `name:${String(lead?.name || '').trim().toLowerCase().replace(/\s+/g, ' ')}`;
+}
+
+function enrichCrossTableLeads(tables) {
+  const tablesByLead = new Map();
+  tables.forEach((t, idx) => {
+    const tName = t.name || t.team || '';
+    (t.lead_details || []).forEach((lead) => {
+      const key = leadIdentityKey(lead);
+      if (!tablesByLead.has(key)) tablesByLead.set(key, []);
+      tablesByLead.get(key).push({ idx, name: tName });
+    });
+  });
+
+  return tables.map((t, idx) => {
+    if (!t.lead_details?.length) return t;
+    return {
+      ...t,
+      lead_details: t.lead_details.map((lead) => {
+        if (Array.isArray(lead.also_leads) && lead.also_leads.length) return lead;
+        const others = (tablesByLead.get(leadIdentityKey(lead)) || [])
+          .filter((entry) => entry.idx !== idx && entry.name)
+          .map((entry) => entry.name);
+        return others.length ? { ...lead, also_leads: [...new Set(others)] } : lead;
+      }),
+    };
+  });
+}
+
 function renderTables(tables) {
   const section = document.getElementById('contrib-tables');
   if (!section || !tables.length) return;
 
-  const tableNodes = tables.map((t) => {
+  const enriched = enrichCrossTableLeads(tables);
+
+  const tableNodes = enriched.map((t) => {
     const hasDetails = Boolean(t.lead_details?.length);
     const hasLeads = Boolean(t.leads?.length);
+    const pointers = Array.isArray(t.pointers) ? t.pointers.filter(Boolean) : [];
+    const hasPointers = pointers.length > 0;
+
     const el = render('tpl-contribute-table', {
       team: t.name,
+      level: t.level_label
+        ? { text: t.level_label, class: { [`contrib-table__level--${t.level}`]: Boolean(t.level) } }
+        : null,
       place: Boolean(t.place),
       'place-text': t.place,
+      'pointers-box': hasPointers,
       'leads-box': hasDetails,
       leads: !hasDetails && hasLeads,
       'leads-text': hasLeads ? `Table ${t.leads.length === 1 ? 'lead' : 'leads'}: ${t.leads.join(', ')}` : '',
       note: t.note || null,
     });
+
+    if (hasPointers) {
+      const pointersList = el.querySelector('[data-slot="pointers-list"]');
+      if (pointersList) {
+        pointersList.replaceChildren(...pointers.map((text) => {
+          const li = document.createElement('li');
+          li.textContent = text;
+          return li;
+        }));
+      }
+    }
 
     if (hasDetails) {
       const list = el.querySelector('[data-slot="leads-list"]');
@@ -285,12 +338,36 @@ async function showTeamDetail(team, eventId, questId) {
   });
 
   const teamTables = tablesByTeam.get(team.id) || [];
-  const allTeamLeads = teamTables.flatMap((t) => t.lead_details || []);
+  const teamPointers = [...new Set(teamTables.flatMap((t) => (Array.isArray(t.pointers) ? t.pointers.filter(Boolean) : [])))];
+  const pointersBox = dialog.querySelector('[data-slot="team-pointers"]');
+  const pointersList = dialog.querySelector('[data-slot="team-pointers-list"]');
+  if (pointersBox && pointersList) {
+    if (teamPointers.length > 0) {
+      pointersList.replaceChildren(...teamPointers.map((text) => {
+        const li = document.createElement('li');
+        li.textContent = text;
+        return li;
+      }));
+      pointersBox.hidden = false;
+    } else {
+      pointersBox.hidden = true;
+    }
+  }
+
+  const dedupedLeads = [];
+  const seenKeys = new Set();
+  teamTables.flatMap((t) => t.lead_details || []).forEach((lead) => {
+    const key = leadIdentityKey(lead);
+    if (seenKeys.has(key)) return;
+    seenKeys.add(key);
+    dedupedLeads.push(lead);
+  });
+
   const teamLeadsBox = dialog.querySelector('[data-slot="team-leads"]');
   const teamLeadsList = dialog.querySelector('[data-slot="team-leads-list"]');
   if (teamLeadsBox && teamLeadsList) {
-    if (allTeamLeads.length > 0) {
-      teamLeadsList.replaceChildren(...allTeamLeads.map(renderLeadCard));
+    if (dedupedLeads.length > 0) {
+      teamLeadsList.replaceChildren(...dedupedLeads.map(renderLeadCard));
       teamLeadsBox.hidden = false;
     } else {
       const plainLeads = [...new Set(teamTables.flatMap((t) => t.leads || []))];

@@ -79,6 +79,7 @@ data class ContributorLeadDetail(
     val url: String? = null,
     val links: List<RosterLink> = emptyList(),
     @SerialName("roster_id") val rosterId: Long? = null,
+    @SerialName("also_leads") val alsoLeads: List<String> = emptyList(),
 )
 
 @Serializable
@@ -86,8 +87,11 @@ data class ContributorTable(
     val team: String? = null,
     val name: String = "",
     val place: String = "",
+    val level: String? = null,
+    @SerialName("level_label") val levelLabel: String? = null,
     val leads: List<String> = emptyList(),
     @SerialName("lead_details") val leadDetails: List<ContributorLeadDetail> = emptyList(),
+    val pointers: List<String> = emptyList(),
     val note: String? = null,
 )
 

@@ -297,11 +297,49 @@
     flex-wrap: wrap;
 }
 
+.contrib-table__title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
 .contrib-table__team {
     font-weight: 700;
     font-size: 1.05rem !important;
     color: var(--ink);
     margin: 0 !important;
+}
+
+.contrib-table__level {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    background: var(--paper, #f6f5f0);
+    color: var(--ink);
+    border: 1px solid var(--line);
+
+    &--beginner {
+        background: #ecfdf5;
+        color: #047857;
+        border-color: #a7f3d0;
+    }
+
+    &--medium {
+        background: #fffbeb;
+        color: #92400e;
+        border-color: #fde68a;
+    }
+
+    &--advanced {
+        background: #eff6ff;
+        color: #1d4ed8;
+        border-color: #bfdbfe;
+    }
 }
 
 .contrib-table__place {
@@ -322,6 +360,38 @@
     margin-top: 6px !important;
     color: var(--muted);
     line-height: 1.45;
+}
+
+.contrib-table__pointers-box {
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: var(--paper, #f6f5f0);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+
+.contrib-table__pointers-heading {
+    font-size: 0.74rem !important;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-bottom: 6px !important;
+}
+
+.contrib-table__pointers {
+    margin: 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 4px;
+    font-size: 0.85rem;
+    line-height: 1.45;
+    color: var(--ink);
+
+    @media (min-width: 640px) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 16px;
+    }
 }
 
 .contrib-table__leads-box {
@@ -417,6 +487,18 @@
     font-weight: 700;
     font-size: 0.95rem;
     color: var(--ink);
+}
+
+.contrib-lead-card__also {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: 4px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    background: #fffbeb;
+    color: #92400e;
+    border: 1px solid #fde68a;
 }
 
 .contrib-lead-card__desig {

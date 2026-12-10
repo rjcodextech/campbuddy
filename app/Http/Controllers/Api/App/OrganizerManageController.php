@@ -256,7 +256,9 @@ class OrganizerManageController extends Controller
     public function storeTable(Request $request, int $id): JsonResponse
     {
         $event = $this->event($request, $id);
-        $table = ContributorTable::create(['event_id' => $event->id] + ContributorTables::fields($event, $request->validate(ContributorTables::rules())));
+        $validated = $request->validate(ContributorTables::rules());
+        $table = ContributorTable::create(['event_id' => $event->id] + ContributorTables::fields($event, $validated));
+        ContributorTables::syncSecondTables($event, $table, $validated);
         ContributorTables::changed($event);
         $this->record($request, $event, 'tables', 'added', 'Added table '.ManagerActivity::quote(ContributorTables::describe($table)));
 
@@ -267,7 +269,9 @@ class OrganizerManageController extends Controller
     {
         $event = $this->event($request, $id);
         $table = ContributorTable::where('event_id', $event->id)->findOrFail($itemId);
-        $table->update(ContributorTables::fields($event, $request->validate(ContributorTables::rules())));
+        $validated = $request->validate(ContributorTables::rules());
+        $table->update(ContributorTables::fields($event, $validated, $table));
+        ContributorTables::syncSecondTables($event, $table, $validated);
         ContributorTables::changed($event);
         $this->record($request, $event, 'tables', 'updated', 'Changed table '.ManagerActivity::quote(ContributorTables::describe($table)));
 
@@ -564,9 +568,12 @@ class OrganizerManageController extends Controller
     /** @return array<string, mixed> */
     private function tableData(ContributorTable $t): array
     {
+        $pointers = $t->pointersList();
+
         return [
             'id' => $t->id, 'team' => $t->team, 'title' => $t->title, 'track' => $t->track, 'floor' => $t->floor,
             'table_no' => $t->table_no, 'leads' => implode(', ', $t->leadNames()), 'note' => $t->note,
+            'level' => $t->level, 'pointers' => $pointers, 'pointers_text' => implode("\n", $pointers),
             'sort_order' => (int) $t->sort_order, 'name' => $t->teamName(), 'place' => $t->place(),
             'source' => $t->source ?? 'manual',
         ];

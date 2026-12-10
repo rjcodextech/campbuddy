@@ -6,6 +6,7 @@
         'event' => $event,
         'tables' => $tables,
         'names' => $names,
+        'eventLeads' => $eventLeads ?? [],
         'storeUrl' => route('admin.events.tables.store', $event),
         'updateUrl' => fn ($table) => route('admin.events.tables.update', [$event, $table]),
         'destroyUrl' => fn ($table) => route('admin.events.tables.destroy', [$event, $table]),

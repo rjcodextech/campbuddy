@@ -19,20 +19,20 @@ class ContributorDayParser
 {
     /** Words that mean a team (lower case) => the CampBuddy team key (config/contributor_teams). */
     private const ALIASES = [
-        'core' => 'core', 'core team' => 'core',
+        'core' => 'core', 'core team' => 'core', 'core & core ai' => 'core', 'core and core ai' => 'core',
         'test' => 'test', 'testing' => 'test', 'test team' => 'test',
         'docs' => 'docs', 'documentation' => 'docs',
         'support' => 'support', 'support forums' => 'support',
         'polyglots' => 'polyglots', 'translation' => 'polyglots', 'translations' => 'polyglots',
         'design' => 'design',
         'training' => 'training', 'learn' => 'training', 'learn wordpress' => 'training',
-        'community' => 'community',
+        'community' => 'community', 'community & education' => 'community', 'community and education' => 'community',
         'accessibility' => 'accessibility', 'a11y' => 'accessibility',
         'photography' => 'photography', 'photos' => 'photography', 'photo directory' => 'photography',
     ];
 
     /** Other Make WordPress teams: kept as "other" with their own name. */
-    private const OTHER_TEAMS = ['meta', 'marketing', 'hosting', 'openverse', 'mobile', 'themes', 'theme review', 'plugins', 'plugin review', 'performance', 'cli', 'wp-cli', 'tide', 'sustainability', 'wordpress.tv', 'tv', 'security', 'privacy', 'ai'];
+    private const OTHER_TEAMS = ['meta', 'marketing', 'hosting', 'openverse', 'mobile', 'themes', 'theme review', 'plugins', 'plugin review', 'themes & plugins', 'themes and plugins', 'performance', 'cli', 'wp-cli', 'tide', 'sustainability', 'wordpress.tv', 'tv', 'security', 'privacy', 'ai'];
 
     /** Capitalised words that are not people. */
     private const NOT_NAMES = ['tba', 'tbd', 'lead', 'leads', 'table lead', 'table leads', 'contributor day', 'everyone', 'beginners', 'all', 'none', 'yes', 'no', 'coming soon', 'to be announced', 'wordpress', 'wordcamp', 'online', 'remote', 'room', 'hall'];
@@ -63,6 +63,115 @@ class ContributorDayParser
         }
 
         return array_values(array_filter($byTeam, fn ($t) => $t['leads'] !== [] || $t['team'] !== 'other'));
+    }
+
+    /**
+     * Richer parse for WordCamp Table Leads cards (e.g. delhi.wordcamp.org/2026/table-leads/):
+     * keeps team, title, level, short description (note), task bullet pointers, and lead photos.
+     * Falls back to `parse()` for simple lists/tables.
+     *
+     * @return list<array{team: string, title: ?string, level: ?string, note: ?string, pointers: list<string>, lead_items: list<array{name: string, avatar_url?: string}>}>
+     */
+    public function parseRich(string $html): array
+    {
+        if (trim($html) === '') {
+            return [];
+        }
+
+        $crawler = new Crawler('<div id="cb-root">'.$html.'</div>');
+        $cards = $crawler->filter('.wcdh-mt-card');
+
+        if ($cards->count() > 0) {
+            $results = [];
+            $cards->each(function (Crawler $card) use (&$results): void {
+                $headingNode = $card->filter('h2, h3, h4, h5')->first();
+                if ($headingNode->count() === 0) {
+                    return;
+                }
+                $headingText = $this->clean($headingNode->text(''));
+                $team = $this->team($headingText);
+                if (! $team) {
+                    return;
+                }
+
+                // Preserve compound names like "Community & Education" or "Core & Core AI" as the card title.
+                $title = $team[1];
+                if ($title === null && (str_contains($headingText, '&') || str_contains(strtolower($headingText), ' and '))) {
+                    $title = mb_substr($headingText, 0, 80);
+                }
+
+                $level = null;
+                $levelNode = $card->filter('.wcdh-mt-level')->first();
+                if ($levelNode->count() > 0) {
+                    $lvl = strtolower($this->clean($levelNode->text('')));
+                    if (str_contains($lvl, 'beginner')) {
+                        $level = 'beginner';
+                    } elseif (str_contains($lvl, 'know-how') || str_contains($lvl, 'medium')) {
+                        $level = 'medium';
+                    } elseif (str_contains($lvl, 'advanced')) {
+                        $level = 'advanced';
+                    }
+                }
+
+                $note = null;
+                $descNode = $card->filter('.wcdh-mt-desc')->first();
+                if ($descNode->count() > 0) {
+                    $desc = $this->clean($descNode->text(''));
+                    if ($desc !== '') {
+                        $note = mb_substr($desc, 0, 300);
+                    }
+                }
+
+                $pointers = [];
+                $card->filter('.wcdh-mt-tasks li')->each(function (Crawler $li) use (&$pointers): void {
+                    $text = $this->clean($li->text(''));
+                    if ($text !== '' && count($pointers) < 12) {
+                        $pointers[] = mb_substr($text, 0, 160);
+                    }
+                });
+
+                $leadItems = [];
+                $card->filter('.wcdh-mt-lead')->each(function (Crawler $leadNode) use (&$leadItems): void {
+                    $nameNode = $leadNode->filter('.wcdh-mt-lead-name, p')->first();
+                    $rawName = $nameNode->count() > 0 ? $this->clean($nameNode->text('')) : '';
+                    foreach ($this->names($rawName) as $name) {
+                        $item = ['name' => $name];
+                        $img = $leadNode->filter('img')->first();
+                        if ($img->count() > 0) {
+                            $src = trim((string) $img->attr('src'));
+                            if (preg_match('#^https?://#i', $src)) {
+                                $item['avatar_url'] = mb_substr($src, 0, 500);
+                            }
+                        }
+                        $leadItems[] = $item;
+                    }
+                });
+
+                if ($leadItems !== [] || $team[0] !== 'other') {
+                    $results[] = [
+                        'team' => $team[0],
+                        'title' => $title,
+                        'level' => $level,
+                        'note' => $note,
+                        'pointers' => $pointers,
+                        'lead_items' => $leadItems,
+                    ];
+                }
+            });
+
+            if ($results !== []) {
+                return $results;
+            }
+        }
+
+        return array_map(fn (array $t) => [
+            'team' => $t['team'],
+            'title' => $t['title'],
+            'level' => null,
+            'note' => null,
+            'pointers' => [],
+            'lead_items' => array_map(fn (string $name) => ['name' => $name], $t['leads']),
+        ], $this->parse($html));
     }
 
     private function walk(Crawler $node, array &$tables, ?array &$current): void

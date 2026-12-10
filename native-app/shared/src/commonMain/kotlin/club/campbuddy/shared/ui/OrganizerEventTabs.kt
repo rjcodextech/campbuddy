@@ -671,17 +671,26 @@ internal fun TablesTab(ctx: EventCtx) {
     }
 }
 
+private val TABLE_LEVELS = listOf(
+    "" to "Not set",
+    "beginner" to "Beginner-friendly",
+    "medium" to "Some know-how",
+    "advanced" to "Advanced",
+)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TableSheet(ctx: EventCtx, table: OrgTable?, teams: List<KeyLabel>, names: List<String>, onClose: () -> Unit, onSaved: () -> Unit) {
     val actions = rememberOrgActions()
     var team by remember { mutableStateOf(table?.team ?: teams.firstOrNull()?.key.orEmpty()) }
     var title by remember { mutableStateOf(table?.title.orEmpty()) }
+    var level by remember { mutableStateOf(table?.level.orEmpty()) }
     var track by remember { mutableStateOf(table?.track.orEmpty()) }
     var floor by remember { mutableStateOf(table?.floor.orEmpty()) }
     var number by remember { mutableStateOf(table?.tableNo.orEmpty()) }
     var leads by remember { mutableStateOf(table?.leads.orEmpty()) }
     var note by remember { mutableStateOf(table?.note.orEmpty()) }
+    var pointers by remember { mutableStateOf(table?.pointersText.orEmpty()) }
     var order by remember { mutableStateOf(table?.sortOrder?.toString().orEmpty()) }
     // The name being typed after the last comma, matched against the attendee list.
     val typing = leads.substringAfterLast(',').trim()
@@ -689,7 +698,7 @@ private fun TableSheet(ctx: EventCtx, table: OrgTable?, teams: List<KeyLabel>, n
 
     Sheet(if (table == null) "New table" else "Edit table", onClose, actions = {
         SheetActions(if (actions.busy) "Saving…" else "Save", {
-            val form = TableForm(team, title.orNull(), track.orNull(), floor.orNull(), number.orNull(), leads.orNull(), note.orNull(), order.toIntOrNull())
+            val form = TableForm(team, title.orNull(), track.orNull(), floor.orNull(), number.orNull(), leads.orNull(), note.orNull(), order.toIntOrNull(), level.orNull(), pointers.orNull())
             actions.run({ if (table == null) ctx.api.addTable(ctx.token, ctx.eventId, form).message else ctx.api.updateTable(ctx.token, ctx.eventId, table.id, form).message }, onSaved)
         }, "Cancel", onClose, enabled = team.isNotBlank() && (team != "other" || title.isNotBlank()) && !actions.busy)
     }) {
@@ -697,13 +706,17 @@ private fun TableSheet(ctx: EventCtx, table: OrgTable?, teams: List<KeyLabel>, n
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             teams.forEach { t -> CbChip(selected = t.key == team, onClick = { team = t.key }, label = { Text(t.text) }) }
         }
+        Text("Level", style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            TABLE_LEVELS.forEach { (key, label) -> CbChip(selected = key == level, onClick = { level = key }, label = { Text(label) }) }
+        }
         OrgField(if (team == "other") "Table name (required)" else "Title (optional)", title, { title = it }, max = 80)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OrgField("Floor", floor, { floor = it }, Modifier.weight(1f), max = 40)
             OrgField("Table no.", number, { number = it }, Modifier.weight(1f), max = 20)
         }
         OrgField("Room / track", track, { track = it }, max = 80)
-        OrgField("Table leads", leads, { leads = it }, lines = 2, max = 500, help = "Comma-separated; names on the attendee list get the Table Lead badge")
+        OrgField("Table leads", leads, { leads = it }, lines = 2, max = 500, help = "Comma-separated; 1 person can lead 2 tables and names on the attendee list get the Table Lead badge")
         if (suggestions.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             suggestions.forEach { name ->
                 CbChip(selected = false, onClick = {
@@ -712,7 +725,8 @@ private fun TableSheet(ctx: EventCtx, table: OrgTable?, teams: List<KeyLabel>, n
                 }, label = { Text(name) })
             }
         }
-        OrgField("Note", note, { note = it }, lines = 2, max = 300)
+        OrgField("Short description / note", note, { note = it }, lines = 2, max = 300)
+        OrgField("What you can do (pointers)", pointers, { pointers = it }, lines = 4, max = 1500, help = "One bullet per line (up to 12)")
         OrgField("Position", order, { order = it.filter(Char::isDigit).take(4) }, keyboard = KeyboardType.Number)
     }
 }

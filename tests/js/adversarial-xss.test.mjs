@@ -79,10 +79,12 @@ test('a table lead with nothing but bad links shows no links box at all', async 
   dom = installMiniDom({ templates: templatesFrom('attendee/templates/contribute.blade.php') });
   const { renderLeadCard } = await freshImport(`${DIR}contribute.js`);
 
-  const card = renderLeadCard({ name: 'Asha', url: 'javascript:alert(1)', links: 'not a list' });
+  const card = renderLeadCard({ name: 'Asha', url: 'javascript:alert(1)', links: 'not a list', also_leads: [MARKUP] });
 
   assert.equal(card.querySelector('[data-slot="links"]'), null);
   assert.equal(card.querySelector('[data-slot="initial"]').textContent, 'A');
+  assert.equal(card.querySelector('[data-slot="also-leads"]').textContent, `Also leads: ${MARKUP}`);
+  assert.deepEqual(htmlWrites, [], 'also_leads went through textContent only');
 });
 
 // ---------------------------------------------------------------- My Day: session details

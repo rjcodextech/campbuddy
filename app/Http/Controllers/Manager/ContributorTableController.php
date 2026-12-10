@@ -28,13 +28,16 @@ class ContributorTableController extends Controller
             'event' => $event,
             'tables' => ContributorTable::forEvent($event),
             'names' => $event->attendeeRoster()->where('is_suppressed', false)->orderBy('name')->pluck('name')->unique()->values(),
+            'eventLeads' => ContributorTables::eventLeads($event),
         ]);
     }
 
     public function store(Request $request, string $eventId): RedirectResponse
     {
         $event = $this->managedEvent($request, $eventId);
-        $table = ContributorTable::create(['event_id' => $event->id] + ContributorTables::fields($event, $request->validate(ContributorTables::rules())));
+        $validated = $request->validate(ContributorTables::rules());
+        $table = ContributorTable::create(['event_id' => $event->id] + ContributorTables::fields($event, $validated));
+        ContributorTables::syncSecondTables($event, $table, $validated);
         ContributorTables::changed($event);
         ManagerActivity::record($request->user(EnsureEventManager::GUARD), $event, 'tables', 'added', 'Added table '.ManagerActivity::quote(ContributorTables::describe($table)));
 
@@ -45,7 +48,9 @@ class ContributorTableController extends Controller
     {
         $event = $this->managedEvent($request, $eventId);
         $table = ContributorTable::where('event_id', $event->id)->findOrFail($tableId);
-        $table->update(ContributorTables::fields($event, $request->validate(ContributorTables::rules())));
+        $validated = $request->validate(ContributorTables::rules());
+        $table->update(ContributorTables::fields($event, $validated, $table));
+        ContributorTables::syncSecondTables($event, $table, $validated);
         ContributorTables::changed($event);
         ManagerActivity::record($request->user(EnsureEventManager::GUARD), $event, 'tables', 'updated', 'Changed table '.ManagerActivity::quote(ContributorTables::describe($table)));
 

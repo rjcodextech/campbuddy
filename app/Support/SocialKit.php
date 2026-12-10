@@ -1015,7 +1015,7 @@ class SocialKit
             'sponsors' => self::sponsors($event),
             'news' => self::news($event),
             'schedule' => self::schedule($event),
-            'tables' => collect(\App\Models\ContributorTable::forEvent($event))->map->publicData()->values()->all(),
+            'tables' => \App\Models\ContributorTable::publicList($event),
             'short' => self::shortName($event),
             // The WordCamp site's own colours, fonts and artwork (read from its home page).
             'site' => SiteTheme::get($event),

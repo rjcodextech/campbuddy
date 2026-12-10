@@ -78,7 +78,11 @@ class FetchContributorTablesJob implements ShouldQueue
             ContributorTable::create(['event_id' => $this->event->id, 'source' => 'site'] + ContributorTables::fields($this->event, [
                 'team' => $t['team'],
                 'title' => $t['title'],
-                'leads' => implode(', ', $t['leads']),
+                'level' => $t['level'] ?? null,
+                'note' => $t['note'] ?? null,
+                'pointer_items' => $t['pointers'] ?? [],
+                'has_lead_items' => true,
+                'lead_items' => $t['lead_items'] ?? [],
                 'sort_order' => 100 + $i,
             ]));
             $made++;
@@ -91,7 +95,7 @@ class FetchContributorTablesJob implements ShouldQueue
     /**
      * The teams on the site's Contributor Day pages, and how many pages were read.
      *
-     * @return array{0: list<array{team: string, title: ?string, leads: list<string>}>, 1: int}
+     * @return array{0: list<array<string, mixed>>, 1: int}
      */
     private function read(): array
     {
@@ -111,7 +115,7 @@ class FetchContributorTablesJob implements ShouldQueue
         foreach ($hits as $hit) {
             $title = strtolower(strip_tags((string) ($hit['title'] ?? '')));
             $subtype = (string) ($hit['subtype'] ?? '');
-            if (! str_contains($title, 'contributor') || ! in_array($subtype, ['page', 'post'], true) || ! is_int($hit['id'] ?? null)) {
+            if ((! str_contains($title, 'contributor') && ! str_contains($title, 'table lead')) || ! in_array($subtype, ['page', 'post'], true) || ! is_int($hit['id'] ?? null)) {
                 continue;
             }
             $postUrl = "{$base}/wp-json/wp/v2/{$subtype}s/{$hit['id']}";
@@ -121,7 +125,7 @@ class FetchContributorTablesJob implements ShouldQueue
                 ->retry(2, 500, $retry, throw: true)
                 ->get(WordCampRelay::url($postUrl), WordCampRelay::query($postUrl, ['_fields' => 'content']))->throw()->json();
             $pages++;
-            $found = [...$found, ...$parser->parse((string) ($post['content']['rendered'] ?? ''))];
+            $found = [...$found, ...$parser->parseRich((string) ($post['content']['rendered'] ?? ''))];
             if ($pages >= 3) {
                 break;
             }

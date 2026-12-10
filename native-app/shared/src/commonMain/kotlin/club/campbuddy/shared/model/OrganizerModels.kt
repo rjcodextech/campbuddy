@@ -151,6 +151,9 @@ data class OrgTable(
     @SerialName("table_no") val tableNo: String? = null,
     val leads: String = "",
     val note: String? = null,
+    val level: String? = null,
+    val pointers: List<String> = emptyList(),
+    @SerialName("pointers_text") val pointersText: String? = null,
     @SerialName("sort_order") val sortOrder: Int = 0,
     val name: String = "",
     val place: String = "",
@@ -175,6 +178,8 @@ data class TableForm(
     val leads: String?,
     val note: String?,
     @SerialName("sort_order") val sortOrder: Int?,
+    val level: String? = null,
+    val pointers: String? = null,
 )
 
 // ---- notifications, activity ------------------------------------------------------------------

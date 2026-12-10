@@ -24,10 +24,17 @@
 <template id="tpl-contribute-table">
     <li class="contrib-table">
         <div class="contrib-table__top">
-            <p class="contrib-table__team" data-slot="team"></p>
+            <div class="contrib-table__title-row">
+                <p class="contrib-table__team" data-slot="team"></p>
+                <span class="contrib-table__level" data-slot="level"></span>
+            </div>
             <p class="contrib-table__place" data-slot="place"><x-attendee.line-icon name="map-pin" /> <span data-slot="place-text"></span></p>
         </div>
         <p class="contrib-table__note" data-slot="note"></p>
+        <div class="contrib-table__pointers-box" data-slot="pointers-box">
+            <p class="contrib-table__pointers-heading">What you can do</p>
+            <ul class="contrib-table__pointers" data-slot="pointers-list"></ul>
+        </div>
         <div class="contrib-table__leads-box" data-slot="leads-box">
             <p class="contrib-table__leads-heading"><x-attendee.line-icon name="users" /> Table Leads</p>
             <div class="contrib-table__leads-list" data-slot="leads-list"></div>
@@ -46,6 +53,7 @@
             <div class="contrib-lead-card__header">
                 <span class="contrib-lead-card__name" data-slot="name"></span>
                 <span class="role-badge role-badge--table_lead">Table Lead</span>
+                <span class="contrib-lead-card__also" data-slot="also-leads"></span>
             </div>
             <p class="contrib-lead-card__desig" data-slot="designation"></p>
             <p class="contrib-lead-card__bio" data-slot="bio"></p>

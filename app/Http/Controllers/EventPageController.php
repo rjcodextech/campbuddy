@@ -81,7 +81,7 @@ class EventPageController extends Controller
             'event' => $event,
             'contributorDayQuestId' => $contributorDayQuestId,
             // Where each team's table is and who leads it, if the organizers said (ContributorTable).
-            'tables' => collect(ContributorTable::forEvent($event))->map->publicData()->values()->all(),
+            'tables' => ContributorTable::publicList($event),
         ]);
     }
 

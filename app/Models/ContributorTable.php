@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\RosterRoles;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Throwable;
@@ -14,10 +15,17 @@ use Throwable;
  */
 class ContributorTable extends Model
 {
-    protected $fillable = ['event_id', 'team', 'title', 'track', 'floor', 'table_no', 'leads', 'note', 'sort_order', 'source'];
+    public const LEVELS = [
+        'beginner' => 'Beginner-friendly',
+        'medium' => 'Some know-how',
+        'advanced' => 'Advanced',
+    ];
+
+    protected $fillable = ['event_id', 'team', 'title', 'track', 'floor', 'table_no', 'leads', 'note', 'level', 'pointers', 'sort_order', 'source'];
 
     protected $casts = [
         'leads' => 'array',
+        'pointers' => 'array',
     ];
 
     public function event(): BelongsTo
@@ -43,6 +51,21 @@ class ContributorTable extends Model
             $this->track,
             $this->table_no ? 'Table '.$this->table_no : null,
         ]));
+    }
+
+    /** "Beginner-friendly", "Some know-how", or "Advanced", if set. */
+    public function levelLabel(): ?string
+    {
+        return self::LEVELS[$this->level ?? ''] ?? null;
+    }
+
+    /** @return list<string> */
+    public function pointersList(): array
+    {
+        return array_values(array_filter(array_map(
+            fn ($item) => trim((string) $item),
+            is_array($this->pointers) ? $this->pointers : []
+        ), fn ($item) => $item !== ''));
     }
 
     /** @return list<string> */
@@ -72,7 +95,7 @@ class ContributorTable extends Model
 
             $details[] = [
                 'name' => $name,
-                'avatar' => $lead['avatar_url'] ?? $roster?->gravatar_url ?? null,
+                'avatar' => $lead['avatar_url'] ?? $roster?->photo() ?? null,
                 'designation' => $lead['designation'] ?? null,
                 'bio' => $lead['bio'] ?? null,
                 'url' => $lead['url'] ?? null,
@@ -95,10 +118,62 @@ class ContributorTable extends Model
             'team' => $this->team,
             'name' => $this->teamName(),
             'place' => $this->place(),
+            'level' => $this->level,
+            'level_label' => $this->levelLabel(),
             'leads' => $this->leadNames(),
             'lead_details' => $this->leadDetails(),
+            'pointers' => $this->pointersList(),
             'note' => $this->note,
         ];
+    }
+
+    /**
+     * All tables for an event, annotating each lead with any other tables they
+     * also lead (when 1 person leads 2+ tables).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function publicList(Event $event): array
+    {
+        $items = collect(self::forEvent($event))->map(fn (self $table) => [
+            'id' => $table->id,
+            'data' => $table->publicData(),
+        ])->values()->all();
+
+        $tablesByLead = [];
+        foreach ($items as $item) {
+            $tableName = $item['data']['name'];
+            foreach ($item['data']['lead_details'] as $lead) {
+                $key = self::leadIdentityKey($lead['roster_id'] ?? null, $lead['name']);
+                $tablesByLead[$key][$item['id']] = $tableName;
+            }
+        }
+
+        return array_map(function (array $item) use ($tablesByLead) {
+            $data = $item['data'];
+            $tableId = $item['id'];
+            $data['lead_details'] = array_map(function (array $lead) use ($tablesByLead, $tableId) {
+                $key = self::leadIdentityKey($lead['roster_id'] ?? null, $lead['name']);
+                $others = [];
+                foreach ($tablesByLead[$key] ?? [] as $otherId => $otherName) {
+                    if ($otherId !== $tableId && $otherName !== '') {
+                        $others[] = $otherName;
+                    }
+                }
+                if ($others !== []) {
+                    $lead['also_leads'] = array_values(array_unique($others));
+                }
+
+                return $lead;
+            }, $data['lead_details']);
+
+            return $data;
+        }, $items);
+    }
+
+    public static function leadIdentityKey(?int $rosterId, string $name): string
+    {
+        return $rosterId ? 'id:'.$rosterId : 'name:'.RosterRoles::nameKey($name);
     }
 
     /** @return iterable<int, self> this event's tables, in order — none before the migration has run */

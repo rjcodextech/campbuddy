@@ -285,7 +285,7 @@ class AppEventApi
     /** @return list<array<string, mixed>> */
     public static function tables(Event $event): array
     {
-        return collect(ContributorTable::forEvent($event))->map->publicData()->values()->all();
+        return ContributorTable::publicList($event);
     }
 
     /** @return array<string, mixed> the first-timer guide, as data */

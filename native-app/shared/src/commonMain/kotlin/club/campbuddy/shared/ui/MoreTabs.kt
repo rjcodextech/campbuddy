@@ -350,7 +350,16 @@ fun ContributeTab(slug: String) {
                 Text(where, style = MaterialTheme.typography.bodyMedium)
             }
             val teamTables = byTeam[team.id].orEmpty()
-            val teamLeads = teamTables.flatMap { it.leadDetails }
+            val teamPointers = teamTables.flatMap { it.pointers }.filter { it.isNotBlank() }.distinct()
+            if (teamPointers.isNotEmpty()) {
+                Text("What you can do", style = MaterialTheme.typography.titleMedium)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    teamPointers.forEach { pointer ->
+                        Text("• $pointer", style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+            val teamLeads = teamTables.flatMap { it.leadDetails }.distinctBy { it.rosterId ?: it.name.trim().lowercase() }
             if (teamLeads.isNotEmpty()) {
                 Text("Table Leads", style = MaterialTheme.typography.titleMedium)
                 teamLeads.forEach { lead ->
@@ -468,11 +477,32 @@ fun ContributeTab(slug: String) {
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
-                                        Text(
-                                            table.name.ifBlank { table.team ?: "Table" },
-                                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp),
                                             modifier = Modifier.padding(end = 8.dp)
-                                        )
+                                        ) {
+                                            Text(
+                                                table.name.ifBlank { table.team ?: "Table" },
+                                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                            )
+                                            table.levelLabel?.takeIf { it.isNotBlank() }?.let { lvl ->
+                                                val (bg, border, fg) = when (table.level) {
+                                                    "beginner" -> Triple(Color(0xFFECFDF5), Color(0xFFA7F3D0), Color(0xFF047857))
+                                                    "medium" -> Triple(Color(0xFFFFFBEB), Color(0xFFFDE68A), Color(0xFF92400E))
+                                                    "advanced" -> Triple(Color(0xFFEFF6FF), Color(0xFFBFDBFE), Color(0xFF1D4ED8))
+                                                    else -> Triple(Color.White, brand.line, brand.ink)
+                                                }
+                                                Box(
+                                                    Modifier
+                                                        .background(bg, Radii.chip)
+                                                        .border(1.dp, border, Radii.chip)
+                                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                                ) {
+                                                    Text(lvl, style = MaterialTheme.typography.labelSmall.copy(color = fg, fontWeight = FontWeight.Bold))
+                                                }
+                                            }
+                                        }
                                         if (table.place.isNotBlank()) {
                                             Row(
                                                 modifier = Modifier
@@ -496,6 +526,29 @@ fun ContributeTab(slug: String) {
 
                                     table.note?.takeIf { it.isNotBlank() }?.let {
                                         Text(it, style = MaterialTheme.typography.bodyMedium.copy(color = brand.muted))
+                                    }
+
+                                    if (table.pointers.isNotEmpty()) {
+                                        Column(
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .background(Color.White, Radii.input)
+                                                .border(1.dp, brand.line, Radii.input)
+                                                .padding(10.dp),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text(
+                                                "What you can do",
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    color = brand.muted,
+                                                    fontWeight = FontWeight.Bold,
+                                                    letterSpacing = 0.5.sp
+                                                )
+                                            )
+                                            table.pointers.forEach { pointer ->
+                                                Text("• $pointer", style = MaterialTheme.typography.bodySmall.copy(color = brand.ink))
+                                            }
+                                        }
                                     }
 
                                     if (table.leadDetails.isNotEmpty()) {
@@ -580,9 +633,9 @@ fun ContributorLeadCard(lead: club.campbuddy.shared.model.ContributorLeadDetail)
                 }
 
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Row(
+                    FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
                             lead.name,
@@ -602,6 +655,23 @@ fun ContributorLeadCard(lead: club.campbuddy.shared.model.ContributorLeadDetail)
                                     fontSize = 11.sp
                                 )
                             )
+                        }
+                        if (lead.alsoLeads.isNotEmpty()) {
+                            Box(
+                                Modifier
+                                    .background(Color(0xFFFFFBEB), Radii.chip)
+                                    .border(1.dp, Color(0xFFFDE68A), Radii.chip)
+                                    .padding(horizontal = 5.dp, vertical = 1.dp)
+                            ) {
+                                Text(
+                                    "Also leads: " + lead.alsoLeads.joinToString(", "),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = Color(0xFF92400E),
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 11.sp
+                                    )
+                                )
+                            }
                         }
                     }
 
