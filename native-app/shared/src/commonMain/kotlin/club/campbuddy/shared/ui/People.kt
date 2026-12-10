@@ -394,7 +394,7 @@ private fun DiscoveryTop(model: DiscoveryModel, roster: List<RosterEntry>, onSha
             }
         }
 
-        SignHead("Who's attending", icon = "users", modifier = Modifier.padding(top = 12.dp), desc = "Everyone on the event's own attendee list")
+        SignHead("People attending", icon = "users", modifier = Modifier.padding(top = 12.dp), desc = "Everyone on the event's own attendee list")
     }
 
     if (confirmLeave) {

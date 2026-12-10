@@ -172,7 +172,7 @@ class FirstTimerExperienceTest extends TestCase
     {
         $response = $this->get(route('home'))->assertOk();
 
-        $response->assertSee('How CampBuddy helps you at WordCamp')
+        $response->assertSee('Inside CampBuddy')
             ->assertSee('College Fresher Tips')
             ->assertSee('Is it free?')
             ->assertSee('data-tag="student"', false);

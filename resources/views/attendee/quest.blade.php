@@ -32,7 +32,7 @@
         <section id="things-to-do-section" class="event-section" data-seo-section="quests-featured" aria-labelledby="things-to-do-heading" hidden>
             <div class="section-head">
                 <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="check-square" /></span>
-                <h2 id="things-to-do-heading" class="section-head__title">Things to do</h2>
+                <h2 id="things-to-do-heading" class="section-head__title">Hallway icebreakers</h2>
             </div>
             <div id="things-to-do-list"></div>
         </section>
@@ -40,7 +40,7 @@
         <section id="checklist-section" class="event-section" data-seo-section="quests-checklist" aria-labelledby="checklist-heading" hidden>
             <div class="section-head">
                 <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="clipboard" /></span>
-                <h2 id="checklist-heading" class="section-head__title">Checklist</h2>
+                <h2 id="checklist-heading" class="section-head__title">Day checklist</h2>
             </div>
             <div id="quest-list" class="checklist"></div>
         </section>

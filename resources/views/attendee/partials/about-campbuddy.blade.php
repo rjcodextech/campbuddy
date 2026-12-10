@@ -23,7 +23,7 @@
     <section class="landing-usp hide-in-pwa" aria-labelledby="usp-heading" data-seo-section="usp-tools">
         <div class="section-head">
             <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="compass" /></span>
-            <h2 id="usp-heading" class="section-head__title">How CampBuddy helps you at WordCamp</h2>
+            <h2 id="usp-heading" class="section-head__title">Inside CampBuddy</h2>
             <span class="section-head__desc">Everything to help you meet people, catch the right talks, grab deals, and enjoy WordCamp &mdash; free, offline-ready, no sign-up.</span>
         </div>
 
@@ -110,7 +110,7 @@
     <section class="about-faq" aria-labelledby="about-faq-heading" data-seo-section="faq">
         <div class="section-head">
             <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="help-circle" /></span>
-            <h2 id="about-faq-heading" class="section-head__title">Quick questions</h2>
+            <h2 id="about-faq-heading" class="section-head__title">Quick answers</h2>
             <span class="section-head__desc">Everything you might want to know before opening your WordCamp.</span>
         </div>
         <div class="guide-accordion">

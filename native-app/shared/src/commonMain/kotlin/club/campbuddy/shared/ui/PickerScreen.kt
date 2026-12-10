@@ -51,11 +51,19 @@ import campbuddy_native.shared.generated.resources.wordmark
 import campbuddy_native.shared.generated.resources.app_icon
 import campbuddy_native.shared.generated.resources.Res
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -225,8 +233,36 @@ fun PickerScreen(
 
             item {
                 val leadEvent = (state as? LoadState.Ready)?.value?.firstOrNull()
+                val rawTitle = words("picker.title")
+                val markRange = remember(rawTitle) {
+                    val target = "this WordCamp"
+                    val i = rawTitle.indexOf(target, ignoreCase = true)
+                    if (i >= 0) i to (i + target.length) else null
+                }
+                val heroTitle = remember(rawTitle, brand.ink, brand.primaryText) {
+                    val mostIdx = rawTitle.indexOf("most", ignoreCase = true)
+                    val mostEnd = if (mostIdx >= 0) mostIdx + 4 else -1
+                    buildAnnotatedString {
+                        append(rawTitle)
+                        if (mostIdx >= 0) {
+                            addStyle(SpanStyle(background = Color(0xFFFEF3C7), color = brand.ink), mostIdx, mostEnd)
+                        }
+                        if (markRange != null) {
+                            addStyle(SpanStyle(color = brand.primaryText), markRange.first, markRange.second)
+                        } else {
+                            val splitAt = listOf(". ", "। ").firstNotNullOfOrNull { sep ->
+                                val i = rawTitle.indexOf(sep)
+                                if (i > 0 && i + sep.length < rawTitle.length) i + sep.length else null
+                            }
+                            if (splitAt != null) {
+                                addStyle(SpanStyle(color = brand.primaryText), splitAt, rawTitle.length)
+                            }
+                        }
+                    }
+                }
+                var heroLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
                 // The stage, as on the website's / (layout/_surfaces.scss .page-stage): one padded panel holding
-                // the page head (title, lead, fact chips) and, docked under it, the Midnight Hall board.
+                // the page head (title, lead, creative subtitle pills) and, docked under it, the Midnight Hall board.
                 Column(
                     Modifier
                         .fillMaxWidth()
@@ -236,21 +272,40 @@ fun PickerScreen(
                         .brandGlow(brand.primary, brand.accent)
                         .border(1.dp, brand.line, Radii.sheet)
                         .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        BasicText(
-                            words("picker.title"),
+                        Text(
+                            heroTitle,
+                            onTextLayout = { heroLayout = it },
                             style = MaterialTheme.typography.headlineSmall.copy(
-                                fontSize = 20.sp,
-                                lineHeight = 24.sp,
+                                fontSize = 24.sp,
+                                lineHeight = 30.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = (-0.4).sp,
+                                letterSpacing = (-0.5).sp,
                                 color = brand.ink,
                             ),
-                            maxLines = 1,
-                            softWrap = false,
-                            autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 20.sp, stepSize = 0.5.sp),
+                            maxLines = 3,
+                            modifier = Modifier.drawBehind {
+                                val layout = heroLayout ?: return@drawBehind
+                                val range = markRange ?: return@drawBehind
+                                if (range.second <= rawTitle.length && range.first < range.second) {
+                                    val firstBox = layout.getBoundingBox(range.first)
+                                    val lastBox = layout.getBoundingBox(range.second - 1)
+                                    val lineStart = layout.getLineForOffset(range.first)
+                                    val lineEnd = layout.getLineForOffset(range.second - 1)
+                                    if (lineStart == lineEnd) {
+                                        val h = 3.5.dp.toPx()
+                                        val y = lastBox.bottom - 1.dp.toPx()
+                                        drawRoundRect(
+                                            brush = Brush.horizontalGradient(listOf(brand.primary, brand.accent)),
+                                            topLeft = Offset(firstBox.left, y),
+                                            size = Size((lastBox.right - firstBox.left).coerceAtLeast(12f), h),
+                                            cornerRadius = CornerRadius(h / 2f, h / 2f),
+                                        )
+                                    }
+                                }
+                            },
                         )
                         Text(
                             words("picker.lead"),
@@ -259,22 +314,15 @@ fun PickerScreen(
                                 lineHeight = 20.sp,
                             ),
                         )
-                        // User-benefit chips under the lead (DESIGN.md: never a kicker above the title).
+                        // Creative subtitle pills matching website `.page-head__chip`.
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf(
                                 "users" to words("picker.free"),
                                 "tag" to words("picker.no_signup"),
                                 "calendar" to words("picker.works_offline"),
                                 "qr-code" to words("picker.pill_camp_card"),
-                            ).forEach { (icon, label) ->
-                                Row(
-                                    Modifier.background(brand.background, Radii.chip).border(1.dp, brand.line, Radii.chip).padding(horizontal = 10.dp, vertical = 4.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    LineIcon(icon, brand.primaryText, size = 14.dp)
-                                    Text(label, style = MaterialTheme.typography.labelMedium.copy(color = brand.ink, fontSize = 12.sp))
-                                }
+                            ).forEachIndexed { idx, (icon, label) ->
+                                CreativeSubtitlePill(icon = icon, label = label, accentIndex = idx)
                             }
                         }
                     }
@@ -297,10 +345,11 @@ fun PickerScreen(
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.weight(1f),
                             ) {
                                 Box(Modifier.size(8.dp).background(brand.success, CircleShape))
                                 Text(
-                                    (leadEvent?.name ?: words("picker.choose")).uppercase(),
+                                    "FEATURED WORDCAMP",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         color = Color(0xFFFBBF24),
                                         fontWeight = FontWeight.Bold,
@@ -310,7 +359,7 @@ fun PickerScreen(
                                 )
                             }
                             Text(
-                                "OFFLINE READY",
+                                "Works offline",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     color = Color(0xFF6EE7B7),
                                     fontWeight = FontWeight.Bold,
@@ -318,11 +367,73 @@ fun PickerScreen(
                             )
                         }
 
+                        if (leadEvent != null) {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    leadEvent.name,
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        color = Color.White,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 18.sp,
+                                        lineHeight = 22.sp,
+                                    ),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                datesText(leadEvent.startsOn, leadEvent.endsOn)?.let { d ->
+                                    Text(d, style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFFCBD5E1)))
+                                }
+                            }
+                        }
+
+                        // Digital Camp Card (QR) stub matching welcome.blade.php
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(Radii.row)
+                                .background(Color(0xFF0F172A))
+                                .border(1.dp, Color(0xFF334155), Radii.row)
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                Modifier.size(34.dp).clip(Radii.input).background(Color(0xFF1E293B)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                LineIcon("qr-code", Color(0xFFFBBF24), size = 18.dp)
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    "Digital Camp Card (QR)",
+                                    style = MaterialTheme.typography.labelLarge.copy(color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp),
+                                    maxLines = 1,
+                                )
+                                Text(
+                                    "Meet & swap LinkedIn, site & contacts in one scan",
+                                    style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFFCBD5E1), fontSize = 11.5.sp, lineHeight = 15.sp),
+                                    maxLines = 2,
+                                )
+                            }
+                            Box(
+                                Modifier
+                                    .clip(Radii.chip)
+                                    .background(Color(0xFF064E3B))
+                                    .border(1.dp, Color(0xFF059669), Radii.chip)
+                                    .padding(horizontal = 6.dp, vertical = 3.dp),
+                            ) {
+                                Text(
+                                    "100% Free",
+                                    style = MaterialTheme.typography.labelSmall.copy(color = Color(0xFF6EE7B7), fontWeight = FontWeight.Bold, fontSize = 10.5.sp),
+                                )
+                            }
+                        }
+
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            listOf("picker.pill_talks", "picker.pill_people", "picker.pill_reminders", "picker.pill_camp_card").forEach { pillKey ->
+                            listOf("picker.pill_people", "picker.pill_reminders", "picker.pill_talks").forEach { pillKey ->
                                 Box(
                                     Modifier
                                         .clip(RoundedCornerShape(4.dp))
@@ -341,20 +452,28 @@ fun PickerScreen(
                             }
                         }
 
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
+                        if (leadEvent != null) {
+                            PrimaryButton(
+                                "Open ${leadEvent.shortName?.takeIf { it.isNotBlank() } ?: leadEvent.name} →",
+                                { onOpen(leadEvent) },
+                                Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            )
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                QuietButton(
+                                    "Pick WordCamp ↓",
+                                    { scope.launch { listState.animateScrollToItem(directoryItemIndex) } },
+                                    Modifier.weight(1f).heightIn(min = 44.dp),
+                                )
+                                QuietButton(
+                                    "First-Timer Guide",
+                                    { onFirstTimer(leadEvent) },
+                                    Modifier.weight(1f).heightIn(min = 44.dp),
+                                )
+                            }
+                        } else {
                             PrimaryButton(
                                 words("picker.choose"),
                                 { scope.launch { listState.animateScrollToItem(directoryItemIndex) } },
-                                Modifier.weight(1f).heightIn(min = 48.dp),
-                            )
-                        }
-                        if (events.isNotEmpty()) {
-                            QuietButton(
-                                words("picker.first_timer"),
-                                { onFirstTimer(events.first()) },
                                 Modifier.fillMaxWidth().heightIn(min = 48.dp),
                             )
                         }
@@ -365,7 +484,7 @@ fun PickerScreen(
             item { DesktopSyncCard(events, onOpen) }
 
             item {
-                SignHead(title = words("picker.choose"), icon = "map", modifier = Modifier.padding(top = 12.dp), desc = words("picker.subtitle"))
+                SignHead(title = "Pick your WordCamp", icon = "map", modifier = Modifier.padding(top = 12.dp), desc = words("picker.subtitle"))
             }
 
             when (val s = state) {
@@ -407,6 +526,12 @@ fun PickerScreen(
             if (showOnboarding) {
                 item { OnboardingCard(onDone = { showOnboarding = false }) }
             }
+
+            item { InsideCampBuddySection() }
+
+            item { WpsPartnershipCard() }
+
+            item { PickerFaqSection() }
 
             if (organizerEnabled) {
                 item {
@@ -956,6 +1081,141 @@ private fun DesktopSyncCard(events: List<EventCard>, onOpenEvent: (EventCard) ->
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+private data class PickerTool(val station: String, val icon: String, val title: String, val hook: String, val desc: String)
+
+private val PICKER_TOOLS = listOf(
+    PickerTool("Guide", "book-open", "First-Timer Guide", "First WordCamp? Walk in feeling like a regular.", "Pick up WordCamp lingo, easy hallway icebreakers, and student tips in a 5-minute read."),
+    PickerTool("Schedule", "calendar", "Personal Day Plan", "Catch every talk you care about without clock-watching.", "Star sessions across parallel rooms, see what is live right now, and get a 10-minute alert."),
+    PickerTool("People", "users", "Meet New People", "Meet people you actually want to talk to.", "Find attendees who share your goals or skills and send a private wave — connect only when both say yes."),
+    PickerTool("Camp Card", "camera", "Digital Camp Card", "Swap contacts in one scan — never run out of cards.", "Share your LinkedIn, WordPress.org profile, and website straight from your screen with seven card styles."),
+    PickerTool("Contribute", "wrench", "Contributor Day", "Make your first WordPress contribution — no coding needed.", "Answer two quick prompts to find the right table for your skills, from design and docs to testing."),
+    PickerTool("Offline", "zap", "Works Without Wi-Fi", "Crowded hall Wi-Fi drops? Your day keeps moving.", "Open your event once and keep your schedule, guide, and Camp Card ready with zero login."),
+    PickerTool("Memories", "download", "Post-Event Keepsake", "Keep the talks, people, and photos long after camp ends.", "Save your attended sessions, swapped contacts, and notes as a single PDF alongside photos and videos."),
+    PickerTool("Deals & Info", "heart", "Talks, Deals & Perks", "Everything you need — straight from the official WordCamp.", "Grab attendee-only sponsor deals, curated free WordPress tools, and fresh speaker and room info."),
+    PickerTool("Live Alerts", "clock", "Live Schedule Updates", "Hall running 20 minutes behind? Know before you walk over.", "When organizers shift a session time or post an urgent notice, your day plan updates on your phone."),
+)
+
+@Composable
+private fun InsideCampBuddySection() {
+    val brand = LocalBrand.current
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SignHead(
+            title = "Inside CampBuddy",
+            icon = "compass",
+            modifier = Modifier.padding(top = 8.dp),
+            desc = "Everything to help you meet people, catch the right talks, grab deals, and enjoy WordCamp — free, offline-ready.",
+        )
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(horizontal = 2.dp)) {
+            items(PICKER_TOOLS) { tool ->
+                Column(
+                    Modifier
+                        .width(260.dp)
+                        .clip(Radii.card)
+                        .background(Color.White, Radii.card)
+                        .border(1.dp, brand.line, Radii.card)
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier.size(32.dp).clip(Radii.input).background(brand.peach),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            LineIcon(tool.icon, brand.primaryText, size = 16.dp)
+                        }
+                        Text(
+                            tool.station.uppercase(),
+                            style = MaterialTheme.typography.labelSmall.copy(color = brand.primaryText, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp),
+                        )
+                    }
+                    Text(tool.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold))
+                    Text(tool.hook, style = MaterialTheme.typography.bodySmall.copy(color = brand.ink, fontWeight = FontWeight.SemiBold))
+                    Text(tool.desc, style = MaterialTheme.typography.bodySmall.copy(color = brand.muted))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WpsPartnershipCard() {
+    val brand = LocalBrand.current
+    val env = LocalEnv.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(Radii.card)
+            .background(brand.navy, Radii.card)
+            .border(1.dp, Color(0xFF2B384E), Radii.card)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(8.dp).background(brand.success, CircleShape))
+            Text("FREE COMMUNITY PROJECT", style = MaterialTheme.typography.labelSmall.copy(color = Color(0xFF6EE7B7), fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp))
+        }
+        Text(
+            "CampBuddy × WPSimplified",
+            style = MaterialTheme.typography.titleLarge.copy(color = Color.White, fontWeight = FontWeight.ExtraBold),
+        )
+        Text(
+            "Built so every WordCamp attendee — first-timer or regular — gets more out of the day without sign-ups, ads, or shaky hall Wi-Fi.",
+            style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFFCBD5E1)),
+        )
+        Row(
+            Modifier.clickable(role = Role.Button) { env.deps.openUrl("https://wpsimplified.in") },
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("wpsimplified.in →", style = MaterialTheme.typography.labelMedium.copy(color = Color(0xFFFBBF24), fontWeight = FontWeight.Bold))
+        }
+    }
+}
+
+private val PICKER_FAQ = listOf(
+    "What is CampBuddy?" to "A free companion app that helps you make the most out of WordCamp — meet people who share your interests, grab sponsor deals and free tools, plan your talks, and swap contacts with a QR Camp Card.",
+    "Is it free?" to "Yes. No ads, nothing to pay for.",
+    "Where does the schedule come from?" to "From each WordCamp's own website, refreshed through the day. The WordCamp website always has the final word.",
+    "I'm a student. Is this for me?" to "Yes. Pick \"Student\" when you set up, and read the student tips in the First-Timer Guide.",
+    "What happens to what I type in?" to "It stays on your phone. Only what you choose to share in attendee discovery is shown to other attendees, and you can leave any time.",
+    "Does it work with bad wifi?" to "Yes. Pages and events you've opened keep working offline.",
+)
+
+@Composable
+private fun PickerFaqSection() {
+    val brand = LocalBrand.current
+    var openIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SignHead(
+            title = "Quick answers",
+            icon = "help-circle",
+            modifier = Modifier.padding(top = 8.dp),
+            desc = "Everything you might want to know before opening your WordCamp.",
+        )
+        PICKER_FAQ.forEachIndexed { idx, (q, a) ->
+            val open = openIndex == idx
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(Radii.row)
+                    .background(Color.White, Radii.row)
+                    .border(1.dp, brand.line, Radii.row)
+                    .clickable(role = Role.Button) { openIndex = if (open) null else idx }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(q, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold, color = brand.ink), modifier = Modifier.weight(1f).padding(end = 8.dp))
+                    Text(if (open) "−" else "+", style = MaterialTheme.typography.titleMedium.copy(color = brand.primaryText, fontWeight = FontWeight.Bold))
+                }
+                if (open) {
+                    Text(a, style = MaterialTheme.typography.bodySmall.copy(color = brand.muted))
                 }
             }
         }

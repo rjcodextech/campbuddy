@@ -194,7 +194,7 @@ class ContributorTablesTest extends TestCase
         $this->assertSame($ankit->id, $tables[0]->leads[0]['roster_id']);
         $this->assertCount(4, $tables[0]->pointersList());
         $this->assertSame('Themes & Plugins', $tables[3]->teamName());
-        $this->assertSame('Core & Core AI', $tables[4]->teamName());
+        $this->assertSame('Core: Core & Core AI', $tables[4]->teamName());
 
         $migration->down();
         $this->assertCount(0, ContributorTable::forEvent($delhi));

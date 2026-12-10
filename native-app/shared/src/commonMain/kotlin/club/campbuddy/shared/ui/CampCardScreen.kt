@@ -365,7 +365,7 @@ fun CampCardTab(slug: String, eventName: String, logo: String?, mark: String? = 
         // ---- Edit Camp Card ----
         item(key = "edit-head") {
             Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { editOpen = !editOpen }.padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Edit Camp Card", style = MaterialTheme.typography.headlineSmall)
+                Text("Edit Camp Card", style = MaterialTheme.typography.headlineSmall.copy(fontSize = 17.sp, lineHeight = 22.sp), maxLines = 1)
                 Box(Modifier.rotate(if (editOpen) 180f else 0f)) { LineIcon("chevron-down", brand.ink, size = 22.dp) }
             }
         }

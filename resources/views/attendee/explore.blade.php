@@ -52,7 +52,7 @@
                 <div id="people-discovery"><div class="card discovery-skeleton" aria-hidden="true"></div></div>
                 <div class="section-head explore-section-head">
                     <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="users" /></span>
-                    <h2 class="section-head__title">Who's attending</h2>
+                    <h2 class="section-head__title">People attending</h2>
                     <span class="section-head__desc">Event attendee directory</span>
                 </div>
                 <input type="search" id="roster-search" class="search-input" placeholder="Search attendees…">
@@ -62,7 +62,7 @@
                 <div id="people-team" class="event-section" hidden>
                     <div class="section-head">
                         <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="mic" /></span>
-                        <h2 class="section-head__title">Organizers, speakers &amp; volunteers</h2>
+                        <h2 class="section-head__title">WordCamp crew</h2>
                         <span class="section-head__desc">On the event lineup · not listed on public attendees</span>
                     </div>
                     <div id="people-team-list" class="card"></div>
@@ -185,7 +185,7 @@
             {{-- What this phone keeps, and the choices made on it, side by side on wide screens. --}}
             <div class="section-head info-you-head">
                 <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="shield-check" /></span>
-                <h2 class="section-head__title">Your data on this phone</h2>
+                <h2 class="section-head__title">Your saved data</h2>
             </div>
             <div class="info-you">
                 <div id="data-controls" class="event-section">

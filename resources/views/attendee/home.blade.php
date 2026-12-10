@@ -30,7 +30,7 @@
                 {{ $event->display_name }}
 
                 <x-slot:lead>
-                    {{ $event->info['venue'] ?? 'Plan your talks, meet attendees, claim sponsor deals, and swap QR Camp Cards — offline-ready.' }}
+                    {{ $event->info['venue'] ?? 'Your pocket guide to talks, people to meet, sponsor deals, and QR Camp Cards — offline-ready.' }}
                 </x-slot:lead>
 
                 <x-slot:actions>
@@ -45,6 +45,13 @@
                         <span>Guide</span>
                     </a>
                 </x-slot:actions>
+
+                <x-slot:meta>
+                    <li class="page-head__chip"><x-attendee.line-icon name="calendar" /> {{ count($sessions ?? []) }} talks &amp; tracks</li>
+                    <li class="page-head__chip"><x-attendee.line-icon name="users" /> Meet attendees</li>
+                    <li class="page-head__chip"><x-attendee.line-icon name="tag" /> Deals &amp; perks</li>
+                    <li class="page-head__chip"><x-attendee.line-icon name="zap" /> Works offline</li>
+                </x-slot:meta>
             </x-attendee.page-head>
 
             {{-- Midnight Hall status board: venue clock, next session, saved count (home.js) --}}
@@ -98,7 +105,7 @@
         <section class="people-strip event-section" aria-labelledby="people-strip-heading" data-seo-section="people-matches">
             <div class="section-head">
                 <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="users" /></span>
-                <h2 id="people-strip-heading" class="section-head__title">My People &amp; Matches</h2>
+                <h2 id="people-strip-heading" class="section-head__title">People to meet</h2>
                 <a href="{{ route('event.explore', $event) }}#people" class="section-head__link" data-track="home_link_click" data-track-target="all_peers">All peers &rarr;</a>
             </div>
 
@@ -121,7 +128,7 @@
         <section class="action-grid event-section" aria-labelledby="action-grid-heading" data-seo-section="quick-actions">
             <div class="section-head">
                 <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="zap" /></span>
-                <h2 id="action-grid-heading" class="section-head__title">Quick Actions</h2>
+                <h2 id="action-grid-heading" class="section-head__title">WordCamp toolkit</h2>
                 <span class="section-head__desc">Everything to help you make the most of {{ $event->short_name ?: $event->display_name }}.</span>
             </div>
 
@@ -226,7 +233,7 @@
         <section aria-labelledby="progress-heading" class="home-section home-progress-card" data-seo-section="progress">
             <div class="section-head">
                 <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="target" /></span>
-                <h2 id="progress-heading" class="section-head__title">Your progress</h2>
+                <h2 id="progress-heading" class="section-head__title">Day progress</h2>
                 <span class="section-head__desc" id="progress-summary"></span>
             </div>
             <div class="progress" role="progressbar" aria-labelledby="progress-heading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-track">

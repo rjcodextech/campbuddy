@@ -42,7 +42,7 @@
         <section id="contrib-tables" class="card contrib-tables event-section" data-seo-section="contributor-tables" aria-labelledby="contrib-tables-title" hidden>
             <div class="section-head">
                 <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="wrench" /></span>
-                <h2 class="section-head__title" id="contrib-tables-title">Tables at this WordCamp</h2>
+                <h2 class="section-head__title" id="contrib-tables-title">Tables &amp; leads</h2>
                 <span class="section-head__desc">Where each team sits on Contributor Day, and who to say hi to.</span>
             </div>
             <ul class="contrib-tables__list" id="contrib-tables-list"></ul>
@@ -51,7 +51,7 @@
         <section id="contrib-all-teams" class="event-section" data-seo-section="contributor-teams" aria-labelledby="contrib-all-heading">
             <div class="section-head">
                 <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="columns" /></span>
-                <h2 id="contrib-all-heading" class="section-head__title contrib-all-title">All contributor teams</h2>
+                <h2 id="contrib-all-heading" class="section-head__title contrib-all-title">Contributor teams</h2>
             </div>
             <div id="contrib-all-list"></div>
         </section>

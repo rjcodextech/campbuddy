@@ -213,7 +213,7 @@ fun QuestTab(slug: String, onTab: (String) -> Unit = {}) {
                 if (total == 0) item { Text("No quests yet.", style = MaterialTheme.typography.bodyMedium) }
 
                 if (things.isNotEmpty()) {
-                    item { Text("Things to do", style = MaterialTheme.typography.headlineSmall) }
+                    item { SignHead("Hallway icebreakers", icon = "check-square") }
                     items(things.size, key = { things[it].id }) { i ->
                         val quest = things[i]
                         val meta = QUEST_META.getValue(quest.title)
@@ -238,7 +238,7 @@ fun QuestTab(slug: String, onTab: (String) -> Unit = {}) {
                 }
 
                 if (checklist.isNotEmpty()) {
-                    item { Text("Checklist", style = MaterialTheme.typography.headlineSmall) }
+                    item { SignHead("Day checklist", icon = "clipboard") }
                     items(checklist.size, key = { checklist[it].id }) { i ->
                         val quest = checklist[i]
                         val checked = quest.id in done
@@ -460,7 +460,7 @@ fun ContributeTab(slug: String) {
                 Card {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Tables at this WordCamp", style = MaterialTheme.typography.titleLarge)
+                            Text("Tables & leads", style = MaterialTheme.typography.titleLarge.copy(fontSize = 17.sp, lineHeight = 22.sp), maxLines = 1)
                             Text("Where each team sits on Contributor Day, and who to say hi to.", style = MaterialTheme.typography.bodyMedium.copy(color = brand.muted))
                         }
                         tables.forEach { table ->
@@ -585,7 +585,7 @@ fun ContributeTab(slug: String) {
             }
         }
 
-        item { Text("All contributor teams", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 10.dp)) }
+        item { SignHead("Contributor teams", icon = "columns", modifier = Modifier.padding(top = 8.dp)) }
         items(CONTRIB_TEAMS, key = { "team-" + it.id }) { TeamCard(it) }
     }
 }
@@ -1381,7 +1381,7 @@ fun MemoriesCard(slug: String, withHeading: Boolean, emptyNote: Boolean = false)
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (withHeading) Text("Memories", style = MaterialTheme.typography.headlineSmall)
+        if (withHeading) SignHead("WordCamp memories", icon = "camera")
         links.forEach { (icon, copy, url) ->
             Card(onClick = { env.deps.openUrl(url) }) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {

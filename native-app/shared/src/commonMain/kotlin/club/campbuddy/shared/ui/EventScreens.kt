@@ -14,6 +14,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -293,8 +295,11 @@ private fun LiveEventDashboard(
                                 zone = zone,
                                 now = now,
                                 sessions = sessions,
+                                savedCount = saved.size,
                                 offline = offline,
                                 onViewSchedule = { onTab("my-day") },
+                                onRoute = onRoute,
+                                onGuide = onGuide,
                                 onAllWordCamps = onBack,
                             )
                             "happening_now" -> HappeningNow(sec, phase, sessions, now, zone, event, startHereShown, onTab, onGuide)
@@ -353,8 +358,10 @@ private fun TactileHeroCard(
     zone: TimeZone,
     now: Instant,
     sessions: List<Session>,
+    savedCount: Int,
     offline: Boolean,
     onViewSchedule: () -> Unit,
+    onRoute: (String, String?) -> Unit,
     showIdentity: Boolean = true,
 ) {
     val brand = LocalBrand.current
@@ -587,6 +594,36 @@ private fun TactileHeroCard(
                 }
             }
         }
+
+        // Stub row matching home.blade.php: saved count + offline status + quick links
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    "$savedCount saved sessions",
+                    style = MaterialTheme.typography.labelMedium.copy(color = Color.White, fontWeight = FontWeight.Bold),
+                )
+                Text(
+                    "${sessions.size} total talks · Offline Cached",
+                    style = MaterialTheme.typography.labelSmall.copy(color = Color(0xFF94A3B8), fontSize = 11.sp),
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "My schedule →",
+                    style = MaterialTheme.typography.labelSmall.copy(color = Color(0xFFFBBF24), fontWeight = FontWeight.Bold),
+                    modifier = Modifier.clickable(role = Role.Button) { onRoute("my-day", "mine") }.padding(vertical = 4.dp),
+                )
+                Text(
+                    "People →",
+                    style = MaterialTheme.typography.labelSmall.copy(color = Color(0xFFE2E8F0), fontWeight = FontWeight.Bold),
+                    modifier = Modifier.clickable(role = Role.Button) { onRoute("explore", "people") }.padding(vertical = 4.dp),
+                )
+            }
+        }
     }
 }
 
@@ -597,7 +634,7 @@ private fun PeopleStrip(
 ) {
     val brand = LocalBrand.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SignHead(title = "My People & Matches", icon = "users", link = "All peers →", onLink = onExplore)
+        SignHead(title = "People to meet", icon = "users", link = "All peers →", onLink = onExplore)
 
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -675,7 +712,7 @@ private fun ActionGrid(
 ) {
     val brand = LocalBrand.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SignHead(title = "Quick Actions", icon = "zap")
+        SignHead(title = "WordCamp toolkit", icon = "zap")
 
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -707,12 +744,12 @@ private fun ActionGrid(
                     onClick = { onRoute("explore", "sponsors") },
                 )
                 ActionTile(
-                    title = "Hallway Quests",
-                    subtitle = "Icebreakers & badges",
+                    title = "Contributor Day",
+                    subtitle = "Find your table & badges",
                     icon = "award",
                     accent = brand.accent,
                     modifier = Modifier.weight(1f),
-                    onClick = { onRoute("quest", null) },
+                    onClick = { onRoute("contribute", null) },
                 )
             }
 
@@ -1093,7 +1130,7 @@ private fun StartHere(title: String, slug: String, onGuide: () -> Unit) {
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold))
-                Text("How the day runs, the words you'll hear, and how to meet people. A 5-minute read.", style = MaterialTheme.typography.bodyMedium.copy(color = brand.muted))
+                Text("How the day flows, WordCamp lingo, and easy ways to meet people in a 5-minute read.", style = MaterialTheme.typography.bodyMedium.copy(color = brand.muted))
                 Text("Read the guide →", style = MaterialTheme.typography.bodyMedium.copy(color = brand.primaryText, fontWeight = FontWeight.Bold), modifier = Modifier.padding(top = 4.dp))
             }
         }
@@ -1139,7 +1176,7 @@ private fun PeoplePrompt(slug: String, onJoin: () -> Unit) {
     val brand = LocalBrand.current
     val joined = env.user.discovery(slug) != null
     Column {
-        SectionHead("Meet people", icon = "users")
+        SectionHead("People to meet", icon = "users")
         Card(Modifier.clip(RoundedCornerShape(brand.radius.dp)).patternBackground(Res.drawable.pattern_people, brand.surface)) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Image(painterResource(Res.drawable.art_people), contentDescription = null, modifier = Modifier.size(width = 64.dp, height = 48.dp))
@@ -1172,18 +1209,22 @@ private fun HeroCard(
     zone: TimeZone,
     now: Instant,
     sessions: List<Session>,
+    savedCount: Int = 0,
     offline: Boolean = false,
     onViewSchedule: () -> Unit = {},
+    onRoute: (String, String?) -> Unit = { _, _ -> },
+    onGuide: () -> Unit = {},
     onAllWordCamps: () -> Unit = {},
 ) {
-    EventStage(event, phase, zone, now, sessions, offline, onViewSchedule, onAllWordCamps)
+    EventStage(event, phase, zone, now, sessions, savedCount, offline, onViewSchedule, onRoute, onGuide, onAllWordCamps)
 }
 
 /**
  * The event home's stage, as on the website (layout/_surfaces.scss .page-stage): one padded panel holding the page
- * head — the trail back to all WordCamps with the event's status on the right, its logo and name, its tagline —
- * and, docked under it, the dark Midnight Hall board (clock and next session).
+ * head — the trail back to all WordCamps with the event's status on the right, its logo and name, its tagline,
+ * quick action buttons, creative subtitle pills — and, docked under it, the dark Midnight Hall board.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EventStage(
     event: EventDetail,
@@ -1191,13 +1232,18 @@ private fun EventStage(
     zone: TimeZone,
     now: Instant,
     sessions: List<Session>,
+    savedCount: Int,
     offline: Boolean,
     onViewSchedule: () -> Unit,
+    onRoute: (String, String?) -> Unit,
+    onGuide: () -> Unit,
     onAllWordCamps: () -> Unit,
 ) {
     val brand = LocalBrand.current
     val status = if (offline) "Offline ready" else statusPillText(event, phase, zone, now, sessions)
     val trail = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, fontSize = 11.sp)
+    val leadCopy = event.tagline?.takeIf { it.isNotBlank() }
+        ?: "Your pocket guide to talks, people to meet, sponsor deals, and QR Camp Cards — offline-ready."
 
     Column(
         Modifier
@@ -1208,7 +1254,7 @@ private fun EventStage(
             .brandGlow(brand.primary, brand.accent)
             .border(1.dp, brand.line, Radii.sheet)
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // The bar: the trail, then the status under it (as the website's page head wraps on a phone).
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1247,19 +1293,63 @@ private fun EventStage(
                 style = MaterialTheme.typography.headlineMedium.copy(
                     color = brand.ink,
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 20.sp,
-                    lineHeight = 24.sp,
+                    fontSize = 21.sp,
+                    lineHeight = 25.sp,
                 ),
-                maxLines = 1,
-                softWrap = false,
-                autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 20.sp, stepSize = 0.5.sp),
+                maxLines = 2,
+                autoSize = TextAutoSize.StepBased(minFontSize = 15.sp, maxFontSize = 21.sp, stepSize = 0.5.sp),
                 modifier = Modifier.weight(1f),
             )
         }
 
-        event.tagline?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium.copy(color = brand.muted)) }
+        Text(leadCopy, style = MaterialTheme.typography.bodyMedium.copy(color = brand.muted))
 
-        TactileHeroCard(event, phase, zone, now, sessions, offline, onViewSchedule, showIdentity = false)
+        // Creative subtitle pills synced with home.blade.php
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(
+                "calendar" to "${sessions.size} talks & tracks",
+                "users" to "Meet attendees",
+                "tag" to "Deals & perks",
+                "zap" to "Works offline",
+            ).forEachIndexed { idx, (icon, label) ->
+                CreativeSubtitlePill(icon = icon, label = label, accentIndex = idx)
+            }
+        }
+
+        // Quick hero action buttons synced with home.blade.php
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(
+                Modifier
+                    .clip(Radii.pill)
+                    .background(brand.primaryText)
+                    .clickable(role = Role.Button, onClick = onViewSchedule)
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
+            ) {
+                Text("Full schedule →", style = MaterialTheme.typography.labelLarge.copy(color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp))
+            }
+            Box(
+                Modifier
+                    .clip(Radii.pill)
+                    .background(Color.White)
+                    .border(1.dp, brand.line, Radii.pill)
+                    .clickable(role = Role.Button) { onRoute("camp-card", null) }
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
+            ) {
+                Text("Camp Card QR", style = MaterialTheme.typography.labelLarge.copy(color = brand.ink, fontWeight = FontWeight.Bold, fontSize = 13.sp))
+            }
+            Box(
+                Modifier
+                    .clip(Radii.pill)
+                    .background(Color.White)
+                    .border(1.dp, brand.line, Radii.pill)
+                    .clickable(role = Role.Button, onClick = onGuide)
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
+            ) {
+                Text("Guide", style = MaterialTheme.typography.labelLarge.copy(color = brand.ink, fontWeight = FontWeight.Bold, fontSize = 13.sp))
+            }
+        }
+
+        TactileHeroCard(event, phase, zone, now, sessions, savedCount, offline, onViewSchedule, onRoute, showIdentity = false)
     }
 }
 

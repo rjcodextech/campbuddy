@@ -51,6 +51,9 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.selected
@@ -179,14 +182,57 @@ val LocalOrgDarkMode = androidx.compose.runtime.compositionLocalOf { false }
 
 @Composable
 fun SectionTitle(text: String) {
-    // The website's section title (.section-head__title): Baloo 2 28, then a short rounded bar under it,
-    // coral fading to gold, 48 × 4 (components/_effects.scss).
     val brand = LocalBrand.current
     Column(Modifier.padding(top = 8.dp, bottom = 4.dp)) {
-        Text(text, style = MaterialTheme.typography.headlineSmall)
+        Text(
+            text,
+            style = MaterialTheme.typography.headlineSmall.copy(fontSize = 17.sp, lineHeight = 22.sp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         Box(
-            Modifier.padding(top = 8.dp).width(48.dp).height(4.dp)
+            Modifier.padding(top = 6.dp).width(44.dp).height(3.dp)
                 .background(Brush.horizontalGradient(listOf(brand.primary, brand.accent)), Radii.pill),
+        )
+    }
+}
+
+/**
+ * Creative hero subtitle pill matching the website's `.page-head__chip`: white surface, pill corner,
+ * and a tinted circular icon medallion cycling through the Transit & Field Guide palette.
+ */
+@Composable
+fun CreativeSubtitlePill(icon: String, label: String, accentIndex: Int = 0) {
+    val brand = LocalBrand.current
+    val (badgeBg, iconTint) = when (accentIndex % 4) {
+        0 -> brand.peach to brand.primaryText
+        1 -> Color(0xFFFEF3C7) to Color(0xFFB45309)
+        2 -> Color(0xFFEFF6FF) to Color(0xFF1D4ED8)
+        else -> Color(0xFFECFDF5) to Color(0xFF047857)
+    }
+    Row(
+        Modifier
+            .clip(Radii.pill)
+            .background(Color.White, Radii.pill)
+            .border(1.dp, brand.line, Radii.pill)
+            .padding(start = 5.dp, end = 11.dp, top = 4.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(22.dp).clip(CircleShape).background(badgeBg),
+            contentAlignment = Alignment.Center,
+        ) {
+            LineIcon(icon, iconTint, size = 13.dp)
+        }
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium.copy(
+                color = brand.ink,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+            ),
+            maxLines = 1,
         )
     }
 }
@@ -568,8 +614,14 @@ fun SignHead(
                 contentAlignment = Alignment.Center,
             ) { LineIcon(icon, brand.primaryText, size = 22.dp) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                // The website's section title on a phone (22–28px): 24sp, a step under the page title.
-                Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, lineHeight = 28.sp))
+                // ~30% smaller than 24sp so every section heading fits cleanly on 1 line on any phone.
+                BasicText(
+                    title,
+                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 17.sp, lineHeight = 22.sp),
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 13.5.sp, maxFontSize = 17.sp, stepSize = 0.5.sp),
+                )
                 desc?.let { Text(it, style = MaterialTheme.typography.bodySmall.copy(color = brand.muted)) }
             }
             if (link != null) {

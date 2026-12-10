@@ -188,9 +188,21 @@
     overflow-wrap: anywhere;
 }
 
-// One emphasised phrase in a title: colour only, no highlighter bar.
+// One emphasised phrase in a title: colour + subtle typographic contrast, no highlighter bar.
 .page-head__mark {
     color: var(--brand-text);
+
+    &--creative {
+        text-decoration: underline wavy var(--brand-accent);
+        text-decoration-thickness: 2.5px;
+        text-underline-offset: 6px;
+        text-decoration-skip-ink: auto;
+    }
+}
+
+.page-head__highlight {
+    font-style: italic;
+    color: var(--brand-primary);
 }
 
 .page-head__aside {
@@ -242,21 +254,46 @@
 .page-head__chip {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 4px 10px;
-    border-radius: v.$radius-chip;
-    background: var(--paper-soft);
+    gap: 8px;
+    padding: 4px 12px 4px 5px;
+    border-radius: v.$radius-full;
+    background: var(--surface-card);
     border: 1px solid var(--line);
+    box-shadow: v.$shadow-sm;
     font-size: 0.78rem;
-    font-weight: v.$font-weight-medium;
-    line-height: 1.4;
+    font-weight: v.$font-weight-bold;
+    line-height: 1.3;
     color: var(--ink);
+    transition: transform 0.14s ease, border-color 0.14s ease;
+
+    @include m.hover {
+        transform: translateY(-1px);
+        border-color: var(--line-strong, var(--brand-primary));
+    }
 
     svg {
         flex-shrink: 0;
-        width: 14px;
-        height: 14px;
+        width: 22px;
+        height: 22px;
+        padding: 4px;
+        border-radius: v.$radius-full;
+        background: var(--peach);
         color: var(--brand-text);
+    }
+
+    &:nth-child(4n + 2) svg {
+        background: #fef3c7;
+        color: #b45309;
+    }
+
+    &:nth-child(4n + 3) svg {
+        background: #eff6ff;
+        color: #1d4ed8;
+    }
+
+    &:nth-child(4n + 4) svg {
+        background: #ecfdf5;
+        color: #047857;
     }
 }
 
@@ -314,10 +351,11 @@
     margin: 0;
 }
 
-// --- Section titles: one size below the page title ----------------------------
+// --- Section titles: ~30% tighter so every section heading fits on 1 line ---
 .section-head__title,
 .guide-section__title {
-    font-size: clamp(1.375rem, 1.12rem + 1vw, 1.75rem);
+    font-size: clamp(1rem, 0.88rem + 0.55vw, 1.25rem);
+    line-height: 1.2;
 }
 
 // --- Section rhythm -------------------------------------------------------------
@@ -337,5 +375,6 @@
 // Long documents (Privacy, Terms) number their sections inside one reading
 // card: same section step as everywhere else.
 .legal-card h2 {
-    font-size: clamp(1.375rem, 1.12rem + 1vw, 1.75rem);
+    font-size: clamp(1rem, 0.88rem + 0.55vw, 1.25rem);
+    line-height: 1.2;
 }

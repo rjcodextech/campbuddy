@@ -45,7 +45,7 @@
                     ?? [
                         'event_name' => $featuredEvent?->display_name ?? 'WordCamp Delhi 2026',
                         'event_logo' => $featuredEvent?->markUrl() ?? '/media/icons/icon-192.png',
-                        'eyebrow' => 'Featured Next Camp',
+                        'eyebrow' => 'Featured WordCamp',
                         'badge' => 'Featured Session',
                         'title' => 'Explore talks, speakers & rooms',
                         'meta' => 'Offline-ready multi-track schedule & Digital Camp Card',
@@ -78,7 +78,7 @@
                         </x-slot:status>
                     @endif
 
-                    Make the most out of <span class="page-head__mark">this WordCamp</span>.
+                    Make the <span class="page-head__highlight">most</span> out of <span class="page-head__mark page-head__mark--creative">this WordCamp</span>.
 
                     <x-slot:lead>
                         Meet new people who share your interests, claim sponsor deals and free tools, plan your talks, and swap QR Camp Cards &mdash; free, offline-ready, no sign-up.
@@ -120,7 +120,7 @@
                                     <div class="hero-stage__brand-text">
                                         <div class="hero-stage__brand-eyebrow">
                                             <span class="live-dot live-dot--green live-dot--pulse" id="hero-stage-live-dot" aria-hidden="true" @if($firstSpotlight['is_over'] ?? false) style="display:none" @endif></span>
-                                            <span id="hero-stage-event-eyebrow">{{ $firstSpotlight['eyebrow'] ?? 'Featured Next Camp' }}</span>
+                                            <span id="hero-stage-event-eyebrow">{{ $firstSpotlight['eyebrow'] ?? 'Featured WordCamp' }}</span>
                                         </div>
                                         <span id="hero-stage-event-name" class="hero-stage__event-name" title="{{ $firstSpotlight['event_name'] ?? 'WordCamp Delhi 2026' }}">{{ $firstSpotlight['event_name'] ?? 'WordCamp Delhi 2026' }}</span>
                                     </div>
@@ -202,7 +202,7 @@
                 <div class="directory-bar">
                     <div class="section-head">
                         <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="map" /></span>
-                        <h2 id="find-your-camp-heading" class="section-head__title">Find your WordCamp</h2>
+                        <h2 id="find-your-camp-heading" class="section-head__title">Pick your WordCamp</h2>
                         <span class="section-head__desc">Pick your event to see talks, people to meet, and attendee deals &mdash; filtered to your region.</span>
                     </div>
 

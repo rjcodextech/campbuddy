@@ -16,7 +16,7 @@
     <section class="memories home-section" aria-labelledby="memories-heading" data-seo-section="memories">
         <div class="section-head">
             <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="camera" /></span>
-            <h2 id="memories-heading" class="section-head__title">Memories</h2>
+            <h2 id="memories-heading" class="section-head__title">WordCamp memories</h2>
         </div>
         <div class="memories__list">
             @foreach ($memoryLinks as $kind => $url)

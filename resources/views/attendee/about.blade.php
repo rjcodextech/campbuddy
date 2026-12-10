@@ -88,7 +88,7 @@
             <section id="attendee-features" class="guide-section" aria-labelledby="features-heading" data-seo-section="attendee-features">
                 <div class="section-head">
                     <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="sparkles" /></span>
-                    <h2 id="features-heading" class="section-head__title">Everything you need to enjoy WordCamp day</h2>
+                    <h2 id="features-heading" class="section-head__title">Built for WordCamp</h2>
                     <span class="section-head__desc">Meet people, pick the best talks, claim attendee perks, and find your Contributor Day table.</span>
                 </div>
 
@@ -167,7 +167,7 @@
             <section id="organizer-features" class="guide-section" aria-labelledby="organizer-heading" data-seo-section="organizer-features">
                 <div class="section-head">
                     <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="megaphone" /></span>
-                    <h2 id="organizer-heading" class="section-head__title">Operational calm for volunteer teams</h2>
+                    <h2 id="organizer-heading" class="section-head__title">Tools for organizers</h2>
                     <span class="section-head__desc">Real-time delay tools, push alerts, and automated social graphics.</span>
                 </div>
 
@@ -217,7 +217,7 @@
             <section id="core-promises" class="guide-section" aria-labelledby="promises-heading" data-seo-section="core-promises">
                 <div class="section-head">
                     <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="shield-check" /></span>
-                    <h2 id="promises-heading" class="section-head__title">Built around your WordCamp day</h2>
+                    <h2 id="promises-heading" class="section-head__title">Private, offline &amp; free</h2>
                     <span class="section-head__desc">Your data stays on your phone, there are zero ads, and everything keeps working even if venue Wi-Fi drops.</span>
                 </div>
 
@@ -268,7 +268,7 @@
             <section id="faq" class="guide-section" aria-labelledby="about-faq-heading" data-seo-section="faq">
                 <div class="section-head">
                     <span class="section-head__marker" aria-hidden="true"><x-attendee.line-icon name="help-circle" /></span>
-                    <h2 id="about-faq-heading" class="section-head__title">Frequently asked questions</h2>
+                    <h2 id="about-faq-heading" class="section-head__title">Quick answers</h2>
                     <span class="section-head__desc">Quick answers on privacy, offline reliability, and listings.</span>
                 </div>
 
